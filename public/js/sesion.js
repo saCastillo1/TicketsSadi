@@ -1,0 +1,96 @@
+// =========================================================
+// Tickets Sadi - Sesión del usuario y roles (Saray)
+//
+// Se carga en todas las páginas, después de Firebase y antes del script de la página.
+// Si el <body> tiene el atributo data-roles, la página es privada:
+//   <body data-roles="Administrador,Organizador">  -> solo esos roles
+//   <body data-roles="todos">                      -> cualquier usuario con sesión
+// Sin data-roles, la página es pública.
+//
+// Roles: Administrador, Organizador, Cliente  (campo usuarios/{uid}.rol)
+// Cuando todo está validado, se dispara el evento "sesion_Lista" con el perfil.
+// =========================================================
+
+var perfil_Actual = null;   // { uid, nombre, correo, rol, puntos, foto_Url, ... }
+
+const roles_Pagina = document.body.dataset.roles || '';
+
+firebase.auth().onAuthStateChanged(function (usuario) {
+	if (!usuario) {
+		perfil_Actual = null;
+		dibujar_Menu(null);
+		if (roles_Pagina) ir_Al_Login();
+		document.dispatchEvent(new CustomEvent('sesion_Lista', { detail: null }));
+		return;
+	}
+
+	// si el perfil no existe (por ejemplo, primera vez con Google) se crea como Cliente
+	asegurar_Perfil(usuario, usuario.displayName)
+		.then(function () {
+			return firebase.firestore().collection('usuarios').doc(usuario.uid).get();
+		})
+		.then(function (doc) {
+			perfil_Actual = Object.assign({ uid: usuario.uid }, doc.data());
+			dibujar_Menu(perfil_Actual);
+			if (!rol_Permitido()) {
+				alert('No tiene permiso para ver esta página.');
+				document.location.href = 'index.html';
+				return;
+			}
+			document.dispatchEvent(new CustomEvent('sesion_Lista', { detail: perfil_Actual }));
+		})
+		.catch(function (error) {
+			alert('Error al cargar el perfil: ' + error.message);
+		});
+});
+
+// revisa si el rol del usuario puede ver la página actual
+function rol_Permitido() {
+	if (!roles_Pagina || roles_Pagina === 'todos') return true;
+	return roles_Pagina.split(',').indexOf(perfil_Actual.rol) !== -1;
+}
+
+function es_Gestor_Actual() {
+	return !!perfil_Actual && (perfil_Actual.rol === 'Administrador' || perfil_Actual.rol === 'Organizador');
+}
+
+// crea el perfil en "usuarios/{uid}" si todavía no existe (siempre como Cliente y con 0 puntos)
+function asegurar_Perfil(usuario, nombre) {
+	const ref = firebase.firestore().collection('usuarios').doc(usuario.uid);
+	return ref.get().then(function (doc) {
+		if (doc.exists) return;
+		return ref.set({
+			nombre: (nombre || usuario.displayName || usuario.email || 'Usuario').trim(),
+			correo: usuario.email || '',
+			rol: 'Cliente',
+			puntos: 0,
+			foto_Url: '',
+			banner_Url: '',
+			biografia: '',
+			fecha_Creacion: firebase.firestore.FieldValue.serverTimestamp()
+		});
+	});
+}
+
+// manda al inicio de sesión y recuerda a qué página se quería entrar
+function ir_Al_Login() {
+	const pagina = location.pathname.split('/').pop();
+	document.location.href = 'modulo_Usuarios.html?volver=' + encodeURIComponent(pagina);
+}
+
+// después de iniciar sesión vuelve a la página que se quería ver (solo páginas del sitio)
+function volver_Despues_Login() {
+	const volver = new URLSearchParams(location.search).get('volver');
+	if (volver && /^[A-Za-z0-9_]+\.html$/.test(volver)) {
+		document.location.href = volver;
+		return true;
+	}
+	return false;
+}
+
+function cerrar_Sesion() {
+	firebase.auth().signOut().then(function () {
+		sessionStorage.clear();
+		document.location.href = 'modulo_Usuarios.html';
+	});
+}

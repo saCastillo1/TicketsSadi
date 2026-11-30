@@ -32,33 +32,26 @@ function formato_Colones(monto, para_PDF) {
 }
 
 // =========================================================
-// Usuario actual
-// Si la página carga Firebase Authentication y hay sesión, se usa ese usuario.
-// Mientras Saray termina el módulo de Usuarios, se usa un "cliente de prueba"
-// guardado en este navegador para poder probar compras e historial.
+// Usuario actual (módulo de Usuarios, Saray)
+// Espera a que sesion.js valide la sesión y devuelve el perfil de Firestore.
+// Si no hay sesión, sesion.js manda al inicio de sesión y la promesa no se resuelve.
+// Se conserva el formato { uid, nombre, es_Prueba } que usa la compra de Diana.
 // =========================================================
 function esperar_Usuario() {
 	return new Promise(function (resolve) {
-		if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
-			const cancelar = firebase.auth().onAuthStateChanged(function (usuario) {
-				cancelar();
-				resolve(usuario
-					? { uid: usuario.uid, nombre: usuario.displayName || usuario.email || 'Usuario', es_Prueba: false }
-					: usuario_De_Prueba());
-			});
-		} else {
-			resolve(usuario_De_Prueba());
+		function entregar(perfil) {
+			resolve({ uid: perfil.uid, nombre: perfil.nombre, rol: perfil.rol, es_Prueba: false });
 		}
+		if (typeof perfil_Actual !== 'undefined' && perfil_Actual) {
+			entregar(perfil_Actual);
+			return;
+		}
+		document.addEventListener('sesion_Lista', function al_Validar(e) {
+			if (!e.detail) return;
+			document.removeEventListener('sesion_Lista', al_Validar);
+			entregar(e.detail);
+		});
 	});
-}
-
-function usuario_De_Prueba() {
-	let uid = localStorage.getItem('tickets_Sadi_Usuario_Prueba');
-	if (!uid) {
-		uid = 'prueba_' + Math.random().toString(36).slice(2, 10);
-		localStorage.setItem('tickets_Sadi_Usuario_Prueba', uid);
-	}
-	return { uid: uid, nombre: 'Cliente de prueba', es_Prueba: true };
 }
 
 // uid de quien tiene la sesión iniciada, o '' si no hay sesión (para creador_Uid)

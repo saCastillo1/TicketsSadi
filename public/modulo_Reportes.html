@@ -15,7 +15,7 @@
 	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
 	<script defer src="/__/firebase/init.js"></script>
 </head>
-<body>
+<body data-roles="Administrador,Organizador">
 	<div id="menu_Principal"></div>
 
 	<main class="container">
@@ -73,6 +73,31 @@
 				</table>
 			</div>
 		</div>
+
+		<!-- ============ REPORTE 3 (Saray): tipos de entrada y cupos por evento ============ -->
+		<div class="caja_Blanca mt-3">
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<h5 class="mb-0">Tipos de entrada y cupos por evento</h5>
+				<button type="button" class="btn btn-outline-secondary btn-sm" id="btn_PDF_Tipos">Exportar PDF</button>
+			</div>
+			<div class="row g-2 mb-3">
+				<div class="col-sm-6">
+					<label class="form-label small" for="cbo_Reporte_Evento">Evento</label>
+					<select class="form-select form-select-sm" id="cbo_Reporte_Evento"></select>
+				</div>
+			</div>
+			<div class="table-responsive">
+				<table class="table table-sm align-middle mb-0">
+					<thead>
+						<tr><th>Evento</th><th>Tipo</th><th>Precio</th><th>Puntos</th><th>Vendidas</th><th>Disponibles</th><th>% vendido</th></tr>
+					</thead>
+					<tbody id="tabla_Tipos_Reporte">
+						<tr><td colspan="7" class="text-center text-muted">Cargando…</td></tr>
+					</tbody>
+					<tfoot id="pie_Tipos_Reporte" class="fw-bold"></tfoot>
+				</table>
+			</div>
+		</div>
 	</main>
 
 	<div id="pie_Pagina"></div>
@@ -82,6 +107,8 @@
 	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
 	<script defer src="js/reportes.js"></script>
+	<script defer src="js/reporte_Tipos.js"></script>
 </body>
 </html>

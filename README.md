@@ -38,6 +38,13 @@ TicketsSadi/
     ├── js/mantenimiento_Eventos.js
     ├── js/proceso_Compra.js           compra, canje, ticket QR, check-in y Mis entradas
     ├── js/reportes.js
+    ├── js/sesion.js                   sesión, roles y protección de páginas (Saray)
+    ├── js/modulo_Usuarios.js          registro, inicio de sesión, perfil y roles (Saray)
+    ├── js/mantenimiento_Tipos_Entrada.js
+    ├── js/modulo_Mural.js             publicaciones y likes (Saray)
+    ├── js/reporte_Tipos.js            reporte de tipos de entrada y cupos (Saray)
+    ├── mantenimiento_Tipos_Entrada.html
+    ├── modulo_Mural.html
     ├── index.html                     inicio
     ├── modulo_Usuarios.html
     ├── modulo_Mantenimientos.html
@@ -66,8 +73,14 @@ Los roles se guardan en `usuarios/{uid}.rol` (módulo de Usuarios, Saray).
 | Comprar o canjear entradas | Sí | Sí | Sí |
 | Ver sus compras | Todas | Todas | Solo las suyas |
 | Hacer check-in | Todos los eventos | Solo sus eventos | No |
+| Cambiar roles de usuarios | Sí | No | No |
+| Tipos de entrada (crear, modificar, eliminar) | Sí | Sí | No |
+| Publicar en el mural | Si hizo check-in | Si hizo check-in | Si hizo check-in |
+| Eliminar publicaciones de otros (moderar) | Sí | Sí | No |
 
-Mientras se termina el módulo de Usuarios, `firestore.rules` tiene una regla **temporal** (`abierto_Temporal()`) que permite escribir sin iniciar sesión hasta el 10 de diciembre de 2026. Sin sesión, la página de compra usa un **cliente de prueba** guardado en el navegador.
+Toda cuenta nueva es **Cliente**. El primer Administrador se asigna a mano en la consola de Firestore (`usuarios/{uid}.rol`); después, el Administrador cambia los roles desde el módulo de Usuarios.
+
+Las páginas privadas tienen el atributo `data-roles` en el `<body>` y `js/sesion.js` las protege: sin sesión mandan al inicio de sesión (y luego regresan a la página que se quería ver); con un rol sin permiso, al inicio. La regla temporal `abierto_Temporal()` quedó **desactivada**: ahora solo valen las reglas por rol.
 
 ## Modelo de datos (Firestore)
 
@@ -88,13 +101,18 @@ Mientras se termina el módulo de Usuarios, `firestore.rules` tiene una regla **
 **compras** (cada compra es un ticket con su QR; el QR contiene el id del documento):
 `cliente_Uid`, `cliente_Nombre`, `evento_Id`, `evento_Nombre`, `evento_Fecha`, `lugar_Nombre`, `tipo_Id`, `tipo_Nombre`, `cantidad` (1 a 6), `precio_Unitario`, `total`, `metodo_Pago` (Tarjeta o Puntos), `puntos_Usados`, `puntos_Ganados`, `estado` (Activa o Usada), `fecha_Compra`, y al hacer check-in `fecha_Uso` y `usado_Por`.
 
-**usuarios** (de Saray): este módulo solo usa `rol` y `puntos`.
+Además, el mantenimiento guarda `evento_Nombre` y `fecha_Creacion`. Valida que la misma zona no se repita en un evento y que la suma de cupos no supere la capacidad del lugar. No permite eliminar un tipo con entradas vendidas.
+
+**usuarios** (id = uid de Authentication): `nombre`, `correo`, `rol` (Administrador, Organizador o Cliente), `puntos`, `foto_Url`, `banner_Url`, `biografia`, `fecha_Creacion` y `ultimo_Like` (lo usa la regla del like).
+
+**publicaciones** (mural): `evento_Id`, `evento_Nombre`, `compra_Id` (la compra con check-in que permite publicar), `usuario_Id`, `usuario_Nombre`, `foto_Url` (Supabase), `texto`, `likes`, `fecha`. Subcolección `likes/{uid}`: un like por persona.
 
 ### Puntos
 
 - Pagar con tarjeta: 1 punto por cada ₡1 000.
 - Check-in (asistir al evento): 10 puntos.
 - Canjear: se descuentan los `puntos` del tipo de entrada por cada entrada.
+- Like en el mural: 1 punto para el autor de la foto (no se puede dar like a la propia foto ni dos veces a la misma).
 
 ## Proceso principal (compra de entradas)
 
@@ -110,6 +128,8 @@ Mientras se termina el módulo de Usuarios, `firestore.rules` tiene una regla **
 - **Mantenimiento de Lugares y de Eventos**: botón *Reporte PDF* con lo que se ve en la tabla (respeta las consultas).
 - **Eventos por lugar y fecha** (`modulo_Reportes.html`): filtro por lugar y rango de fechas, agrupado por lugar. Exporta a PDF.
 - **Ventas y canjes por evento** (`modulo_Reportes.html`): entradas vendidas, ingresos, entradas canjeadas, puntos canjeados y check-ins por evento, con totales. Exporta a PDF.
+- **Tipos de entrada y cupos por evento** (`modulo_Reportes.html`, Saray): por tipo, entradas vendidas, disponibles y porcentaje vendido, con totales y filtro por evento. Exporta a PDF.
+- **Mantenimiento de Tipos de entrada** y **Mural**: botón *Reporte PDF* con lo que se ve (respeta las consultas).
 
 ## Diagramas de secuencia (UML)
 
@@ -232,11 +252,118 @@ sequenceDiagram
     end
 ```
 
+### Módulo de Usuarios (Saray)
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant P as modulo_Usuarios.html
+    participant A as Firebase Authentication
+    participant F as Firestore
+    participant S as Supabase Storage
+
+    alt crear cuenta con correo
+        U->>P: nombre, correo y contraseña
+        P->>A: createUserWithEmailAndPassword
+        A-->>P: usuario (uid)
+        P->>F: set(usuarios/{uid}) rol Cliente, 0 puntos
+    else ingresar con correo
+        U->>P: correo y contraseña
+        P->>A: signInWithEmailAndPassword
+    else ingresar con Google
+        U->>P: Continuar con Google
+        P->>A: signInWithPopup(GoogleAuthProvider)
+        A-->>P: usuario
+        P->>F: si no existe, crea usuarios/{uid} como Cliente
+    end
+    A-->>P: onAuthStateChanged (sesion.js)
+    P->>F: get(usuarios/{uid})
+    F-->>P: perfil y rol
+    P-->>U: menú según el rol y su perfil
+
+    U->>P: edita nombre, biografía, foto y banner
+    opt eligió imágenes
+        P->>S: upload(imagenes/usuarios/...)
+        S-->>P: URL pública
+    end
+    P->>F: update(usuarios/{uid})
+    F->>F: reglas: solo su perfil y nunca su propio rol
+
+    U->>P: (Administrador) cambia el rol de otro usuario
+    P->>F: update(usuarios/{uid}.rol)
+```
+
+### Mantenimiento de Tipos de entrada (Saray)
+
+```mermaid
+sequenceDiagram
+    actor U as Organizador / Administrador
+    participant P as mantenimiento_Tipos_Entrada.html
+    participant F as Firestore
+
+    P->>F: onSnapshot(eventos, lugares y tipos_entrada)
+    F-->>P: datos en tiempo real
+    P-->>U: tabla con consultas por evento y rango de precio
+
+    U->>P: evento, tipo, precio, cupos y puntos → Guardar
+    P->>P: valida enteros, zona no repetida y cupos ≤ capacidad del lugar
+    alt nuevo
+        P->>F: add(tipo + evento_Nombre + fecha_Creacion)
+    else modificar
+        P->>F: update(tipo)
+    end
+    F->>F: reglas: rol Organizador/Administrador y datos válidos
+    F-->>P: confirmación
+
+    U->>P: Eliminar
+    P->>F: ¿hay compras con este tipo_Id?
+    alt tiene ventas
+        P-->>U: no se puede eliminar (puede dejar cupos en 0)
+    else sin ventas
+        P->>F: delete(tipo)
+    end
+
+    U->>P: Reporte PDF
+    P-->>U: reporte_tipos_entrada.pdf
+```
+
+### Mural de recuerdos / Publicaciones (Saray)
+
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    participant P as modulo_Mural.html
+    participant S as Supabase Storage
+    participant F as Firestore
+    actor O as Otro usuario
+
+    P->>F: compras del cliente con estado Usada (check-in)
+    F-->>P: eventos en los que puede publicar
+    C->>P: elige evento, foto y descripción
+    P->>P: valida imagen (≤ 3 MB) y máximo 5 fotos por evento
+    P->>S: upload(imagenes/mural/...)
+    S-->>P: URL pública
+    P->>F: add(publicaciones) con compra_Id
+    F->>F: reglas: la compra es suya, del evento y está Usada
+
+    O->>P: ♥ like
+    P->>F: runTransaction
+    F->>F: crea likes/{uid}, likes + 1, autor.puntos + 1
+    F->>F: reglas: like nuevo y no es su propia foto
+    F-->>P: ok (tiempo real para todos)
+
+    C->>P: editar descripción / eliminar
+    P->>F: update(texto) / delete
+```
+
 ## Cómo probar
 
-1. `firebase deploy` (sube la página y las reglas de `firestore.rules`).
+1. `firebase deploy` (sube la página, las reglas de `firestore.rules` y los índices).
+1. **Usuarios**: en Authentication deben estar activos *Correo electrónico/contraseña* y *Google*. Crear una cuenta en `modulo_Usuarios.html` y, en Firestore, cambiar su `rol` a `Administrador`. Con esa cuenta, desde el módulo de Usuarios, convertir otra cuenta en `Organizador`.
+1. **Tipos de entrada**: crear General y VIP para un evento. Probar que no deja superar la capacidad del lugar ni repetir la zona.
 2. **Eventos**: crear un evento *Próximo* con fecha futura y una foto. Ver la foto en Supabase > Storage > `imagenes` y el campo `imagen_Url` en Firestore.
 3. **Proceso principal**: elegir el evento. Si no tiene tipos de entrada, usar *Crear tipos de entrada de prueba*. Comprar con la tarjeta `4111 1111 1111 1111`: se descuentan cupos, se ganan puntos y aparece el QR.
 4. Con puntos suficientes, comprar con *Canjear puntos*.
 5. **Check-in**: copiar el código del ticket (o escanear el QR con la cámara de otro dispositivo) y validarlo. El ticket pasa a *Usada*; si se valida otra vez, sale error.
-6. **Reportes**: revisar ambas tablas y exportar los PDF. En Lugares y Eventos probar el botón *Reporte PDF*.
+6. **Reportes**: revisar las tres tablas y exportar los PDF. En Lugares, Eventos y Tipos de entrada probar el botón *Reporte PDF*.
+7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like: sube el contador y el autor gana 1 punto.
