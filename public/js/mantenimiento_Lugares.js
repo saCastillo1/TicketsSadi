@@ -18,8 +18,10 @@ const btn_Cancelar = document.querySelector('#btn_Cancelar');
 const cbo_Filtro_Provincia = document.querySelector('#cbo_Filtro_Provincia');
 const txt_Filtro_Capacidad = document.querySelector('#txt_Filtro_Capacidad');
 const tabla_Lugares = document.querySelector('#tabla_Lugares');
+const btn_Reporte_PDF = document.querySelector('#btn_Reporte_PDF');
 
 var lista_Lugares = [];   // todos los lugares (se actualiza en tiempo real)
+var lugares_Mostrados = [];   // lo que se ve en la tabla (para el PDF)
 
 // llenar las listas de provincias
 cbo_Provincia.innerHTML = '<option value="">-- Seleccione --</option>' +
@@ -45,6 +47,7 @@ function mostrar_Lugares() {
 
 	const filtrados = lista_Lugares.filter(l =>
 		(!provincia || l.provincia === provincia) && l.capacidad >= capacidad_Minima);
+	lugares_Mostrados = filtrados;
 
 	if (filtrados.length === 0) {
 		tabla_Lugares.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No hay lugares para mostrar.</td></tr>';
@@ -141,6 +144,21 @@ function eliminar_Lugar(id) {
 			alert('No se pudo eliminar el lugar: ' + error.message);
 		});
 }
+
+// REPORTE PDF: exporta lo que se ve en la tabla (respeta las consultas)
+btn_Reporte_PDF.addEventListener('click', function () {
+	const filtros = [];
+	if (cbo_Filtro_Provincia.value) filtros.push('Provincia: ' + cbo_Filtro_Provincia.value);
+	if (txt_Filtro_Capacidad.value) filtros.push('Capacidad mínima: ' + txt_Filtro_Capacidad.value);
+	const capacidad_Total = lugares_Mostrados.reduce((suma, l) => suma + l.capacidad, 0);
+
+	exportar_PDF('Reporte de lugares',
+		['Nombre', 'Provincia', 'Dirección', 'Capacidad'],
+		lugares_Mostrados.map(l => [l.nombre, l.provincia, l.direccion, l.capacidad.toLocaleString('es-CR')]),
+		'reporte_lugares.pdf',
+		(filtros.join(' · ') || 'Todos los lugares') + ' · Total: ' + lugares_Mostrados.length +
+		' · Capacidad total: ' + capacidad_Total.toLocaleString('es-CR'));
+});
 
 btn_Cancelar.addEventListener('click', limpiar_Formulario);
 

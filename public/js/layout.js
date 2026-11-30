@@ -5,6 +5,7 @@ const opciones_Menu = [
 	{ texto: 'Usuarios', url: 'modulo_Usuarios.html' },
 	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html' },
 	{ texto: 'Proceso principal', url: 'modulo_Proceso_Principal.html' },
+	{ texto: 'Reportes', url: 'modulo_Reportes.html' },
 	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html' }
 ];
 
