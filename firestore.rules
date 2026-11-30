@@ -2,10 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // TEMPORAL: permite escribir sin iniciar sesión mientras se termina el módulo de Usuarios.
-    // Después del 10 de diciembre solo valen las reglas por rol de abajo.
+    // El acceso temporal sin sesión quedó DESACTIVADO: el módulo de Usuarios ya existe,
+    // así que ahora solo valen las reglas por rol de abajo.
     function abierto_Temporal() {
-      return request.time < timestamp.date(2026, 12, 10);
+      return false;
     }
 
     // ------------------------- ROLES (usuarios/{uid}.rol) -------------------------
@@ -121,30 +121,119 @@ service cloud.firestore {
       }
     }
 
-    // ---------------- TIPOS DE ENTRADA (Saray) - PROVISIONAL, Saray puede ajustarla ----------------
+    // ---------------------------- TIPOS DE ENTRADA (Saray) ----------------------------
+    // Formato que usa la compra: evento_Id, nombre, precio, cupos, puntos (+ evento_Nombre, fecha_Creacion)
     match /tipos_entrada/{tipo_Id} {
       allow read: if true;
-      allow create, delete: if abierto_Temporal() || es_Gestor();
-      // un cliente con sesión solo puede descontar cupos (al comprar)
-      allow update: if abierto_Temporal() || es_Gestor() ||
+      allow create: if es_Gestor() && tipo_Valido() &&
+                       request.resource.data.get('fecha_Creacion', request.time) == request.time;
+      // Organizador/Administrador modifican; un cliente con sesión solo puede descontar cupos (al comprar)
+      allow update: if (es_Gestor() && tipo_Valido()) ||
                        (sesion_Iniciada() && solo_Cambia(['cupos']) &&
                         request.resource.data.cupos is int &&
                         request.resource.data.cupos >= 0 &&
                         request.resource.data.cupos < resource.data.cupos);
+      allow delete: if es_Gestor();
+
+      function tipo_Valido() {
+        let d = request.resource.data;
+        return d.evento_Id is string &&
+               d.get('evento_Nombre', '') is string &&
+               d.nombre in ['General', 'Preferencial', 'VIP', 'Platea', 'Gramilla'] &&
+               d.precio is int && d.precio >= 0 &&
+               d.cupos is int && d.cupos >= 0 &&
+               d.puntos is int && d.puntos > 0;
+      }
     }
 
-    // ------------------- USUARIOS (Saray) - PROVISIONAL, Saray la reemplaza -------------------
-    // Diana solo necesita: rol (para los permisos) y puntos (para comprar, canjear y el check-in).
+    // --------------------------------- USUARIOS (Saray) ---------------------------------
+    // El id del documento es el uid de Authentication.
     match /usuarios/{usuario_Id} {
-      allow read: if abierto_Temporal() ||
-                     (sesion_Iniciada() && (usuario_Id == request.auth.uid || es_Gestor()));
-      allow create: if abierto_Temporal() ||
-                       (sesion_Iniciada() && usuario_Id == request.auth.uid &&
-                        request.resource.data.get('rol', 'Cliente') == 'Cliente');
-      // nadie se cambia su propio rol; el Organizador solo suma puntos en el check-in
-      allow update: if abierto_Temporal() || es_Administrador() ||
-                       (sesion_Iniciada() && usuario_Id == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol'])) ||
-                       (tiene_Rol('Organizador') && solo_Cambia(['puntos']));
+      // cualquier usuario con sesión puede ver perfiles (perfil público, mural, búsqueda)
+      allow read: if sesion_Iniciada();
+
+      // al registrarse: cada quien crea SU perfil, siempre como Cliente y con 0 puntos
+      allow create: if sesion_Iniciada() && usuario_Id == request.auth.uid &&
+                       request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
+                       request.resource.data.correo is string &&
+                       request.resource.data.rol == 'Cliente' &&
+                       request.resource.data.puntos == 0 &&
+                       request.resource.data.fecha_Creacion == request.time;
+
+      allow update: if
+        // el Administrador puede cambiar cualquier dato (por ejemplo el rol)
+        (es_Administrador() &&
+         request.resource.data.rol in ['Administrador', 'Organizador', 'Cliente']) ||
+        // el dueño edita su perfil, o sus puntos al comprar/canjear (transacción de la compra);
+        // nunca su propio rol
+        (sesion_Iniciada() && usuario_Id == request.auth.uid &&
+         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos']) &&
+         request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
+         request.resource.data.get('puntos', 0) is int && request.resource.data.get('puntos', 0) >= 0) ||
+        // el Organizador suma los puntos del check-in
+        (tiene_Rol('Organizador') && solo_Cambia(['puntos'])) ||
+        // like en el mural: +1 punto al autor, solo si el like es nuevo y la foto es de ese autor
+        (sesion_Iniciada() && usuario_Id != request.auth.uid &&
+         solo_Cambia(['puntos', 'ultimo_Like']) &&
+         request.resource.data.puntos == resource.data.get('puntos', 0) + 1 &&
+         !exists(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)/likes/$(request.auth.uid)) &&
+         existsAfter(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)/likes/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)).data.usuario_Id == usuario_Id);
+
+      allow delete: if false;
+    }
+
+    // --------------------------- PUBLICACIONES DEL MURAL (Saray) ---------------------------
+    match /publicaciones/{publicacion_Id} {
+      allow read: if sesion_Iniciada();
+
+      // solo publica quien tiene una compra de ese evento en estado "Usada" (hizo check-in)
+      allow create: if sesion_Iniciada() &&
+                       request.resource.data.usuario_Id == request.auth.uid &&
+                       request.resource.data.usuario_Nombre is string &&
+                       request.resource.data.evento_Id is string &&
+                       request.resource.data.evento_Nombre is string &&
+                       request.resource.data.foto_Url is string && request.resource.data.foto_Url.size() > 0 &&
+                       request.resource.data.texto is string && request.resource.data.texto.size() <= 200 &&
+                       request.resource.data.likes == 0 &&
+                       request.resource.data.fecha == request.time &&
+                       compra_Con_Check_In(request.resource.data.compra_Id, request.resource.data.evento_Id);
+
+      allow update: if
+        // el autor solo cambia la descripción
+        (sesion_Iniciada() && resource.data.usuario_Id == request.auth.uid &&
+         solo_Cambia(['texto']) && request.resource.data.texto is string && request.resource.data.texto.size() <= 200) ||
+        // like: +1, solo si quien da like todavía no lo había dado y no es el autor
+        (sesion_Iniciada() && resource.data.usuario_Id != request.auth.uid &&
+         solo_Cambia(['likes']) &&
+         request.resource.data.likes == resource.data.likes + 1 &&
+         !exists(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)) &&
+         existsAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)));
+
+      // el autor la borra, o un Organizador/Administrador para moderar
+      allow delete: if sesion_Iniciada() && (resource.data.usuario_Id == request.auth.uid || es_Gestor());
+
+      function compra_Con_Check_In(compra_Id, evento_Id) {
+        let compra = get(/databases/$(database)/documents/compras/$(compra_Id)).data;
+        return compra.cliente_Uid == request.auth.uid &&
+               compra.evento_Id == evento_Id &&
+               compra.estado == 'Usada';
+      }
+
+      // un like por persona: el id del documento es el uid de quien da like
+      match /likes/{like_Uid} {
+        allow read: if sesion_Iniciada();
+        allow create: if sesion_Iniciada() && like_Uid == request.auth.uid &&
+                         request.resource.data.usuario_Id == request.auth.uid &&
+                         getAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes ==
+                           get(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    // consulta de "mis likes" en todas las publicaciones (collectionGroup)
+    match /{ruta=**}/likes/{like_Uid} {
+      allow read: if sesion_Iniciada();
     }
 
   }

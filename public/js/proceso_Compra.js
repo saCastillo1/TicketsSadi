@@ -43,6 +43,9 @@ var lector_QR = null;
 // =========================================================
 esperar_Usuario().then(function (u) {
 	usuario = u;
+
+	// Saray: la pestaña de check-in solo la ven Organizador y Administrador
+	document.querySelector('#item_Check_In').classList.toggle('d-none', !es_Gestor_Actual());
 	lbl_Usuario.textContent = u.es_Prueba ? 'Cliente de prueba (sin sesión)' : u.nombre;
 
 	// saldo de puntos en tiempo real
@@ -127,7 +130,8 @@ function cambiar_Evento() {
 
 		const sin_Tipos = lista_Tipos.length === 0;
 		lbl_Sin_Tipos.textContent = sin_Tipos ? 'Este evento todavía no tiene tipos de entrada.' : '';
-		btn_Tipos_Prueba.classList.toggle('d-none', !sin_Tipos);
+		// Saray: los tipos de prueba solo los puede crear un Organizador o Administrador
+		btn_Tipos_Prueba.classList.toggle('d-none', !sin_Tipos || !es_Gestor_Actual());
 		actualizar_Resumen();
 	}, function (error) {
 		lbl_Sin_Tipos.textContent = 'No se pudieron cargar los tipos de entrada: ' + error.message;

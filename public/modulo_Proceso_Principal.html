@@ -15,7 +15,7 @@
 	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
 	<script defer src="/__/firebase/init.js"></script>
 </head>
-<body>
+<body data-roles="todos">
 	<div id="menu_Principal"></div>
 
 	<main class="container">
@@ -30,7 +30,7 @@
 		<ul class="nav nav-tabs mb-3" role="tablist">
 			<li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pestana_Comprar" type="button">1. Comprar</button></li>
 			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestana_Mis_Entradas" type="button">2. Mis entradas</button></li>
-			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestana_Check_In" type="button">3. Check-in</button></li>
+			<li class="nav-item d-none" id="item_Check_In"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestana_Check_In" type="button">3. Check-in</button></li>
 		</ul>
 
 		<div class="tab-content">
@@ -161,6 +161,7 @@
 	<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
 	<script defer src="js/proceso_Compra.js"></script>
 </body>
 </html>
