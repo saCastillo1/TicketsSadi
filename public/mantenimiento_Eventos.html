@@ -11,10 +11,11 @@
 
 	<!-- Firebase (servido por Firebase Hosting) -->
 	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
 	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
 	<script defer src="/__/firebase/init.js"></script>
 </head>
-<body>
+<body data-roles="admin,promotor">
 	<div id="menu_Principal"></div>
 
 	<main class="container">
@@ -105,6 +106,7 @@
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="js/layout.js"></script>
 	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
 	<script defer src="js/mantenimiento_Eventos.js"></script>
 </body>
 </html>

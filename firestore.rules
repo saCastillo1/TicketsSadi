@@ -8,6 +8,28 @@ service cloud.firestore {
       return request.time < timestamp.date(2026, 12, 10);
     }
 
+    // ------------------------- SESIÓN Y ROLES (Saray) --------------------------
+    function logueado() {
+      return request.auth != null;
+    }
+
+    function rol_Actual() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol;
+    }
+
+    function es_Admin() {
+      return logueado() && rol_Actual() == 'admin';
+    }
+
+    // Administrador o Promotor: pueden gestionar los mantenimientos
+    function es_Gestor() {
+      return logueado() && rol_Actual() in ['admin', 'promotor'];
+    }
+
+    function cambia_Solo(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
     // ----------------------------- LUGARES (Diana) -----------------------------
     match /lugares/{lugar_Id} {
       allow read: if true;
@@ -42,6 +64,46 @@ service cloud.firestore {
                d.fecha_Evento is timestamp &&
                d.descripcion is string &&
                d.estado in ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'];
+      }
+    }
+
+    // ----------------------------- USUARIOS (Saray) ----------------------------
+    // El id del documento es el uid de Authentication.
+    match /usuarios/{uid} {
+      allow read: if logueado();
+      // cada persona crea SU perfil al registrarse, siempre como cliente y con 0 puntos
+      allow create: if logueado() && request.auth.uid == uid &&
+                       request.resource.data.nombre is string &&
+                       request.resource.data.email is string &&
+                       request.resource.data.rol == 'cliente' &&
+                       request.resource.data.puntos == 0 &&
+                       request.resource.data.fecha_Creacion == request.time;
+      // solo el administrador cambia roles, y solo el campo rol
+      allow update: if es_Admin() && cambia_Solo(['rol']) &&
+                       request.resource.data.rol in ['admin', 'promotor', 'cliente'];
+      allow delete: if false;
+    }
+
+    // ------------------------- TIPOS DE ENTRADA (Saray) ------------------------
+    match /tipos_Entrada/{tipo_Id} {
+      allow read: if true;
+      allow create: if es_Gestor() && tipo_Valido() &&
+                       request.resource.data.cupo_Disponible == request.resource.data.cupo_Total &&
+                       request.resource.data.fecha_Creacion == request.time;
+      allow update: if es_Gestor() && tipo_Valido();
+      // no se elimina una zona con entradas vendidas
+      allow delete: if es_Gestor() && resource.data.cupo_Disponible == resource.data.cupo_Total;
+
+      function tipo_Valido() {
+        let d = request.resource.data;
+        return d.evento_Id is string &&
+               d.evento_Nombre is string &&
+               d.zona in ['General', 'Preferencial', 'VIP', 'Platea', 'Gramilla'] &&
+               d.precio is int && d.precio >= 0 &&
+               d.precio_Puntos is int && d.precio_Puntos >= 0 &&
+               d.cupo_Total is int && d.cupo_Total > 0 &&
+               d.cupo_Disponible is int && d.cupo_Disponible >= 0 &&
+               d.cupo_Disponible <= d.cupo_Total;
       }
     }
 

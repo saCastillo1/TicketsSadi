@@ -1,21 +1,42 @@
-
+// =========================================================
+// Tickets Sadi - menú y pie de página comunes
+// El menú cambia según el rol del usuario que inició sesión.
+// roles: null = todos (con o sin sesión)
+// =========================================================
 
 const opciones_Menu = [
-	{ texto: 'Inicio', url: 'index.html' },
-	{ texto: 'Usuarios', url: 'modulo_Usuarios.html' },
-	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html' },
-	{ texto: 'Proceso principal', url: 'modulo_Proceso_Principal.html' },
-	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html' }
+	{ texto: 'Inicio', url: 'index.html', roles: null },
+	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html', roles: ['admin', 'promotor'] },
+	{ texto: 'Proceso principal', url: 'modulo_Proceso_Principal.html', roles: null },
+	{ texto: 'Usuarios y roles', url: 'usuario_Roles.html', roles: ['admin'] },
+	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html', roles: null }
 ];
 
-function dibujar_Menu() {
+const nombres_Roles = { admin: 'Administrador', promotor: 'Promotor', cliente: 'Cliente' };
+
+// usuario: null si no hay sesión, o { nombre, rol } si ya inició sesión
+function dibujar_Menu(usuario) {
 	const pagina_Actual = location.pathname.split('/').pop() || 'index.html';
+	const rol = usuario ? usuario.rol : null;
 
 	let enlaces = '';
 	opciones_Menu.forEach(function (opcion) {
+		if (opcion.roles && opcion.roles.indexOf(rol) === -1) return;
 		const activo = opcion.url === pagina_Actual ? ' active' : '';
 		enlaces += '<li class="nav-item"><a class="nav-link' + activo + '" href="' + opcion.url + '">' + opcion.texto + '</a></li>';
 	});
+
+	let zona_Usuario;
+	if (usuario) {
+		const nombre = document.createElement('span');
+		nombre.textContent = usuario.nombre;
+		zona_Usuario =
+			'<span class="navbar-text text-white small me-2">' + nombre.innerHTML +
+			' <span class="badge bg-light text-dark">' + (nombres_Roles[rol] || rol) + '</span></span>' +
+			'<button class="btn btn-outline-light btn-sm" onclick="cerrar_Sesion()">Salir</button>';
+	} else {
+		zona_Usuario = '<a class="btn btn-light btn-sm" href="usuario_Login.html">Ingresar</a>';
+	}
 
 	document.querySelector('#menu_Principal').innerHTML =
 		'<nav class="navbar navbar-expand-lg navbar-dark barra_Menu">' +
@@ -24,11 +45,13 @@ function dibujar_Menu() {
 		'<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lista_Menu" ' +
 		'aria-controls="lista_Menu" aria-expanded="false" aria-label="Abrir menú">' +
 		'<span class="navbar-toggler-icon"></span></button>' +
-		'<div class="collapse navbar-collapse" id="lista_Menu"><ul class="navbar-nav ms-auto">' + enlaces + '</ul></div>' +
-		'</div></nav>';
+		'<div class="collapse navbar-collapse" id="lista_Menu">' +
+		'<ul class="navbar-nav ms-auto me-lg-3">' + enlaces + '</ul>' + zona_Usuario +
+		'</div></div></nav>';
 
 	document.querySelector('#pie_Pagina').innerHTML =
 		'<footer><div class="container">Tickets Sadi · ITI-621 Tecnologías y Sistemas Web III · UTN Sede del Pacífico</div></footer>';
 }
 
-dibujar_Menu();
+// primer dibujo sin usuario; sesion.js lo vuelve a dibujar cuando sabe quién entró
+dibujar_Menu(null);
