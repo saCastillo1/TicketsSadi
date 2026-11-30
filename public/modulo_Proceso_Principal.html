@@ -8,6 +8,12 @@
 	<!-- Bootstrap 5 -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link rel="stylesheet" href="css/style.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
 </head>
 <body>
 	<div id="menu_Principal"></div>
@@ -17,25 +23,144 @@
 			<h2 class="h4 mb-1">Módulo de Proceso Principal: Compra de entradas</h2>
 			<p class="text-muted mb-2">Registrar la transacción, actualizar los cupos disponibles y consultar la transacción.</p>
 			<span class="badge bg-secondary">Responsable: Diana y Saray</span>
+			<span class="badge bg-light text-dark border ms-1" id="lbl_Usuario">Cargando usuario…</span>
+			<span class="badge bg-warning text-dark ms-1" id="lbl_Puntos">0 puntos</span>
 		</section>
 
-		<div class="caja_Blanca">
+		<ul class="nav nav-tabs mb-3" role="tablist">
+			<li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pestana_Comprar" type="button">1. Comprar</button></li>
+			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestana_Mis_Entradas" type="button">2. Mis entradas</button></li>
+			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestana_Check_In" type="button">3. Check-in</button></li>
+		</ul>
+
+		<div class="tab-content">
+			<!-- ============================ COMPRAR ============================ -->
+			<div class="tab-pane fade show active" id="pestana_Comprar">
+				<div class="row g-3">
+					<div class="col-lg-5">
+						<div class="caja_Blanca">
+							<h5>Comprar entradas</h5>
+							<form id="form_Compra">
+								<div class="mb-2">
+									<label class="form-label" for="cbo_Evento">Evento</label>
+									<select class="form-select" id="cbo_Evento" required></select>
+								</div>
+								<div class="mb-2">
+									<label class="form-label" for="cbo_Tipo">Tipo de entrada</label>
+									<select class="form-select" id="cbo_Tipo" required></select>
+									<div class="form-text" id="lbl_Sin_Tipos"></div>
+									<button type="button" class="btn btn-link btn-sm p-0 d-none" id="btn_Tipos_Prueba">Crear tipos de entrada de prueba para este evento</button>
+								</div>
+								<div class="mb-2">
+									<label class="form-label" for="txt_Cantidad">Cantidad (máximo 6)</label>
+									<input type="number" class="form-control" id="txt_Cantidad" min="1" max="6" step="1" value="1" required>
+								</div>
+								<div class="mb-2">
+									<label class="form-label d-block">Forma de pago</label>
+									<div class="form-check form-check-inline">
+										<input class="form-check-input" type="radio" name="rad_Metodo" id="rad_Tarjeta" value="Tarjeta" checked>
+										<label class="form-check-label" for="rad_Tarjeta">Tarjeta (simulado)</label>
+									</div>
+									<div class="form-check form-check-inline">
+										<input class="form-check-input" type="radio" name="rad_Metodo" id="rad_Puntos" value="Puntos">
+										<label class="form-check-label" for="rad_Puntos">Canjear puntos</label>
+									</div>
+								</div>
+								<div class="mb-3" id="bloque_Tarjeta">
+									<label class="form-label" for="txt_Tarjeta">Número de tarjeta</label>
+									<input type="text" class="form-control" id="txt_Tarjeta" inputmode="numeric" maxlength="19" placeholder="4111 1111 1111 1111">
+									<div class="form-text">Pago simulado: cualquier número de 16 dígitos. No se guarda.</div>
+								</div>
+								<div class="alert alert-light border py-2" id="lbl_Resumen">Seleccione un evento y un tipo de entrada.</div>
+								<button type="submit" class="btn btn-primary" id="btn_Comprar">Comprar</button>
+							</form>
+						</div>
+					</div>
+					<div class="col-lg-7">
+						<div class="caja_Blanca" id="detalle_Evento">
+							<p class="text-muted mb-0">Seleccione un evento para ver el detalle.</p>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- ========================== MIS ENTRADAS ========================== -->
+			<div class="tab-pane fade" id="pestana_Mis_Entradas">
+				<div class="caja_Blanca">
+					<h5>Mis entradas</h5>
+					<p class="text-muted small">Historial de compras y canjes. Toque "Ver ticket" para mostrar el código QR en la entrada del evento.</p>
+					<div class="table-responsive">
+						<table class="table align-middle mb-0">
+							<thead>
+								<tr><th>Evento</th><th>Fecha</th><th>Tipo</th><th>Cant.</th><th>Pago</th><th>Estado</th><th></th></tr>
+							</thead>
+							<tbody id="tabla_Mis_Entradas">
+								<tr><td colspan="7" class="text-center text-muted">Cargando…</td></tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+
+			<!-- ============================ CHECK-IN ============================ -->
+			<div class="tab-pane fade" id="pestana_Check_In">
+				<div class="row g-3">
+					<div class="col-lg-5">
+						<div class="caja_Blanca">
+							<h5>Check-in en la entrada</h5>
+							<p class="text-muted small">Solo para Organizador del evento o Administrador. Escanee el QR o escriba el código del ticket.</p>
+							<form id="form_Check_In">
+								<div class="input-group mb-2">
+									<input type="text" class="form-control" id="txt_Codigo" placeholder="Código del ticket" required>
+									<button type="submit" class="btn btn-primary">Validar</button>
+								</div>
+							</form>
+							<button type="button" class="btn btn-outline-secondary btn-sm" id="btn_Camara">Usar la cámara</button>
+						</div>
+					</div>
+					<div class="col-lg-7">
+						<div class="caja_Blanca">
+							<div id="lector_QR" class="mb-2"></div>
+							<div id="resultado_Check_In"><p class="text-muted mb-0">Aquí aparece el resultado de la validación.</p></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="caja_Blanca mt-3">
 			<h5>Pasos del proceso</h5>
 			<ol class="mb-0">
 				<li>El cliente elige un evento y un tipo de entrada.</li>
 				<li>Paga (de forma simulada) o canjea sus puntos.</li>
 				<li><strong>Se registra la transacción</strong> y se genera el ticket con código QR.</li>
 				<li><strong>Se actualiza el estado</strong>: se descuentan los cupos disponibles y, si aplica, los puntos.</li>
-				<li>En el evento, el promotor escanea el QR: el ticket pasa de <em>Activa</em> a <em>Usada</em>.</li>
+				<li>En el evento, el organizador escanea el QR: el ticket pasa de <em>Activa</em> a <em>Usada</em>.</li>
 				<li>El cliente puede <strong>ver la transacción</strong> en su historial de entradas.</li>
 			</ol>
 		</div>
-		<div class="bloque_Pendiente">Pendiente: pantalla de compra, generación del QR e historial de entradas.</div>
 	</main>
+
+	<!-- ventana del ticket con QR -->
+	<div class="modal fade" id="modal_Ticket" tabindex="-1" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title">Ticket</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+				</div>
+				<div class="modal-body text-center" id="contenido_Ticket"></div>
+			</div>
+		</div>
+	</div>
 
 	<div id="pie_Pagina"></div>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/proceso_Compra.js"></script>
 </body>
 </html>

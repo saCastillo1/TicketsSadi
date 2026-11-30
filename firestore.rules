@@ -3,18 +3,48 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // TEMPORAL: permite escribir sin iniciar sesión mientras se termina el módulo de Usuarios.
-    // Se reemplaza por validación de rol en el segundo 50% del proyecto.
+    // Después del 10 de diciembre solo valen las reglas por rol de abajo.
     function abierto_Temporal() {
       return request.time < timestamp.date(2026, 12, 10);
+    }
+
+    // ------------------------- ROLES (usuarios/{uid}.rol) -------------------------
+    // Roles: 'Administrador', 'Organizador' y 'Cliente'. La colección usuarios es de Saray.
+    function sesion_Iniciada() {
+      return request.auth != null;
+    }
+
+    function tiene_Rol(rol) {
+      return sesion_Iniciada() &&
+             exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('rol', '') == rol;
+    }
+
+    function es_Administrador() {
+      return tiene_Rol('Administrador');
+    }
+
+    function es_Gestor() {
+      return es_Administrador() || tiene_Rol('Organizador');
+    }
+
+    // solo el Organizador que creó el evento o un Administrador
+    function puede_Gestionar_Evento(evento) {
+      return es_Administrador() ||
+             (tiene_Rol('Organizador') && evento.get('creador_Uid', '') == request.auth.uid);
+    }
+
+    function solo_Cambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
     }
 
     // ----------------------------- LUGARES (Diana) -----------------------------
     match /lugares/{lugar_Id} {
       allow read: if true;
-      allow create: if abierto_Temporal() && lugar_Valido() &&
+      allow create: if (abierto_Temporal() || es_Gestor()) && lugar_Valido() &&
                        request.resource.data.fecha_Creacion == request.time;
-      allow update: if abierto_Temporal() && lugar_Valido();
-      allow delete: if abierto_Temporal();
+      allow update: if (abierto_Temporal() || es_Gestor()) && lugar_Valido();
+      allow delete: if abierto_Temporal() || es_Gestor();
 
       function lugar_Valido() {
         let d = request.resource.data;
@@ -28,10 +58,19 @@ service cloud.firestore {
     // ----------------------------- EVENTOS (Diana) -----------------------------
     match /eventos/{evento_Id} {
       allow read: if true;
-      allow create: if abierto_Temporal() && evento_Valido() &&
-                       request.resource.data.fecha_Creacion == request.time;
-      allow update: if abierto_Temporal() && evento_Valido();
-      allow delete: if abierto_Temporal();
+
+      // un Organizador solo puede crear eventos a su nombre
+      allow create: if evento_Valido() &&
+                       request.resource.data.fecha_Creacion == request.time &&
+                       (abierto_Temporal() || es_Administrador() ||
+                        (tiene_Rol('Organizador') && request.resource.data.creador_Uid == request.auth.uid));
+
+      // el creador no se puede cambiar al modificar
+      allow update: if evento_Valido() &&
+                       request.resource.data.get('creador_Uid', '') == resource.data.get('creador_Uid', '') &&
+                       (abierto_Temporal() || puede_Gestionar_Evento(resource.data));
+
+      allow delete: if abierto_Temporal() || puede_Gestionar_Evento(resource.data);
 
       function evento_Valido() {
         let d = request.resource.data;
@@ -41,8 +80,71 @@ service cloud.firestore {
                d.lugar_Nombre is string &&
                d.fecha_Evento is timestamp &&
                d.descripcion is string &&
-               d.estado in ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'];
+               d.estado in ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'] &&
+               d.get('imagen_Url', '') is string &&
+               d.get('creador_Uid', '') is string;
       }
+    }
+
+    // ------------------- COMPRAS / TICKETS (Diana, proceso principal) -------------------
+    match /compras/{compra_Id} {
+      // el cliente ve sus compras; Administrador y Organizador las ven para reportes y check-in
+      allow read: if abierto_Temporal() ||
+                     (sesion_Iniciada() && (resource.data.cliente_Uid == request.auth.uid || es_Gestor()));
+
+      allow create: if compra_Valida() &&
+                       (abierto_Temporal() ||
+                        (sesion_Iniciada() && request.resource.data.cliente_Uid == request.auth.uid));
+
+      // check-in: el ticket solo puede pasar de Activa a Usada
+      allow update: if solo_Cambia(['estado', 'fecha_Uso', 'usado_Por']) &&
+                       resource.data.estado == 'Activa' &&
+                       request.resource.data.estado == 'Usada' &&
+                       (abierto_Temporal() ||
+                        puede_Gestionar_Evento(get(/databases/$(database)/documents/eventos/$(resource.data.evento_Id)).data));
+
+      // las compras no se borran (son el historial)
+      allow delete: if false;
+
+      function compra_Valida() {
+        let d = request.resource.data;
+        return d.cliente_Uid is string &&
+               d.evento_Id is string &&
+               d.tipo_Id is string &&
+               d.cantidad is int && d.cantidad > 0 && d.cantidad <= 6 &&
+               d.metodo_Pago in ['Tarjeta', 'Puntos'] &&
+               d.total is number && d.total >= 0 &&
+               d.puntos_Usados is int && d.puntos_Usados >= 0 &&
+               d.puntos_Ganados is int && d.puntos_Ganados >= 0 &&
+               d.estado == 'Activa' &&
+               d.fecha_Compra == request.time;
+      }
+    }
+
+    // ---------------- TIPOS DE ENTRADA (Saray) - PROVISIONAL, Saray puede ajustarla ----------------
+    match /tipos_entrada/{tipo_Id} {
+      allow read: if true;
+      allow create, delete: if abierto_Temporal() || es_Gestor();
+      // un cliente con sesión solo puede descontar cupos (al comprar)
+      allow update: if abierto_Temporal() || es_Gestor() ||
+                       (sesion_Iniciada() && solo_Cambia(['cupos']) &&
+                        request.resource.data.cupos is int &&
+                        request.resource.data.cupos >= 0 &&
+                        request.resource.data.cupos < resource.data.cupos);
+    }
+
+    // ------------------- USUARIOS (Saray) - PROVISIONAL, Saray la reemplaza -------------------
+    // Diana solo necesita: rol (para los permisos) y puntos (para comprar, canjear y el check-in).
+    match /usuarios/{usuario_Id} {
+      allow read: if abierto_Temporal() ||
+                     (sesion_Iniciada() && (usuario_Id == request.auth.uid || es_Gestor()));
+      allow create: if abierto_Temporal() ||
+                       (sesion_Iniciada() && usuario_Id == request.auth.uid &&
+                        request.resource.data.get('rol', 'Cliente') == 'Cliente');
+      // nadie se cambia su propio rol; el Organizador solo suma puntos en el check-in
+      allow update: if abierto_Temporal() || es_Administrador() ||
+                       (sesion_Iniciada() && usuario_Id == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol'])) ||
+                       (tiene_Rol('Organizador') && solo_Cambia(['puntos']));
     }
 
   }
