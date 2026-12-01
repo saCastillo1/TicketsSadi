@@ -25,6 +25,17 @@
 			<span class="badge bg-secondary">Responsable: Diana y Saray</span>
 		</section>
 
+		<!-- Saray: solo Administrador -->
+		<div class="caja_Blanca mb-3 d-none" id="bloque_Demostracion">
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+				<div>
+					<h5 class="mb-1">Datos de demostración</h5>
+					<p class="text-muted small mb-0">Crea los lugares, 17 eventos (conciertos, deportes, teatro y comedia, familiar) y sus tipos de entrada. No repite los que ya existen.</p>
+				</div>
+				<button type="button" class="btn btn-primary" id="btn_Cargar_Demostracion">Cargar eventos de demostración</button>
+			</div>
+		</div>
+
 		<div class="row g-3">
 
 			<div class="col-md-6">
@@ -70,5 +81,24 @@
 	<script src="js/layout.js"></script>
 	<script defer src="js/utilidades.js"></script>
 	<script defer src="js/sesion.js"></script>
+	<script defer src="js/datos_Demostracion.js"></script>
+	<script>
+		// Saray: el botón de datos de demostración solo lo ve el Administrador
+		document.addEventListener('sesion_Lista', function (e) {
+			if (!e.detail || e.detail.rol !== 'Administrador') return;
+			document.querySelector('#bloque_Demostracion').classList.remove('d-none');
+			const boton = document.querySelector('#btn_Cargar_Demostracion');
+			boton.addEventListener('click', function () {
+				if (!confirm('¿Cargar los eventos de demostración?')) return;
+				boton.disabled = true;
+				cargar_Demostracion(e.detail.uid)
+					.then(function (c) {
+						mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' tipos de entrada nuevos.', 'success');
+					})
+					.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
+					.finally(function () { boton.disabled = false; });
+			});
+		});
+	</script>
 </body>
 </html>

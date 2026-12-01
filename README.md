@@ -367,3 +367,8 @@ sequenceDiagram
 5. **Check-in**: copiar el código del ticket (o escanear el QR con la cámara de otro dispositivo) y validarlo. El ticket pasa a *Usada*; si se valida otra vez, sale error.
 6. **Reportes**: revisar las tres tablas y exportar los PDF. En Lugares, Eventos y Tipos de entrada probar el botón *Reporte PDF*.
 7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like: sube el contador y el autor gana 1 punto.
+
+## Créditos de imágenes
+
+- Fotos de los artistas y de teatro: aportadas por el equipo, usadas solo como ejemplo en un proyecto académico (los eventos y las ventas son simulados).
+- Fotos libres de [Unsplash](https://unsplash.com/license): fútbol (campo y afición), baloncesto, micrófono de comedia, carpa de circo y marionetas (`public/img/eventos/`).

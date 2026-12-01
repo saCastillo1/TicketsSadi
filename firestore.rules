@@ -75,7 +75,9 @@ service cloud.firestore {
       function evento_Valido() {
         let d = request.resource.data;
         return d.nombre is string && d.nombre.size() > 0 &&
-               d.categoria in ['Concierto', 'Festival', 'Deporte', 'Otro'] &&
+               // Saray: 4 secciones de la cartelera (Festival y Otro se aceptan por los eventos anteriores)
+               d.categoria in ['Concierto', 'Deporte', 'Teatro y comedia', 'Familiar', 'Festival', 'Otro'] &&
+               d.get('destacado', false) is bool &&
                d.lugar_Id is string &&
                d.lugar_Nombre is string &&
                d.fecha_Evento is timestamp &&
@@ -181,6 +183,21 @@ service cloud.firestore {
          get(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)).data.usuario_Id == usuario_Id);
 
       allow delete: if false;
+    }
+
+    // ------------------------- WALLET: métodos de pago (Saray) -------------------------
+    // Solo el dueño. Nunca se guarda el número completo ni el CVV: Firebase rechaza
+    // cualquier campo que no sea alias, marca, últimos 4 dígitos y vencimiento.
+    match /usuarios/{usuario_Id}/metodos_Pago/{metodo_Id} {
+      allow read, delete: if sesion_Iniciada() && usuario_Id == request.auth.uid;
+      allow create: if sesion_Iniciada() && usuario_Id == request.auth.uid &&
+                       request.resource.data.keys().hasOnly(['alias', 'marca', 'ultimos4', 'vencimiento', 'fecha_Creacion']) &&
+                       request.resource.data.alias is string && request.resource.data.alias.size() <= 30 &&
+                       request.resource.data.marca in ['Visa', 'Mastercard', 'Amex', 'Tarjeta'] &&
+                       request.resource.data.ultimos4.matches('^[0-9]{4}$') &&
+                       request.resource.data.vencimiento.matches('^[0-9]{2}/[0-9]{2}$') &&
+                       request.resource.data.fecha_Creacion == request.time;
+      allow update: if false;
     }
 
     // --------------------------- PUBLICACIONES DEL MURAL (Saray) ---------------------------

@@ -22,6 +22,8 @@ const cbo_Filtro_Rol = document.querySelector('#cbo_Filtro_Rol');
 
 var lista_Usuarios = [];
 var cancelar_Usuarios = null;
+var mostro_Acceso = false;   // true si se vio la pantalla de iniciar sesión (al entrar, ir a la cartelera)
+var registrando = false;     // mientras se crea una cuenta no se redirige (falta guardar el nombre)
 
 // =========================================================
 // Pantalla de acceso: cambiar entre iniciar sesión y crear cuenta
@@ -89,6 +91,7 @@ function cargar_Cartelera() {
 document.addEventListener('sesion_Lista', function (e) {
 	const perfil = e.detail;
 	if (!perfil) {
+		mostro_Acceso = true;
 		bloque_Acceso.classList.remove('d-none');
 		bloque_Perfil.classList.add('d-none');
 		cargar_Cartelera();
@@ -96,6 +99,11 @@ document.addEventListener('sesion_Lista', function (e) {
 	}
 	// recién inició sesión desde otra página: volver allá
 	if (volver_Despues_Login()) return;
+	// recién inició sesión en esta pantalla: a la cartelera
+	if (mostro_Acceso && !registrando) {
+		document.location.href = 'cartelera.html';
+		return;
+	}
 
 	bloque_Acceso.classList.add('d-none');
 	bloque_Perfil.classList.remove('d-none');
@@ -136,6 +144,7 @@ form_Registro.addEventListener('submit', function (e) {
 	const boton = document.querySelector('#btn_Registro');
 	const nombre = document.querySelector('#txt_Registro_Nombre').value.trim();
 	boton.disabled = true;
+	registrando = true;
 	auth.createUserWithEmailAndPassword(
 		document.querySelector('#txt_Registro_Correo').value.trim(),
 		document.querySelector('#txt_Registro_Clave').value
@@ -152,8 +161,9 @@ form_Registro.addEventListener('submit', function (e) {
 			mostrar_Perfil(perfil_Actual);
 			dibujar_Menu(perfil_Actual);
 		}
-		mostrar_Notificacion('Cuenta creada', 'Bienvenida/o a Tickets Sadi, ' + nombre + '.', 'success');
+		document.location.href = 'cartelera.html';
 	}).catch(function (error) {
+		registrando = false;
 		alert('No se pudo crear la cuenta: ' + mensaje_Error(error));
 	}).finally(function () {
 		boton.disabled = false;

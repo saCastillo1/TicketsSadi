@@ -5,7 +5,7 @@
 // =========================================================
 
 const opciones_Menu = [
-	{ texto: 'Inicio', url: 'index.html', roles: null },
+	{ texto: 'Cartelera', url: 'cartelera.html', roles: null },
 	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html', roles: ['Administrador', 'Organizador'] },
 	{ texto: 'Proceso principal', url: 'modulo_Proceso_Principal.html', roles: null },
 	{ texto: 'Mural', url: 'modulo_Mural.html', roles: null },
@@ -40,7 +40,7 @@ function dibujar_Menu(usuario) {
 	document.querySelector('#menu_Principal').innerHTML =
 		'<nav class="navbar navbar-expand-lg navbar-dark barra_Menu">' +
 		'<div class="container">' +
-		'<a class="navbar-brand fw-bold" href="index.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
+		'<a class="navbar-brand fw-bold" href="cartelera.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
 		'<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lista_Menu" ' +
 		'aria-controls="lista_Menu" aria-expanded="false" aria-label="Abrir menú">' +
 		'<span class="navbar-toggler-icon"></span></button>' +
@@ -49,7 +49,9 @@ function dibujar_Menu(usuario) {
 		'</div></div></nav>';
 
 	document.querySelector('#pie_Pagina').innerHTML =
-		'<footer><div class="container">Tickets Sadi · ITI-621 Tecnologías y Sistemas Web III · UTN Sede del Pacífico</div></footer>';
+		'<footer><div class="container">Tickets Sadi · ITI-621 Tecnologías y Sistemas Web III · UTN Sede del Pacífico' +
+		'<div class="aviso_Academico">Proyecto académico: los artistas se usan solo como ejemplo. Los eventos y las ventas son simulados.</div>' +
+		'</div></footer>';
 }
 
 // letras de la marca y del texto (Google Fonts), una sola vez para todas las páginas

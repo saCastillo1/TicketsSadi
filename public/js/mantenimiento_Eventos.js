@@ -3,7 +3,8 @@
 
 var db = firebase.apps[0].firestore();
 
-const lista_Categorias = ['Concierto', 'Festival', 'Deporte', 'Otro'];
+// Saray: 4 secciones de la cartelera (tipo Ticketmaster)
+const lista_Categorias = ['Concierto', 'Deporte', 'Teatro y comedia', 'Familiar'];
 const lista_Estados = ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'];
 
 const form_Evento = document.querySelector('#form_Evento');
@@ -17,6 +18,7 @@ const txt_Fecha = document.querySelector('#txt_Fecha');
 const txt_Descripcion = document.querySelector('#txt_Descripcion');
 const cbo_Estado = document.querySelector('#cbo_Estado');
 const txt_Imagen = document.querySelector('#txt_Imagen');
+const chk_Destacado = document.querySelector('#chk_Destacado');   // Saray: sale en el carrusel principal
 const lbl_Imagen = document.querySelector('#lbl_Imagen');
 const btn_Guardar = document.querySelector('#btn_Guardar');
 const btn_Cancelar = document.querySelector('#btn_Cancelar');
@@ -130,7 +132,8 @@ form_Evento.addEventListener('submit', function (e) {
 		lugar_Nombre: lugar.nombre,
 		fecha_Evento: firebase.firestore.Timestamp.fromDate(fecha),
 		descripcion: txt_Descripcion.value.trim(),
-		estado: cbo_Estado.value
+		estado: cbo_Estado.value,
+		destacado: chk_Destacado.checked
 	};
 
 	// se guarda antes de la operación: si el usuario toca Cancelar o Editar mientras
@@ -188,6 +191,7 @@ function editar_Evento(id) {
 	txt_Fecha.value = fecha_A_Input(ev.fecha_Evento);
 	txt_Descripcion.value = ev.descripcion;
 	cbo_Estado.value = ev.estado;
+	chk_Destacado.checked = !!ev.destacado;
 	txt_Imagen.value = '';
 	lbl_Imagen.textContent = ev.imagen_Url
 		? 'Ya tiene imagen. Elija otra solo si desea reemplazarla.'
