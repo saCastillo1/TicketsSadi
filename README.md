@@ -18,7 +18,7 @@ Plataforma web para vender entradas de conciertos, festivales y partidos. Cada e
 | 1 | Usuarios | `modulo_Usuarios.html` | Diana y Saray |
 | 2 | Mantenimientos: Eventos y Lugares | `modulo_Mantenimientos.html` | Diana |
 | 2 | Mantenimientos: Tipos de entrada y Publicaciones del mural | `modulo_Mantenimientos.html` | Saray |
-| 3 | Proceso principal: compra de entradas | `modulo_Proceso_Principal.html` | Diana y Saray |
+| 3 | Proceso principal: compra (cartelera → evento), Mis entradas y check-in | `cartelera.html`, `evento.html`, `mis_Entradas.html`, `checkin.html` | Diana y Saray |
 | 3 | Reportes (eventos por lugar y fecha, ventas y canjes) | `modulo_Reportes.html` | Diana |
 | 4 | Acerca de | `modulo_Acerca_De.html` | Diana y Saray |
 
@@ -36,7 +36,10 @@ TicketsSadi/
     ├── js/supabase_config.js          conexión a Supabase (imágenes de eventos)
     ├── js/mantenimiento_Lugares.js
     ├── js/mantenimiento_Eventos.js
-    ├── js/proceso_Compra.js           compra, canje, ticket QR, check-in y Mis entradas
+    ├── js/cartelera.js                cartelera: carrusel de destacados y secciones (Saray)
+    ├── js/evento_Compra.js            compra por zonas, wallet, canje y ticket QR (transacción de Diana)
+    ├── js/mis_Entradas.js             tickets del cliente con QR y descarga en PDF
+    ├── js/checkin.js                  check-in con cámara o código (lógica de Diana)
     ├── js/reportes.js
     ├── js/sesion.js                   sesión, roles y protección de páginas (Saray)
     ├── js/modulo_Usuarios.js          registro, inicio de sesión, perfil y roles (Saray)
@@ -50,7 +53,10 @@ TicketsSadi/
     ├── modulo_Mantenimientos.html
     ├── mantenimiento_Lugares.html
     ├── mantenimiento_Eventos.html
-    ├── modulo_Proceso_Principal.html
+    ├── cartelera.html
+    ├── evento.html
+    ├── mis_Entradas.html
+    ├── checkin.html
     ├── modulo_Reportes.html
     └── modulo_Acerca_De.html
 ```
@@ -212,7 +218,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor C as Cliente
-    participant P as modulo_Proceso_Principal.html
+    participant P as cartelera / evento / mis_Entradas / checkin
     participant F as Firestore
     actor O as Organizador
 

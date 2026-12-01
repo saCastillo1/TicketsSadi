@@ -1,26 +1,33 @@
 // =========================================================
 // Tickets Sadi - menú y pie de página comunes
 // El menú cambia según el rol de quien inició sesión (lo vuelve a dibujar sesion.js).
-// roles: null = se muestra a todos
+// roles: null = se muestra a todos · 'sesion' = cualquiera con sesión · [lista] = solo esos roles
 // =========================================================
 
 const opciones_Menu = [
 	{ texto: 'Cartelera', url: 'cartelera.html', roles: null },
+	{ texto: 'Mis entradas', url: 'mis_Entradas.html', roles: 'sesion' },
+	{ texto: 'Mural', url: 'modulo_Mural.html', roles: 'sesion' },
+	{ texto: 'Check-in', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
 	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html', roles: ['Administrador', 'Organizador'] },
-	{ texto: 'Proceso principal', url: 'modulo_Proceso_Principal.html', roles: null },
-	{ texto: 'Mural', url: 'modulo_Mural.html', roles: null },
 	{ texto: 'Reportes', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
 	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html', roles: null }
 ];
 
-// usuario: null si no hay sesión, o el perfil { nombre, rol, ... }
+function opcion_Visible(opcion, rol) {
+	if (!opcion.roles) return true;
+	if (opcion.roles === 'sesion') return !!rol;
+	return opcion.roles.indexOf(rol) !== -1;
+}
+
+// usuario: null si no hay sesión, o el perfil { nombre, rol, foto_Url, ... }
 function dibujar_Menu(usuario) {
 	const pagina_Actual = location.pathname.split('/').pop() || 'index.html';
 	const rol = usuario ? usuario.rol : null;
 
 	let enlaces = '';
 	opciones_Menu.forEach(function (opcion) {
-		if (opcion.roles && opcion.roles.indexOf(rol) === -1) return;
+		if (!opcion_Visible(opcion, rol)) return;
 		const activo = opcion.url === pagina_Actual ? ' active' : '';
 		enlaces += '<li class="nav-item"><a class="nav-link' + activo + '" href="' + opcion.url + '">' + opcion.texto + '</a></li>';
 	});
@@ -29,10 +36,23 @@ function dibujar_Menu(usuario) {
 	if (usuario) {
 		const nombre = document.createElement('span');
 		nombre.textContent = usuario.nombre;
+		const avatar = usuario.foto_Url
+			? '<img class="avatar_Menu" src="' + encodeURI(usuario.foto_Url) + '" alt="">'
+			: '<span class="avatar_Menu avatar_Inicial">' + nombre.innerHTML.charAt(0).toUpperCase() + '</span>';
+		// menú desplegable del usuario: Mi perfil, Mis entradas, Salir
 		zona_Usuario =
-			'<a class="navbar-text text-white small me-2 text-decoration-none" href="modulo_Usuarios.html">' + nombre.innerHTML +
-			' <span class="badge bg-light text-dark">' + rol + '</span></a>' +
-			'<button class="btn btn-outline-light btn-sm" onclick="cerrar_Sesion()">Salir</button>';
+			'<div class="dropdown">' +
+				'<button class="boton_Usuario dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">' +
+					avatar + '<span class="nombre_Menu">' + nombre.innerHTML + '</span>' +
+				'</button>' +
+				'<ul class="dropdown-menu dropdown-menu-end menu_Usuario">' +
+					'<li class="px-3 py-2 small text-muted">' + rol + '</li>' +
+					'<li><a class="dropdown-item" href="modulo_Usuarios.html">👤 Mi perfil</a></li>' +
+					'<li><a class="dropdown-item" href="mis_Entradas.html">🎟 Mis entradas</a></li>' +
+					'<li><hr class="dropdown-divider"></li>' +
+					'<li><button class="dropdown-item" type="button" onclick="cerrar_Sesion()">Salir</button></li>' +
+				'</ul>' +
+			'</div>';
 	} else {
 		zona_Usuario = '<a class="btn btn-light btn-sm" href="modulo_Usuarios.html">Ingresar</a>';
 	}

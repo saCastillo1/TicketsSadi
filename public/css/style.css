@@ -1288,3 +1288,137 @@ footer{
 	.ticket_Izquierda{ border-bottom: 3px dashed rgba(255, 229, 241, .45); border-right: none; }
 	.ticket_Derecha{ width: auto; }
 }
+/* =========================================================
+   MENÚ DEL USUARIO (foto + desplegable)
+   ========================================================= */
+.boton_Usuario{
+	align-items: center;
+	background: rgba(255, 255, 255, .1);
+	border: 1px solid rgba(255, 229, 241, .3);
+	border-radius: 30px;
+	color: #FFFFFF;
+	display: flex;
+	gap: 8px;
+	padding: 4px 12px 4px 4px;
+}
+
+.boton_Usuario:hover{
+	background: rgba(255, 255, 255, .2);
+}
+
+.avatar_Menu{
+	border-radius: 50%;
+	height: 32px;
+	object-fit: cover;
+	width: 32px;
+}
+
+.avatar_Inicial{
+	align-items: center;
+	background: var(--degradado_Boton);
+	display: inline-flex;
+	font-weight: 700;
+	justify-content: center;
+}
+
+.nombre_Menu{
+	font-size: .9rem;
+	max-width: 140px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.menu_Usuario{
+	border: none;
+	border-radius: 14px;
+	box-shadow: 0 12px 30px rgba(1, 0, 48, .25);
+	min-width: 200px;
+}
+
+.menu_Usuario .dropdown-item:active{
+	background: var(--color_Lila);
+}
+
+/* =========================================================
+   MIS ENTRADAS y CHECK-IN (fondo oscuro)
+   ========================================================= */
+.titulo_Pagina_Oscura{
+	color: #FFFFFF;
+	font-family: var(--letra_Marca);
+	font-size: 2.2rem;
+	margin: 0;
+}
+
+.pasos_Compra button.paso{
+	background: none;
+	border-left: none;
+	border-right: none;
+	border-top: none;
+	cursor: pointer;
+}
+
+.lista_Entradas{
+	display: grid;
+	gap: 22px;
+}
+
+.ticket_Lista{
+	margin: 0;
+	max-width: none;
+}
+
+.ticket_Usado{
+	filter: grayscale(.85);
+	opacity: .75;
+}
+
+.qr_Caja{
+	background: #FFFFFF;
+	border-radius: 12px;
+	padding: 8px;
+}
+
+.resultado_Check_In{
+	background: rgba(22, 0, 120, .25);
+	border: 2px dashed rgba(201, 224, 235, .25);
+	border-radius: 18px;
+	color: #FFFFFF;
+	min-height: 220px;
+	padding: 30px;
+	text-align: center;
+}
+
+.resultado_Check_In.valido{
+	background: rgba(76, 209, 122, .15);
+	border: 2px solid #4CD17A;
+}
+
+.resultado_Check_In.invalido{
+	background: rgba(229, 72, 77, .15);
+	border: 2px solid #E5484D;
+}
+
+.icono_Resultado{
+	font-size: 3.5rem;
+	line-height: 1;
+}
+
+.valido .icono_Resultado{ color: #4CD17A; }
+.invalido .icono_Resultado{ color: #E5484D; }
+
+.titulo_Resultado{
+	font-family: var(--letra_Marca);
+	font-size: 1.8rem;
+	margin-top: 8px;
+}
+
+#lector_QR{
+	background: #FFFFFF;
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+#lector_QR:empty{
+	display: none;
+}

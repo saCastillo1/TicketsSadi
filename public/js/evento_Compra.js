@@ -306,7 +306,7 @@ document.querySelector('#btn_Pagar').addEventListener('click', function () {
 		.finally(function () { boton.disabled = false; });
 });
 
-// TRANSACCIÓN (mismo formato que proceso_Compra.js de Diana):
+// TRANSACCIÓN (la misma que hizo Diana para el proceso principal):
 // registra la compra, descuenta cupos y suma o descuenta puntos de una sola vez
 function registrar_Compra(metodo) {
 	const ref_Tipo = db.collection('tipos_entrada').doc(zona_Elegida.id);
