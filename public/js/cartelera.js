@@ -74,7 +74,7 @@ function dibujar_Carrusel() {
 					'<span class="slide_Etiqueta">' + escapar_Texto(ev.categoria) + (ev.estado === 'Agotado' ? ' · Agotado' : '') + '</span>' +
 					'<h2 class="slide_Titulo">' + escapar_Texto(ev.nombre) + '</h2>' +
 					(ev.subtitulo ? '<p class="slide_Subtitulo">' + escapar_Texto(ev.subtitulo) + '</p>' : '') +
-					'<p class="slide_Detalle">📅 ' + fecha_Corta(ev.fecha_Evento) + '<br>📍 ' + escapar_Texto(ev.lugar_Nombre) + '</p>' +
+					'<p class="slide_Detalle"><i class="bi bi-calendar3"></i> ' + fecha_Corta(ev.fecha_Evento) + '<br><i class="bi bi-geo-alt"></i> ' + escapar_Texto(ev.lugar_Nombre) + '</p>' +
 					'<a class="btn btn-primary slide_Boton" href="' + url_Evento(ev) + '">Comprar entradas</a>' +
 				'</div>' +
 			'</div>' +

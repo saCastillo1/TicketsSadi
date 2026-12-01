@@ -67,7 +67,7 @@ function hacer_Check_In(codigo) {
 function mostrar_Resultado(valido, mensaje, compra) {
 	resultado_Check_In.className = 'resultado_Check_In ' + (valido ? 'valido' : 'invalido');
 	resultado_Check_In.innerHTML =
-		'<div class="icono_Resultado">' + (valido ? '✔' : '✖') + '</div>' +
+		'<div class="icono_Resultado">' + (valido ? '<i class="bi bi-check-circle"></i>' : '<i class="bi bi-x-circle"></i>') + '</div>' +
 		'<div class="titulo_Resultado">' + (valido ? 'Entrada válida' : 'Entrada no válida') + '</div>' +
 		(compra
 			? '<div class="mt-2">' + escapar_Texto(compra.evento_Nombre) + '</div>' +
@@ -77,7 +77,7 @@ function mostrar_Resultado(valido, mensaje, compra) {
 
 	if (valido) {
 		historial_Check_In.insertAdjacentHTML('afterbegin',
-			'<li>✔ ' + new Date().toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' }) + ' · ' +
+			'<li><i class="bi bi-check2"></i> ' + new Date().toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' }) + ' · ' +
 			escapar_Texto(compra.cliente_Nombre) + ' · ' + escapar_Texto(compra.evento_Nombre) + ' (' + escapar_Texto(mensaje) + ')</li>');
 	}
 }
@@ -91,7 +91,7 @@ btn_Camara.addEventListener('click', function () {
 	if (lector_QR) {
 		lector_QR.clear();
 		lector_QR = null;
-		btn_Camara.textContent = '📷 Escanear QR con la cámara';
+		btn_Camara.innerHTML = '<i class="bi bi-camera"></i> Escanear QR con la cámara';
 		return;
 	}
 	btn_Camara.textContent = 'Cerrar la cámara';
@@ -99,7 +99,7 @@ btn_Camara.addEventListener('click', function () {
 	lector_QR.render(function (texto) {
 		lector_QR.clear();
 		lector_QR = null;
-		btn_Camara.textContent = '📷 Escanear QR con la cámara';
+		btn_Camara.innerHTML = '<i class="bi bi-camera"></i> Escanear QR con la cámara';
 		hacer_Check_In(texto);
 	});
 });

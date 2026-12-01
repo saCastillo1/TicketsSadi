@@ -47,8 +47,9 @@ function dibujar_Menu(usuario) {
 				'</button>' +
 				'<ul class="dropdown-menu dropdown-menu-end menu_Usuario">' +
 					'<li class="px-3 py-2 small text-muted">' + rol + '</li>' +
-					'<li><a class="dropdown-item" href="modulo_Usuarios.html">👤 Mi perfil</a></li>' +
-					'<li><a class="dropdown-item" href="mis_Entradas.html">🎟 Mis entradas</a></li>' +
+					'<li><a class="dropdown-item" href="perfil.html"><i class="bi bi-person"></i> Mi perfil</a></li>' +
+					'<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>' +
+					'<li><a class="dropdown-item" href="mis_Entradas.html"><i class="bi bi-ticket-perforated"></i> Mis entradas</a></li>' +
 					'<li><hr class="dropdown-divider"></li>' +
 					'<li><button class="dropdown-item" type="button" onclick="cerrar_Sesion()">Salir</button></li>' +
 				'</ul>' +
@@ -80,8 +81,13 @@ function cargar_Letras() {
 	const enlace = document.createElement('link');
 	enlace.id = 'letras_Marca';
 	enlace.rel = 'stylesheet';
-	enlace.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Righteous&display=swap';
+	enlace.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@300;400;500&family=Righteous&display=swap';
 	document.head.appendChild(enlace);
+	// íconos de línea (en lugar de emojis)
+	const iconos = document.createElement('link');
+	iconos.rel = 'stylesheet';
+	iconos.href = 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
+	document.head.appendChild(iconos);
 	if (!document.querySelector('link[rel="icon"]')) {
 		const icono = document.createElement('link');
 		icono.rel = 'icon';

@@ -53,7 +53,7 @@ function cargar_Evento() {
 		document.querySelector('#lbl_Nombre').textContent = evento.nombre;
 		document.querySelector('#lbl_Subtitulo').textContent = evento.subtitulo || '';
 		document.querySelector('#lbl_Detalle').innerHTML =
-			'📅 ' + formato_Fecha(evento.fecha_Evento) + '<br>📍 ' + escapar_Texto(evento.lugar_Nombre) +
+			'<i class="bi bi-calendar3"></i> ' + formato_Fecha(evento.fecha_Evento) + '<br><i class="bi bi-geo-alt"></i> ' + escapar_Texto(evento.lugar_Nombre) +
 			(evento.descripcion ? '<br><span class="small">' + escapar_Texto(evento.descripcion) + '</span>' : '');
 		pintar_Mapa();
 	});
@@ -273,7 +273,7 @@ function actualizar_Resumen() {
 	document.querySelector('#bloque_Puntos').innerHTML =
 		'Tienes <strong class="text-white">' + puntos_Usuario.toLocaleString('es-CR') + ' puntos</strong>. Este canje necesita ' +
 		puntos_Necesarios.toLocaleString('es-CR') + '.' +
-		(puntos_Usuario < puntos_Necesarios ? ' <span class="text-warning">No te alcanzan los puntos.</span>' : ' ✔');
+		(puntos_Usuario < puntos_Necesarios ? ' <span class="text-warning">No te alcanzan los puntos.</span>' : ' <i class="bi bi-check2"></i>');
 }
 
 document.querySelector('#btn_Pagar').addEventListener('click', function () {
@@ -364,15 +364,7 @@ function registrar_Compra(metodo) {
 // PASO 3: TICKET CON QR (el QR contiene el código de la compra)
 // =========================================================
 function mostrar_Ticket(compra) {
-	document.querySelector('#ticket_Datos').innerHTML =
-		'<div class="slide_Etiqueta d-inline-block mb-2">Entrada · Activa</div>' +
-		'<h2 class="ticket_Titulo">' + escapar_Texto(compra.evento_Nombre) + '</h2>' +
-		'<p class="mb-1">📅 ' + formato_Fecha(compra.evento_Fecha) + '</p>' +
-		'<p class="mb-1">📍 ' + escapar_Texto(compra.lugar_Nombre) + '</p>' +
-		'<p class="mb-1">🎟 ' + compra.cantidad + ' × ' + escapar_Texto(compra.tipo_Nombre) + '</p>' +
-		'<p class="mb-0">' + escapar_Texto(compra.cliente_Nombre) + '</p>';
-	const qr = document.querySelector('#qr_Ticket');
-	qr.innerHTML = '';
-	if (typeof QRCode === 'function') new QRCode(qr, { text: compra.id, width: 170, height: 170 });
-	document.querySelector('#lbl_Codigo').textContent = 'Código: ' + compra.id;
+	// ticket de papel (html_Ticket_Papel está en utilidades.js); el PDF se descarga en Mis entradas
+	document.querySelector('#ticket_Compra').innerHTML = html_Ticket_Papel(compra, 'Activa', false);
+	dibujar_QR_Ticket(compra.id, 160);
 }

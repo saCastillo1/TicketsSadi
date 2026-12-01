@@ -127,3 +127,45 @@ function exportar_PDF(titulo, encabezados, filas, nombre_Archivo, detalle) {
 		ventana ? 'Se abrió en una pestaña nueva. Desde ahí lo puede descargar o imprimir.' : 'Se descargó como ' + nombre_Archivo + '.',
 		'success');
 }
+
+// =========================================================
+// Ticket de papel (Saray): lo usan Mis entradas y el paso 3 de la compra.
+// estado_Texto: 'Activa', 'Usada' o 'Evento realizado'
+// con_Descarga: muestra el botón "Descargar ticket (PDF)"
+// =========================================================
+function html_Ticket_Papel(c, estado_Texto, con_Descarga) {
+	const clase_Estado = estado_Texto === 'Usada' ? 'usada' : estado_Texto === 'Activa' ? 'activa' : 'realizado';
+	const pago = c.metodo_Pago === 'Puntos'
+		? 'Canje de ' + (c.puntos_Usados || 0).toLocaleString('es-CR') + ' puntos'
+		: 'Pagado ' + formato_Colones(c.total);
+	const dato = (etiqueta, valor) => '<div class="papel_Dato"><small>' + etiqueta + '</small><span>' + valor + '</span></div>';
+	return '<article class="ticket_Papel' + (clase_Estado === 'usada' ? ' usada' : '') + '">' +
+		'<div class="papel_Cuerpo">' +
+			'<div class="papel_Marca">Tickets Sadi · Entrada</div>' +
+			'<h2 class="papel_Titulo">' + escapar_Texto(c.evento_Nombre) + '</h2>' +
+			'<div class="papel_Datos">' +
+				dato('<i class="bi bi-calendar3"></i> Fecha', formato_Fecha(c.evento_Fecha)) +
+				dato('<i class="bi bi-geo-alt"></i> Lugar', escapar_Texto(c.lugar_Nombre)) +
+				dato('<i class="bi bi-ticket-perforated"></i> Zona', c.cantidad + ' × ' + escapar_Texto(c.tipo_Nombre)) +
+				dato('<i class="bi bi-person"></i> A nombre de', escapar_Texto(c.cliente_Nombre)) +
+			'</div>' +
+			'<div class="papel_Pie">' +
+				'<span><span class="papel_Estado ' + clase_Estado + '">' + estado_Texto + '</span> ' +
+					'<span class="small ms-2">' + pago + (c.estado === 'Usada' && c.fecha_Uso ? ' · Ingresó ' + formato_Fecha(c.fecha_Uso) : '') + '</span></span>' +
+				(con_Descarga ? '<button class="papel_Boton" onclick="descargar_Ticket(\'' + c.id + '\')"><i class="bi bi-download"></i> Descargar ticket (PDF)</button>' : '') +
+			'</div>' +
+		'</div>' +
+		'<div class="papel_Talon">' +
+			'<div class="qr_Caja" id="qr_' + c.id + '"></div>' +
+			'<div class="papel_Codigo">' + escapar_Texto(c.id) + '</div>' +
+		'</div>' +
+	'</article>';
+}
+
+// dibuja el QR dentro del talón (el QR contiene el código de la compra)
+function dibujar_QR_Ticket(id, tamano) {
+	const caja = document.querySelector('#qr_' + id);
+	if (!caja || typeof QRCode !== 'function') return;
+	caja.innerHTML = '';
+	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#262423', colorLight: '#F4EEE3' });
+}

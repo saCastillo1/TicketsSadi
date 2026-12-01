@@ -108,8 +108,8 @@
 			<div class="col-lg-8">
 				<div class="caja_Oscura">
 					<div class="opciones_Pago">
-						<label class="opcion_Pago"><input type="radio" name="metodo" value="Tarjeta" checked> 💳 Tarjeta</label>
-						<label class="opcion_Pago"><input type="radio" name="metodo" value="Puntos"> ⭐ Canjear puntos</label>
+						<label class="opcion_Pago"><input type="radio" name="metodo" value="Tarjeta" checked> <i class="bi bi-credit-card"></i> Tarjeta</label>
+						<label class="opcion_Pago"><input type="radio" name="metodo" value="Puntos"> <i class="bi bi-star"></i> Canjear puntos</label>
 					</div>
 
 					<!-- WALLET: tarjetas guardadas -->
@@ -143,7 +143,7 @@
 									</div>
 								</div>
 							</div>
-							<p class="texto_Suave small mt-2 mb-0">🔒 Solo se guardan el nombre, los últimos 4 dígitos y el vencimiento. Nunca el número completo ni el CVV.</p>
+							<p class="texto_Suave small mt-2 mb-0"><i class="bi bi-lock"></i> Solo se guardan el nombre, los últimos 4 dígitos y el vencimiento. Nunca el número completo ni el CVV.</p>
 						</form>
 					</div>
 
@@ -162,10 +162,7 @@
 
 		<!-- ===================== PASO 3: ticket ===================== -->
 		<section id="seccion_Paso_3" class="d-none">
-			<div class="ticket_Final">
-				<div class="ticket_Izquierda" id="ticket_Datos"></div>
-				<div class="ticket_Derecha"><div id="qr_Ticket"></div><p class="small mt-2 mb-0" id="lbl_Codigo"></p></div>
-			</div>
+			<div id="ticket_Compra"></div>
 			<div class="text-center mt-4">
 				<a class="btn btn-primary" href="mis_Entradas.html">Ver mis entradas</a>
 				<a class="btn btn-outline-light ms-2" href="cartelera.html">Volver a la cartelera</a>

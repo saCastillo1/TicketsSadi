@@ -45,6 +45,7 @@ document.querySelectorAll('.boton_Ojo').forEach(function (boton) {
 	boton.addEventListener('click', function () {
 		const campo = document.querySelector('#' + boton.dataset.campo);
 		campo.type = campo.type === 'password' ? 'text' : 'password';
+		boton.innerHTML = campo.type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
 		boton.setAttribute('aria-label', campo.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña');
 	});
 });
