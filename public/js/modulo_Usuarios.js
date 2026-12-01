@@ -24,6 +24,66 @@ var lista_Usuarios = [];
 var cancelar_Usuarios = null;
 
 // =========================================================
+// Pantalla de acceso: cambiar entre iniciar sesión y crear cuenta
+// Desde la bienvenida, "Iniciar" abre directo crear cuenta (?modo=registro)
+// =========================================================
+function mostrar_Modo(modo) {
+	document.querySelector('#modo_Login').classList.toggle('d-none', modo === 'registro');
+	document.querySelector('#modo_Registro').classList.toggle('d-none', modo !== 'registro');
+}
+
+mostrar_Modo(new URLSearchParams(location.search).get('modo') === 'registro' ? 'registro' : 'login');
+
+document.querySelectorAll('[data-modo]').forEach(function (boton) {
+	boton.addEventListener('click', function () { mostrar_Modo(boton.dataset.modo); });
+});
+
+// ojito para ver u ocultar la contraseña
+document.querySelectorAll('.boton_Ojo').forEach(function (boton) {
+	boton.addEventListener('click', function () {
+		const campo = document.querySelector('#' + boton.dataset.campo);
+		campo.type = campo.type === 'password' ? 'text' : 'password';
+		boton.setAttribute('aria-label', campo.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña');
+	});
+});
+
+// =========================================================
+// Cartelera de fondo: los próximos eventos con imagen (lectura pública)
+// =========================================================
+function cargar_Cartelera() {
+	const cartelera = document.querySelector('#acceso_Cartelera');
+	db.collection('eventos').where('estado', '==', 'Próximo').get()
+		.then(function (consulta) {
+			const ahora = new Date();
+			const eventos = consulta.docs.map(doc => doc.data())
+				.filter(ev => ev.imagen_Url && ev.fecha_Evento && ev.fecha_Evento.toDate() > ahora)
+				.sort((a, b) => a.fecha_Evento.toMillis() - b.fecha_Evento.toMillis())
+				.slice(0, 5);
+
+			// siempre 5 carteles repartidos en la pantalla; si faltan eventos con foto,
+			// se completan con "Próximamente"
+			const carteles = eventos.slice();
+			while (carteles.length < 5) carteles.push({ nombre: 'Próximamente' });
+			const centro = Math.floor(carteles.length / 2);
+
+			cartelera.innerHTML = carteles.map(function (ev, i) {
+				const imagen = ev.imagen_Url ? escapar_Texto(ev.imagen_Url) : 'img/fondo_Publico.jpg';
+				return '<div class="cartel_Evento' + (i === centro ? ' destacado' : '') + (ev.imagen_Url ? '' : ' vacio') + '" style="animation-delay:' + (i * 0.12) + 's">' +
+					'<div class="cartel_Imagen" style="background-image:url(\'' + imagen + '\')"></div>' +
+					'<div class="cartel_Texto">' +
+						'<div class="cartel_Numero">' + String(i + 1).padStart(2, '0') + '</div>' +
+						'<div class="cartel_Nombre">' + escapar_Texto(ev.nombre) + '</div>' +
+						(ev.fecha_Evento ? '<div class="cartel_Fecha">' + formato_Fecha(ev.fecha_Evento) + '</div>' : '') +
+					'</div>' +
+				'</div>';
+			}).join('');
+		})
+		.catch(function () {
+			// si falla la lectura, queda solo el fondo del público
+		});
+}
+
+// =========================================================
 // Qué se muestra según haya o no sesión
 // =========================================================
 document.addEventListener('sesion_Lista', function (e) {
@@ -31,6 +91,7 @@ document.addEventListener('sesion_Lista', function (e) {
 	if (!perfil) {
 		bloque_Acceso.classList.remove('d-none');
 		bloque_Perfil.classList.add('d-none');
+		cargar_Cartelera();
 		return;
 	}
 	// recién inició sesión desde otra página: volver allá
@@ -53,10 +114,16 @@ form_Login.addEventListener('submit', function (e) {
 	e.preventDefault();
 	const boton = document.querySelector('#btn_Login');
 	boton.disabled = true;
-	auth.signInWithEmailAndPassword(
-		document.querySelector('#txt_Login_Correo').value.trim(),
-		document.querySelector('#txt_Login_Clave').value
-	).catch(function (error) {
+	// "Recordarme": la sesión queda guardada en el navegador; si no, se cierra al cerrar la pestaña
+	const persistencia = document.querySelector('#chk_Recordarme').checked
+		? firebase.auth.Auth.Persistence.LOCAL
+		: firebase.auth.Auth.Persistence.SESSION;
+	auth.setPersistence(persistencia).then(function () {
+		return auth.signInWithEmailAndPassword(
+			document.querySelector('#txt_Login_Correo').value.trim(),
+			document.querySelector('#txt_Login_Clave').value
+		);
+	}).catch(function (error) {
 		alert('No se pudo iniciar sesión: ' + mensaje_Error(error));
 	}).finally(function () {
 		boton.disabled = false;
@@ -100,6 +167,23 @@ btn_Google.addEventListener('click', function () {
 		})
 		.catch(function (error) {
 			if (error.code !== 'auth/popup-closed-by-user') alert('No se pudo ingresar con Google: ' + mensaje_Error(error));
+		});
+});
+
+// ¿Olvidaste tu contraseña? Firebase envía un correo para cambiarla
+document.querySelector('#btn_Olvide').addEventListener('click', function () {
+	const correo = document.querySelector('#txt_Login_Correo').value.trim();
+	if (!correo) {
+		alert('Escriba su correo electrónico y vuelva a tocar "¿Olvidaste tu contraseña?".');
+		document.querySelector('#txt_Login_Correo').focus();
+		return;
+	}
+	auth.sendPasswordResetEmail(correo)
+		.then(function () {
+			mostrar_Notificacion('Revise su correo', 'Si existe una cuenta con ' + correo + ', le enviamos un enlace para cambiar la contraseña.', 'info');
+		})
+		.catch(function (error) {
+			alert('No se pudo enviar el correo: ' + mensaje_Error(error));
 		});
 });
 

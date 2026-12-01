@@ -40,7 +40,7 @@ function dibujar_Menu(usuario) {
 	document.querySelector('#menu_Principal').innerHTML =
 		'<nav class="navbar navbar-expand-lg navbar-dark barra_Menu">' +
 		'<div class="container">' +
-		'<a class="navbar-brand fw-bold" href="index.html">Tickets Sadi</a>' +
+		'<a class="navbar-brand fw-bold" href="index.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
 		'<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lista_Menu" ' +
 		'aria-controls="lista_Menu" aria-expanded="false" aria-label="Abrir menú">' +
 		'<span class="navbar-toggler-icon"></span></button>' +
@@ -51,6 +51,25 @@ function dibujar_Menu(usuario) {
 	document.querySelector('#pie_Pagina').innerHTML =
 		'<footer><div class="container">Tickets Sadi · ITI-621 Tecnologías y Sistemas Web III · UTN Sede del Pacífico</div></footer>';
 }
+
+// letras de la marca y del texto (Google Fonts), una sola vez para todas las páginas
+function cargar_Letras() {
+	if (document.querySelector('#letras_Marca')) return;
+	const enlace = document.createElement('link');
+	enlace.id = 'letras_Marca';
+	enlace.rel = 'stylesheet';
+	enlace.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Righteous&display=swap';
+	document.head.appendChild(enlace);
+	if (!document.querySelector('link[rel="icon"]')) {
+		const icono = document.createElement('link');
+		icono.rel = 'icon';
+		icono.type = 'image/svg+xml';
+		icono.href = 'img/logo.svg';
+		document.head.appendChild(icono);
+	}
+}
+
+cargar_Letras();
 
 // primer dibujo sin usuario; sesion.js lo vuelve a dibujar cuando sabe quién entró
 dibujar_Menu(null);

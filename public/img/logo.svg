@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Logo de Tickets Sadi">
+	<!-- Logo Tickets Sadi: tres barras con degradado de concierto -->
+	<defs>
+		<linearGradient id="barra_1" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#160078"/>
+			<stop offset="0.35" stop-color="#7226FF"/>
+			<stop offset="0.65" stop-color="#F042FF"/>
+			<stop offset="1" stop-color="#2A0A5E"/>
+		</linearGradient>
+		<linearGradient id="barra_2" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2A0A5E"/>
+			<stop offset="0.3" stop-color="#9B2BFF"/>
+			<stop offset="0.55" stop-color="#FF8AF7"/>
+			<stop offset="0.85" stop-color="#5B2A86"/>
+			<stop offset="1" stop-color="#FFB3F5"/>
+		</linearGradient>
+		<linearGradient id="barra_3" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#010030"/>
+			<stop offset="0.4" stop-color="#7226FF"/>
+			<stop offset="0.7" stop-color="#F042FF"/>
+			<stop offset="1" stop-color="#3A1A7A"/>
+		</linearGradient>
+		<filter id="brillo" x="-50%" y="-20%" width="200%" height="140%">
+			<feGaussianBlur stdDeviation="2.2" result="difuso"/>
+			<feMerge><feMergeNode in="difuso"/><feMergeNode in="SourceGraphic"/></feMerge>
+		</filter>
+	</defs>
+	<g filter="url(#brillo)">
+		<rect x="22" y="12" width="22" height="76" rx="11" fill="url(#barra_1)"/>
+		<rect x="49" y="24" width="22" height="76" rx="11" fill="url(#barra_2)"/>
+		<rect x="76" y="33" width="22" height="76" rx="11" fill="url(#barra_3)"/>
+	</g>
+</svg>
