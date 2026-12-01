@@ -55,11 +55,15 @@ function es_Gestor_Actual() {
 }
 
 // crea el perfil en "usuarios/{uid}" si todavía no existe (siempre como Cliente y con 0 puntos)
+// Se usa una transacción: si dos partes de la página lo intentan a la vez (al registrarse),
+// solo una crea el perfil y la otra ve que ya existe (antes la segunda chocaba con las reglas).
 function asegurar_Perfil(usuario, nombre) {
-	const ref = firebase.firestore().collection('usuarios').doc(usuario.uid);
-	return ref.get().then(function (doc) {
-		if (doc.exists) return;
-		return ref.set({
+	const db = firebase.firestore();
+	const ref = db.collection('usuarios').doc(usuario.uid);
+	return db.runTransaction(function (transaccion) {
+		return transaccion.get(ref).then(function (doc) {
+			if (doc.exists) return;
+			transaccion.set(ref, {
 			nombre: (nombre || usuario.displayName || usuario.email || 'Usuario').trim(),
 			correo: usuario.email || '',
 			rol: 'Cliente',
@@ -68,6 +72,7 @@ function asegurar_Perfil(usuario, nombre) {
 			banner_Url: '',
 			biografia: '',
 			fecha_Creacion: firebase.firestore.FieldValue.serverTimestamp()
+			});
 		});
 	});
 }
