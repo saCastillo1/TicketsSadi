@@ -186,6 +186,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ------------------------- SEGUIDORES (Saray) -------------------------
+    // usuarios/{uid}/seguidores/{uid de quien sigue}: cada quien solo se agrega o se quita a sí mismo
+    match /usuarios/{usuario_Id}/seguidores/{seguidor_Uid} {
+      allow read: if sesion_Iniciada();
+      allow create: if sesion_Iniciada() && seguidor_Uid == request.auth.uid && usuario_Id != request.auth.uid &&
+                       request.resource.data.keys().hasOnly(['fecha']) &&
+                       request.resource.data.fecha == request.time;
+      allow delete: if sesion_Iniciada() && seguidor_Uid == request.auth.uid;
+      allow update: if false;
+    }
+
     // ------------------------- WALLET: métodos de pago (Saray) -------------------------
     // Solo el dueño. Nunca se guarda el número completo ni el CVV: Firebase rechaza
     // cualquier campo que no sea alias, marca, últimos 4 dígitos y vencimiento.

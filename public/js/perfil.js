@@ -36,6 +36,13 @@ esperar_Usuario().then(function (u) {
 		mostrar_Coleccion();
 	});
 
+	// seguidores reales: usuarios/{uid}/seguidores/{uid de quien sigue}
+	db.collection('usuarios').doc(u.uid).collection('seguidores').onSnapshot(function (consulta) {
+		document.querySelector('#perfil_Seguidores').textContent = consulta.size.toLocaleString('es-CR');
+	}, function () {
+		document.querySelector('#perfil_Seguidores').textContent = '0';
+	});
+
 	db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
 		compras = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
 		cargar_Eventos();
@@ -112,6 +119,8 @@ function ticket_Poster(item, indice) {
 	const puertas = new Date(fecha.getTime() - 3600000);   // las puertas abren 1 hora antes
 	const hora = d => d.toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
 	const clase_Estado = { 'Pendiente': 'pendiente', 'En vivo': 'en_Vivo', 'Finalizado': 'finalizado' }[item.estado];
+	// el estado es solo texto con ícono: reloj (pendiente) o punto (en vivo / finalizado)
+	const icono_Estado = item.estado === 'Pendiente' ? '<i class="bi bi-clock"></i>' : '<span class="punto_Estado"></span>';
 	const imagen = item.ev.imagen_Url || 'img/fondo_Publico.jpg';
 
 	return '<article class="ticket_Poster' + (item.oculto ? ' oculto' : '') + '" style="--color_Poster:' + color.fondo + ';--color_Texto_Poster:' + color.texto + '">' +
@@ -127,7 +136,7 @@ function ticket_Poster(item, indice) {
 			'</div>' +
 		'</div>' +
 		'<div class="poster_Talon">' +
-			'<span class="poster_Estado ' + clase_Estado + '">' + item.estado + '</span>' +
+			'<span class="poster_Estado ' + clase_Estado + '">' + icono_Estado + ' ' + item.estado + '</span>' +
 			(item.estado === 'Pendiente'
 				? '<a class="poster_Boton" href="evento.html?id=' + encodeURIComponent(item.id) + '">Obtener</a>'
 				: '<button class="poster_Boton" disabled title="La venta está cerrada">Obtener</button>') +
