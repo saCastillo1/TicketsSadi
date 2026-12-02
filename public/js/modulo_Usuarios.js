@@ -96,6 +96,7 @@ document.addEventListener('sesion_Lista', function (e) {
 		bloque_Acceso.classList.remove('d-none');
 		bloque_Perfil.classList.add('d-none');
 		cargar_Cartelera();
+		document.body.classList.remove('pagina_Cargando');
 		return;
 	}
 	// recién inició sesión desde otra página: volver allá
@@ -108,6 +109,7 @@ document.addEventListener('sesion_Lista', function (e) {
 
 	bloque_Acceso.classList.add('d-none');
 	bloque_Perfil.classList.remove('d-none');
+	document.body.classList.remove('pagina_Cargando');
 	mostrar_Perfil(perfil);
 
 	if (perfil.rol === 'Administrador') {
