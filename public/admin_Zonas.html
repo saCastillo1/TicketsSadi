@@ -50,7 +50,7 @@
 					<div class="col-xl-6">
 						<div class="admin_Caja">
 							<h3 class="admin_Subtitulo">Mapa que ve el cliente</h3>
-							<svg class="mapa_Admin" viewBox="0 0 600 470" role="group" aria-label="Mapa de zonas">
+							<svg class="mapa_Admin mapa_Concierto" viewBox="0 0 600 470" role="group" aria-label="Mapa de zonas">
 								<rect x="190" y="18" width="220" height="54" rx="10" class="escenario_Admin"/>
 								<text x="300" y="52" text-anchor="middle" class="texto_Escenario_Admin">ESCENARIO</text>
 								<g class="zona" data-zona="VIP" tabindex="0">
@@ -73,6 +73,33 @@
 								<g class="zona" data-zona="General" tabindex="0">
 									<path d="M40 372 Q300 330 560 372 L560 450 Q300 412 40 450 Z"/>
 									<text x="300" y="422" text-anchor="middle">GENERAL</text>
+								</g>
+							</svg>
+							<!-- Saray: deportes: estadio con cancha en el centro (se muestra si la categoría es Deporte) -->
+							<svg class="mapa_Admin mapa_Estadio d-none" viewBox="0 0 600 470" role="group" aria-label="Mapa del estadio">
+								<rect x="170" y="135" width="260" height="200" rx="10" class="cancha"/>
+								<rect x="182" y="147" width="236" height="176" rx="4" class="cancha_Linea"/>
+								<line x1="300" y1="147" x2="300" y2="323" class="cancha_Linea"/>
+								<circle cx="300" cy="235" r="30" class="cancha_Linea"/>
+								<rect x="182" y="200" width="34" height="70" class="cancha_Linea"/>
+								<rect x="384" y="200" width="34" height="70" class="cancha_Linea"/>
+								<text x="300" y="240" text-anchor="middle" class="texto_Cancha">CANCHA</text>
+								<g class="zona" data-zona="Preferencial" tabindex="0">
+									<rect x="170" y="40" width="260" height="85" rx="12"/>
+									<text x="300" y="88" text-anchor="middle">PREFERENCIAL</text>
+								</g>
+								<g class="zona" data-zona="Platea" tabindex="0">
+									<path d="M60 135 L160 135 L160 335 L60 335 Z M440 135 L540 135 L540 335 L440 335 Z"/>
+									<text x="110" y="240" text-anchor="middle">PLATEA</text>
+									<text x="490" y="240" text-anchor="middle">PLATEA</text>
+								</g>
+								<g class="zona" data-zona="VIP" tabindex="0">
+									<rect x="236" y="345" width="128" height="44" rx="10"/>
+									<text x="300" y="372" text-anchor="middle">VIP</text>
+								</g>
+								<g class="zona" data-zona="General" tabindex="0">
+									<path d="M60 345 L226 345 L226 399 L374 399 L374 345 L540 345 L540 440 Q300 462 60 440 Z"/>
+									<text x="300" y="432" text-anchor="middle">GENERAL</text>
 								</g>
 							</svg>
 							<div class="admin_Leyenda">

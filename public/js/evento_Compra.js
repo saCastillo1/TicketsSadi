@@ -57,6 +57,10 @@ function cargar_Evento() {
 		const imagen = evento.imagen_Url || 'img/fondo_Publico.jpg';
 		document.querySelector('#portada_Fondo').style.backgroundImage = 'url("' + imagen + '")';
 		document.querySelector('#portada_Poster').style.backgroundImage = 'url("' + imagen + '")';
+		// deportes: estadio con cancha; los demás: escenario
+		const deporte = evento.categoria === 'Deporte';
+		document.querySelector('.mapa_Concierto').classList.toggle('d-none', deporte);
+		document.querySelector('.mapa_Estadio').classList.toggle('d-none', !deporte);
 		document.querySelector('#lbl_Categoria').textContent = evento.categoria + (evento.estado !== 'Próximo' ? ' · ' + evento.estado : '');
 		document.querySelector('#lbl_Nombre').textContent = evento.nombre;
 		document.querySelector('#lbl_Subtitulo').textContent = evento.subtitulo || '';

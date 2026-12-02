@@ -2802,3 +2802,21 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 	color: var(--color_Lila);
 	font-size: 2rem;
 }
+
+/* Saray: mapa de estadio para deportes (cancha en el centro) */
+.cancha{
+	fill: #2E7D4F;
+}
+
+.cancha_Linea{
+	fill: none;
+	stroke: rgba(255, 255, 255, .75);
+	stroke-width: 2;
+}
+
+.texto_Cancha{
+	fill: rgba(255, 255, 255, .9);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 4px;
+}
