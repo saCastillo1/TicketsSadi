@@ -3,11 +3,11 @@
 // La colección se arma sola con las compras del usuario (un ticket por evento).
 //   Pendiente: el evento todavía no empieza.
 //   En vivo: el evento empezó hace menos de 6 horas.
-//   Finalizado: ya pasó y el usuario hizo check-in.
-// Los eventos pasados sin check-in no se muestran (no asistió).
+//   Finalizado: ya pasó.
+// Se muestra todo evento comprado (haya entrado o no); los cancelados no.
 // El usuario puede ocultar eventos (usuarios/{uid}.eventos_Ocultos).
 // Con ?uid=... se ve el perfil de otra persona: sus fotos en los murales y el botón Seguir
-// (su colección es privada porque sale de sus compras).
+// (su colección sale de usuarios/{uid}.coleccion_Eventos, sin datos de pago).
 // =========================================================
 var db = firebase.apps[0].firestore();
 
@@ -46,7 +46,8 @@ esperar_Usuario().then(function (u) {
 		}
 		perfil = doc.data() || {};
 		mostrar_Encabezado();
-		if (es_Propio) mostrar_Coleccion();
+		cargar_Eventos();
+		sincronizar_Coleccion();
 	});
 
 	// seguidores reales: usuarios/{uid}/seguidores/{uid de quien sigue}
@@ -73,6 +74,7 @@ esperar_Usuario().then(function (u) {
 		db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
 			compras = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
 			cargar_Eventos();
+			sincronizar_Coleccion();
 		}, function (error) {
 			lista_Coleccion.innerHTML = '<p class="text-danger">No se pudo cargar la colección: ' + escapar_Texto(error.message) + '</p>';
 		});
@@ -82,11 +84,11 @@ esperar_Usuario().then(function (u) {
 // en el perfil de otra persona: sin colección ni puntos, con botón Seguir
 function preparar_Vista() {
 	if (es_Propio) return;
-	document.querySelector('#bloque_Coleccion').classList.add('d-none');
 	document.querySelector('#bloque_Siguiendo').classList.add('d-none');
 	document.querySelector('.perfil_Puntos').classList.add('d-none');
-	document.querySelector('#perfil_Eventos').parentElement.classList.add('d-none');   // sus eventos son privados
 	document.querySelector('#titulo_Fotos').textContent = 'Fotos en murales';
+	document.querySelector('#chk_Ver_Ocultos').closest('.form-check').classList.add('d-none');
+	document.querySelector('#texto_Coleccion').textContent = 'Los eventos a los que compró entradas.';
 	const boton = document.querySelector('#btn_Accion_Perfil');
 	boton.removeAttribute('href');
 	boton.setAttribute('role', 'button');
@@ -137,12 +139,36 @@ function mostrar_Fotos(fotos) {
 
 chk_Ver_Ocultos.addEventListener('change', mostrar_Coleccion);
 
+// =========================================================
+// COLECCIÓN: un ticket por cada evento comprado (haya entrado o no).
+// Es pública: los eventos quedan en usuarios/{uid}.coleccion_Eventos (se agregan al comprar).
+// En mi perfil también se completa con mis compras, por si alguna es anterior a ese campo.
+// Los eventos cancelados no aparecen (la entrada se reembolsa).
+// =========================================================
+function ids_Coleccion() {
+	const ids = new Set(perfil.coleccion_Eventos || []);
+	if (es_Propio) compras.forEach(c => ids.add(c.evento_Id));
+	return [...ids];
+}
+
+// en mi perfil: si hay compras que todavía no están en la colección pública, se agregan
+function sincronizar_Coleccion() {
+	if (!es_Propio || !compras.length) return;
+	const publicos = perfil.coleccion_Eventos || [];
+	const faltan = [...new Set(compras.map(c => c.evento_Id))].filter(id => publicos.indexOf(id) === -1);
+	if (!faltan.length) return;
+	db.collection('usuarios').doc(usuario.uid).update({
+		coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, faltan)
+	}).catch(function () { /* se intenta otra vez la próxima visita */ });
+}
+
 // trae los datos de cada evento que todavía no se tienen
 function cargar_Eventos() {
-	const faltan = [...new Set(compras.map(c => c.evento_Id))].filter(id => !eventos[id]);
+	const faltan = ids_Coleccion().filter(id => !eventos[id]);
+	if (!faltan.length) { mostrar_Coleccion(); return; }
 	Promise.all(faltan.map(id => db.collection('eventos').doc(id).get()))
 		.then(function (docs) {
-			docs.forEach(d => { eventos[d.id] = d.exists ? d.data() : {}; });
+			docs.forEach(d => { eventos[d.id] = d.exists ? Object.assign({ id: d.id }, d.data()) : null; });
 			mostrar_Coleccion();
 		});
 }
@@ -158,39 +184,34 @@ function mostrar_Encabezado() {
 	document.querySelector('#perfil_Banner').style.backgroundImage = perfil.banner_Url ? 'url("' + perfil.banner_Url + '")' : '';
 }
 
-// estado del evento para la colección
-function estado_Coleccion(fecha, asistio) {
+// estado del evento en la colección
+function estado_Coleccion(fecha) {
 	const ahora = Date.now();
 	const inicio = fecha.toDate().getTime();
 	if (inicio > ahora) return 'Pendiente';
 	if (ahora - inicio < HORAS_EN_VIVO * 3600000) return 'En vivo';
-	return asistio ? 'Finalizado' : null;   // no asistió: no se muestra
+	return 'Finalizado';
 }
 
 function mostrar_Coleccion() {
 	if (!usuario) return;
 	const ocultos = perfil.eventos_Ocultos || [];
+	// en el perfil de otra persona los ocultos nunca se ven
+	const ver_Ocultos = es_Propio && chk_Ver_Ocultos.checked;
 
-	// un ticket por evento (aunque haya comprado varias veces)
-	const por_Evento = {};
-	compras.forEach(function (c) {
-		const e = por_Evento[c.evento_Id] || (por_Evento[c.evento_Id] = { compra: c, asistio: false });
-		if (c.estado === 'Usada') e.asistio = true;
-	});
-
-	const items = Object.keys(por_Evento).map(function (id) {
-		const c = por_Evento[id].compra;
-		const ev = eventos[id] || {};
-		const fecha = c.evento_Fecha || ev.fecha_Evento;
-		return { id: id, c: c, ev: ev, fecha: fecha, estado: fecha ? estado_Coleccion(fecha, por_Evento[id].asistio) : null, oculto: ocultos.indexOf(id) !== -1 };
-	}).filter(i => i.estado && (chk_Ver_Ocultos.checked || !i.oculto))
+	const items = ids_Coleccion().map(function (id) {
+		const ev = eventos[id];
+		if (!ev || !ev.fecha_Evento || ev.estado === 'Cancelado') return null;
+		return { id: id, ev: ev, fecha: ev.fecha_Evento, estado: estado_Coleccion(ev.fecha_Evento), oculto: ocultos.indexOf(id) !== -1 };
+	}).filter(i => i && (ver_Ocultos || !i.oculto))
 	  .sort((a, b) => b.fecha.toMillis() - a.fecha.toMillis());
 
 	document.querySelector('#perfil_Eventos').textContent = items.filter(i => !i.oculto).length;
 
 	if (items.length === 0) {
-		lista_Coleccion.innerHTML = '<div class="caja_Blanca text-center py-5"><p class="mb-2">Tu colección está vacía.</p>' +
-			'<a class="btn btn-primary" href="cartelera.html">Buscar eventos</a></div>';
+		lista_Coleccion.innerHTML = es_Propio
+			? '<div class="caja_Blanca text-center py-5"><p class="mb-2">Tu colección está vacía.</p><a class="btn btn-primary" href="cartelera.html">Buscar eventos</a></div>'
+			: '<p class="text-muted">Todavía no tiene eventos en su colección.</p>';
 		return;
 	}
 	lista_Coleccion.innerHTML = items.map(ticket_Poster).join('');
@@ -199,36 +220,43 @@ function mostrar_Coleccion() {
 // ticket tipo póster: color sólido, foto del artista y talón con el estado
 function ticket_Poster(item, indice) {
 	const color = COLORES_TICKET[indice % COLORES_TICKET.length];
+	const ev = item.ev;
 	const fecha = item.fecha.toDate();
 	const puertas = new Date(fecha.getTime() - 3600000);   // las puertas abren 1 hora antes
 	const hora = d => d.toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
 	const clase_Estado = { 'Pendiente': 'pendiente', 'En vivo': 'en_Vivo', 'Finalizado': 'finalizado' }[item.estado];
 	// el estado es solo texto con ícono: reloj (pendiente) o punto (en vivo / finalizado)
 	const icono_Estado = item.estado === 'Pendiente' ? '<i class="bi bi-clock"></i>' : '<span class="punto_Estado"></span>';
-	const imagen = item.ev.imagen_Url || 'img/fondo_Publico.jpg';
+	const imagen = ev.imagen_Url || 'img/fondo_Publico.jpg';
+	// el mural se puede ver desde que abre (a la hora del evento); antes, el botón queda apagado
+	const mural_Abierto = estado_Mural(ev).estado !== 'Por abrir';
+	// "Obtener" lleva a comprar mientras el evento no haya empezado y esté a la venta
+	const se_Vende = item.estado === 'Pendiente' && ev.estado === 'Próximo' && aprobacion_De(ev) === 'Aprobado';
 
 	return '<article class="ticket_Poster' + (item.oculto ? ' oculto' : '') + '" style="--color_Poster:' + color.fondo + ';--color_Texto_Poster:' + color.texto + '">' +
 		'<div class="poster_Foto" style="background-image:url(\'' + escapar_Texto(imagen) + '\')"></div>' +
 		'<div class="poster_Info">' +
 			'<div class="poster_Presenta">Tickets Sadi presenta</div>' +
-			'<h3 class="poster_Titulo">' + escapar_Texto(item.c.evento_Nombre) + '</h3>' +
-			(item.ev.subtitulo ? '<div class="poster_Tour">' + escapar_Texto(item.ev.subtitulo) + '</div>' : '') +
+			'<h3 class="poster_Titulo">' + escapar_Texto(ev.nombre) + '</h3>' +
+			(ev.subtitulo ? '<div class="poster_Tour">' + escapar_Texto(ev.subtitulo) + '</div>' : '') +
 			'<div class="poster_Caja poster_Fecha">' + fecha.toLocaleDateString('es-CR', { day: 'numeric', month: 'long', year: 'numeric' }) + '</div>' +
 			'<div class="poster_Fila">' +
 				'<div class="poster_Caja">Puertas<br>' + hora(puertas) + '</div>' +
-				'<div class="poster_Caja">' + escapar_Texto(item.c.lugar_Nombre) + '</div>' +
+				'<div class="poster_Caja">' + escapar_Texto(ev.lugar_Nombre) + '</div>' +
 			'</div>' +
 		'</div>' +
 		'<div class="poster_Talon">' +
 			'<span class="poster_Estado ' + clase_Estado + '">' + icono_Estado + ' ' + item.estado + '</span>' +
-			(item.estado === 'Pendiente'
+			(se_Vende
 				? '<a class="poster_Boton" href="evento.html?id=' + encodeURIComponent(item.id) + '">Obtener</a>'
 				: '<button class="poster_Boton" disabled title="La venta está cerrada">Obtener</button>') +
-			(item.estado !== 'Pendiente'
+			(mural_Abierto
 				? '<a class="poster_Boton secundario" href="modulo_Mural.html?evento=' + encodeURIComponent(item.id) + '">Ver mural</a>'
 				: '<button class="poster_Boton secundario" disabled title="El mural se abre cuando empieza el evento">Ver mural</button>') +
-			'<button class="poster_Ocultar" onclick="alternar_Oculto(\'' + item.id + '\')">' +
-				(item.oculto ? '<i class="bi bi-eye"></i> Mostrar' : '<i class="bi bi-eye-slash"></i> Ocultar') + '</button>' +
+			(es_Propio
+				? '<button class="poster_Ocultar" onclick="alternar_Oculto(\'' + item.id + '\')">' +
+					(item.oculto ? '<i class="bi bi-eye"></i> Mostrar' : '<i class="bi bi-eye-slash"></i> Ocultar') + '</button>'
+				: '') +
 		'</div>' +
 	'</article>';
 }

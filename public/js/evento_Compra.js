@@ -385,7 +385,11 @@ function registrar_Compra(metodo) {
 			};
 
 			transaccion.update(ref_Tipo, { cupos: tipo.cupos - cantidad });
-			transaccion.set(ref_Usuario, { puntos: puntos_Actuales - usados + ganados }, { merge: true });
+			// el evento entra a la colección pública del perfil (sin datos de pago)
+			transaccion.set(ref_Usuario, {
+				puntos: puntos_Actuales - usados + ganados,
+				coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion(evento.id)
+			}, { merge: true });
 			transaccion.set(ref_Compra, compra);
 		});
 	}).then(function () {

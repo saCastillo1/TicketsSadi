@@ -250,7 +250,8 @@ service cloud.firestore {
         // el dueño edita su perfil, o sus puntos al comprar/canjear (transacción de la compra);
         // nunca su propio rol
         (sesion_Iniciada() && usuario_Id == request.auth.uid &&
-         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos', 'likes_Vistos']) &&
+         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos', 'likes_Vistos', 'coleccion_Eventos']) &&
+         request.resource.data.get('coleccion_Eventos', []) is list &&
          request.resource.data.get('likes_Vistos', 0) is int && request.resource.data.get('likes_Vistos', 0) >= 0 &&
          request.resource.data.get('eventos_Ocultos', []) is list &&
          request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
