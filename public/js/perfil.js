@@ -65,10 +65,6 @@ esperar_Usuario().then(function (u) {
 		if (es_Propio) mostrar_Siguiendo(uids);
 	});
 
-	// sus fotos en los murales (las ocultas por moderación no salen)
-	db.collection('publicaciones').where('usuario_Id', '==', uid_Perfil).onSnapshot(function (consulta) {
-		mostrar_Fotos(consulta.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(p => !p.oculta));
-	});
 
 	if (es_Propio) {
 		db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
@@ -86,7 +82,6 @@ function preparar_Vista() {
 	if (es_Propio) return;
 	document.querySelector('#bloque_Siguiendo').classList.add('d-none');
 	document.querySelector('.perfil_Puntos').classList.add('d-none');
-	document.querySelector('#titulo_Fotos').textContent = 'Fotos en murales';
 	document.querySelector('#chk_Ver_Ocultos').closest('.form-check').classList.add('d-none');
 	document.querySelector('#texto_Coleccion').textContent = 'Los eventos a los que compró entradas.';
 	const boton = document.querySelector('#btn_Accion_Perfil');
@@ -123,19 +118,6 @@ function mostrar_Siguiendo(uids) {
 	});
 }
 
-// cuadrícula de fotos; cada una abre su mural
-function mostrar_Fotos(fotos) {
-	const lista = document.querySelector('#lista_Fotos_Perfil');
-	fotos.sort((a, b) => (b.fecha ? b.fecha.toMillis() : 0) - (a.fecha ? a.fecha.toMillis() : 0));
-	if (!fotos.length) {
-		lista.innerHTML = '<p class="text-muted">' + (es_Propio ? 'Todavía no publicaste fotos. Después de un evento, súbelas en el Mural.' : 'Todavía no publicó fotos.') + '</p>';
-		return;
-	}
-	lista.innerHTML = fotos.map(p =>
-		'<a class="foto_Perfil" href="modulo_Mural.html?evento=' + encodeURIComponent(p.evento_Id) + '&foto=' + p.id + '" title="' + escapar_Texto(p.evento_Nombre) + '">' +
-			'<img src="' + escapar_Texto(p.foto_Url) + '" alt="" loading="lazy">' +
-			'<span><i class="bi bi-heart-fill"></i> ' + (p.likes || 0) + '</span></a>').join('');
-}
 
 chk_Ver_Ocultos.addEventListener('change', mostrar_Coleccion);
 
