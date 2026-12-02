@@ -978,3 +978,193 @@ button.admin_Pestana.activa{
 	border-bottom: 0;
 	font-weight: 700;
 }
+
+/* ---------------- zonas y precios ---------------- */
+.admin_Evento_Resumen{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px 28px;
+}
+
+.admin_Resumen_Datos{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 26px;
+	margin-left: auto;
+}
+
+.admin_Resumen_Datos span{
+	color: var(--admin_Suave);
+	display: block;
+	font-size: .78rem;
+}
+
+.admin_Resumen_Datos strong{
+	font-size: 1.15rem;
+}
+
+.admin_Nota_Pasado{
+	color: var(--admin_Ambar);
+	font-size: .88rem;
+	margin: 0;
+	width: 100%;
+}
+
+.mapa_Admin{
+	display: block;
+	margin: 0 auto;
+	max-width: 520px;
+	width: 100%;
+}
+
+.escenario_Admin{
+	fill: var(--admin_Oscuro);
+}
+
+.texto_Escenario_Admin{
+	fill: #FFFFFF;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 3px;
+}
+
+.mapa_Admin .zona{
+	cursor: pointer;
+}
+
+.mapa_Admin .zona rect,
+.mapa_Admin .zona path{
+	fill: var(--admin_Panel);
+	stroke: var(--admin_Linea);
+	stroke-dasharray: 6 5;
+	stroke-width: 2;
+	transition: fill .15s;
+}
+
+.mapa_Admin .zona text{
+	fill: var(--admin_Suave);
+	font-size: 13px;
+	font-weight: 600;
+	pointer-events: none;
+}
+
+.mapa_Admin .zona:hover rect,
+.mapa_Admin .zona:hover path{
+	fill: var(--admin_Linea);
+}
+
+.mapa_Admin .zona.configurada rect,
+.mapa_Admin .zona.configurada path{
+	fill: var(--admin_Acento);
+	stroke: none;
+}
+
+.mapa_Admin .zona.configurada:hover rect,
+.mapa_Admin .zona.configurada:hover path{
+	fill: #6B3FA6;
+}
+
+.mapa_Admin .zona.agotada rect,
+.mapa_Admin .zona.agotada path{
+	fill: var(--admin_Rojo);
+	stroke: none;
+}
+
+.mapa_Admin .zona.configurada text,
+.mapa_Admin .zona.agotada text{
+	fill: #FFFFFF;
+}
+
+.mapa_Admin .zona.fuera_Filtro{
+	opacity: .3;
+}
+
+.admin_Leyenda{
+	color: var(--admin_Suave);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: .82rem;
+	gap: 16px;
+	justify-content: center;
+	margin-top: 12px;
+}
+
+.admin_Leyenda .punto{
+	border-radius: 4px;
+	display: inline-block;
+	height: 12px;
+	margin-right: 4px;
+	vertical-align: -1px;
+	width: 12px;
+}
+
+.admin_Leyenda .configurada{ background: var(--admin_Acento); }
+.admin_Leyenda .agotada{ background: var(--admin_Rojo); }
+.admin_Leyenda .vacia{ background: var(--admin_Panel); border: 1px dashed var(--admin_Suave); }
+
+.admin_Zonas{
+	display: grid;
+	gap: 10px;
+}
+
+.admin_Zona{
+	background: var(--admin_Blanco);
+	border-radius: 18px;
+	padding: 16px 18px;
+}
+
+.admin_Zona.vacia{
+	align-items: center;
+	background: transparent;
+	border: 2px dashed var(--admin_Linea);
+	display: flex;
+	justify-content: space-between;
+	padding: 12px 18px;
+}
+
+.admin_Zona.fuera_Filtro{
+	opacity: .4;
+}
+
+.admin_Zona strong{
+	display: block;
+	font-weight: 600;
+}
+
+.admin_Zona small{
+	color: var(--admin_Suave);
+}
+
+.admin_Zona_Cabeza{
+	align-items: flex-start;
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 10px;
+}
+
+.admin_Zona_Precio{
+	font-size: 1.2rem;
+	font-weight: 700;
+}
+
+.admin_Zona .admin_Ocupacion small{
+	white-space: normal;
+}
+
+.admin_Zona_Botones{
+	display: flex;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.admin_Zona_Botones .boton_Admin{
+	font-size: .82rem;
+	min-height: 34px;
+}
+
+.admin_Enlace{
+	color: var(--admin_Ambar);
+	font-size: .82rem;
+	font-weight: 600;
+}

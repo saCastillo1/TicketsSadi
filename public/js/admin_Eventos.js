@@ -157,7 +157,7 @@ function mostrar_Eventos() {
 		const vendido = oc.zonas
 			? '<div class="riel"><div class="relleno' + (oc.porcentaje >= 100 ? ' lleno' : '') + '" style="width:' + Math.min(oc.porcentaje, 100) + '%"></div></div>' +
 			  '<small>' + oc.porcentaje + '% · ' + oc.vendidas.toLocaleString('es-CR') + ' de ' + oc.capacidad.toLocaleString('es-CR') + '</small>'
-			: '<small>Agrega zonas para vender</small>';
+			: '<a class="admin_Enlace" href="admin_Zonas.html?evento=' + ev.id + '">Agregar zonas para vender</a>';
 		return '<tr>' +
 			'<td><div class="admin_Evento">' + imagen + '<div><strong>' + escapar_Texto(ev.nombre) +
 				(ev.destacado ? '<i class="bi bi-star-fill icono_Destacado" title="Destacado"></i>' : '') + '</strong>' +
@@ -169,6 +169,7 @@ function mostrar_Eventos() {
 			'<td><span class="admin_Estado ' + estado.color + '">' + estado.texto + '</span></td>' +
 			'<td class="admin_Acciones">' +
 				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
+				'<a href="admin_Zonas.html?evento=' + ev.id + '" title="Zonas y precios"><i class="bi bi-ticket-perforated"></i></a>' +
 				'<button type="button" title="Editar" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>' +
 				'<button type="button" class="borrar" title="Eliminar" onclick="eliminar_Evento(\'' + ev.id + '\')"><i class="bi bi-trash3"></i></button>' +
 			'</td>' +
