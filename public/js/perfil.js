@@ -6,6 +6,8 @@
 //   Finalizado: ya pasó y el usuario hizo check-in.
 // Los eventos pasados sin check-in no se muestran (no asistió).
 // El usuario puede ocultar eventos (usuarios/{uid}.eventos_Ocultos).
+// Con ?uid=... se ve el perfil de otra persona: sus fotos en los murales y el botón Seguir
+// (su colección es privada porque sale de sus compras).
 // =========================================================
 var db = firebase.apps[0].firestore();
 
@@ -26,30 +28,112 @@ var usuario = null;
 var perfil = {};
 var compras = [];
 var eventos = {};   // evento_Id -> datos del evento (imagen, subtítulo, estado)
+var uid_Perfil = null;     // de quién es el perfil que se ve
+var es_Propio = true;
+var lo_Sigo = false;
 
 esperar_Usuario().then(function (u) {
 	usuario = u;
+	const pedido = new URLSearchParams(location.search).get('uid');
+	uid_Perfil = pedido || u.uid;
+	es_Propio = uid_Perfil === u.uid;
+	preparar_Vista();
 
-	db.collection('usuarios').doc(u.uid).onSnapshot(function (doc) {
+	db.collection('usuarios').doc(uid_Perfil).onSnapshot(function (doc) {
+		if (!doc.exists) {
+			document.querySelector('#perfil_Nombre').textContent = 'Este perfil no existe';
+			return;
+		}
 		perfil = doc.data() || {};
 		mostrar_Encabezado();
-		mostrar_Coleccion();
+		if (es_Propio) mostrar_Coleccion();
 	});
 
 	// seguidores reales: usuarios/{uid}/seguidores/{uid de quien sigue}
-	db.collection('usuarios').doc(u.uid).collection('seguidores').onSnapshot(function (consulta) {
+	db.collection('usuarios').doc(uid_Perfil).collection('seguidores').onSnapshot(function (consulta) {
 		document.querySelector('#perfil_Seguidores').textContent = consulta.size.toLocaleString('es-CR');
+		lo_Sigo = consulta.docs.some(d => d.id === u.uid);
+		pintar_Boton_Seguir();
 	}, function () {
 		document.querySelector('#perfil_Seguidores').textContent = '0';
 	});
 
-	db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
-		compras = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
-		cargar_Eventos();
-	}, function (error) {
-		lista_Coleccion.innerHTML = '<p class="text-danger">No se pudo cargar la colección: ' + escapar_Texto(error.message) + '</p>';
+	// a quién sigue esta persona
+	escuchar_Siguiendo(uid_Perfil, function (uids) {
+		document.querySelector('#perfil_Siguiendo').textContent = uids.size.toLocaleString('es-CR');
+		if (es_Propio) mostrar_Siguiendo(uids);
 	});
+
+	// sus fotos en los murales (las ocultas por moderación no salen)
+	db.collection('publicaciones').where('usuario_Id', '==', uid_Perfil).onSnapshot(function (consulta) {
+		mostrar_Fotos(consulta.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(p => !p.oculta));
+	});
+
+	if (es_Propio) {
+		db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
+			compras = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
+			cargar_Eventos();
+		}, function (error) {
+			lista_Coleccion.innerHTML = '<p class="text-danger">No se pudo cargar la colección: ' + escapar_Texto(error.message) + '</p>';
+		});
+	}
 });
+
+// en el perfil de otra persona: sin colección ni puntos, con botón Seguir
+function preparar_Vista() {
+	if (es_Propio) return;
+	document.querySelector('#bloque_Coleccion').classList.add('d-none');
+	document.querySelector('#bloque_Siguiendo').classList.add('d-none');
+	document.querySelector('.perfil_Puntos').classList.add('d-none');
+	document.querySelector('#perfil_Eventos').parentElement.classList.add('d-none');   // sus eventos son privados
+	document.querySelector('#titulo_Fotos').textContent = 'Fotos en murales';
+	const boton = document.querySelector('#btn_Accion_Perfil');
+	boton.removeAttribute('href');
+	boton.setAttribute('role', 'button');
+	boton.addEventListener('click', function (e) {
+		e.preventDefault();
+		if (boton.classList.contains('ocupado')) return;
+		boton.classList.add('ocupado');
+		(lo_Sigo ? dejar_De_Seguir(uid_Perfil) : seguir_Usuario(uid_Perfil))
+			.catch(error => alert('No se pudo: ' + error.message))
+			.finally(() => boton.classList.remove('ocupado'));
+	});
+}
+
+function pintar_Boton_Seguir() {
+	if (es_Propio) return;
+	const boton = document.querySelector('#btn_Accion_Perfil');
+	boton.classList.toggle('siguiendo', lo_Sigo);
+	boton.innerHTML = lo_Sigo ? '<i class="bi bi-check2"></i> Siguiendo' : '<i class="bi bi-person-plus"></i> Seguir';
+}
+
+// personas que sigo, con su foto y enlace a su perfil
+function mostrar_Siguiendo(uids) {
+	const lista = document.querySelector('#lista_Siguiendo');
+	if (!uids.size) {
+		lista.innerHTML = '<div class="caja_Blanca text-center py-4"><p class="mb-2">Todavía no sigues a nadie.</p><a class="btn btn-primary btn-sm" href="buscar.html">Buscar personas</a></div>';
+		return;
+	}
+	Promise.all([...uids].map(id => db.collection('usuarios').doc(id).get())).then(function (docs) {
+		lista.innerHTML = docs.filter(d => d.exists).map(d =>
+			'<a class="tarjeta_Persona" href="perfil.html?uid=' + d.id + '">' + html_Avatar(d.data(), 'avatar_Persona') +
+			'<span>' + escapar_Texto(d.data().nombre) + '</span></a>').join('');
+	});
+}
+
+// cuadrícula de fotos; cada una abre su mural
+function mostrar_Fotos(fotos) {
+	const lista = document.querySelector('#lista_Fotos_Perfil');
+	fotos.sort((a, b) => (b.fecha ? b.fecha.toMillis() : 0) - (a.fecha ? a.fecha.toMillis() : 0));
+	if (!fotos.length) {
+		lista.innerHTML = '<p class="text-muted">' + (es_Propio ? 'Todavía no publicaste fotos. Después de un evento, súbelas en el Mural.' : 'Todavía no publicó fotos.') + '</p>';
+		return;
+	}
+	lista.innerHTML = fotos.map(p =>
+		'<a class="foto_Perfil" href="modulo_Mural.html?evento=' + encodeURIComponent(p.evento_Id) + '&foto=' + p.id + '" title="' + escapar_Texto(p.evento_Nombre) + '">' +
+			'<img src="' + escapar_Texto(p.foto_Url) + '" alt="" loading="lazy">' +
+			'<span><i class="bi bi-heart-fill"></i> ' + (p.likes || 0) + '</span></a>').join('');
+}
 
 chk_Ver_Ocultos.addEventListener('change', mostrar_Coleccion);
 
@@ -64,8 +148,8 @@ function cargar_Eventos() {
 }
 
 function mostrar_Encabezado() {
-	document.querySelector('#perfil_Nombre').textContent = perfil.nombre || 'Mi perfil';
-	document.querySelector('#perfil_Bio').textContent = perfil.biografia || 'Todavía no agregaste una biografía.';
+	document.querySelector('#perfil_Nombre').textContent = perfil.nombre || 'Perfil';
+	document.querySelector('#perfil_Bio').textContent = perfil.biografia || (es_Propio ? 'Todavía no agregaste una biografía.' : '');
 	document.querySelector('#perfil_Puntos').textContent = (perfil.puntos || 0).toLocaleString('es-CR');
 	const foto = document.querySelector('#perfil_Foto');
 	foto.innerHTML = perfil.foto_Url
@@ -141,7 +225,7 @@ function ticket_Poster(item, indice) {
 				? '<a class="poster_Boton" href="evento.html?id=' + encodeURIComponent(item.id) + '">Obtener</a>'
 				: '<button class="poster_Boton" disabled title="La venta está cerrada">Obtener</button>') +
 			(item.estado !== 'Pendiente'
-				? '<a class="poster_Boton secundario" href="modulo_Mural.html">Ver mural</a>'
+				? '<a class="poster_Boton secundario" href="modulo_Mural.html?evento=' + encodeURIComponent(item.id) + '">Ver mural</a>'
 				: '<button class="poster_Boton secundario" disabled title="El mural se abre cuando empieza el evento">Ver mural</button>') +
 			'<button class="poster_Ocultar" onclick="alternar_Oculto(\'' + item.id + '\')">' +
 				(item.oculto ? '<i class="bi bi-eye"></i> Mostrar' : '<i class="bi bi-eye-slash"></i> Ocultar') + '</button>' +

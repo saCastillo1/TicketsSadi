@@ -247,17 +247,42 @@ function marca_Tarjeta(numero) {
 	return 'Tarjeta';
 }
 
-// valida la tarjeta nueva (pago simulado) y devuelve sus datos seguros
+// vencimiento: solo números y la barra se pone sola (MM/AA)
+document.querySelector('#txt_Vence').addEventListener('input', function (e) {
+	let digitos = e.target.value.replace(/\D/g, '');
+	if (digitos.length === 1 && Number(digitos) > 1) digitos = '0' + digitos;   // 5 -> 05
+	digitos = digitos.slice(0, 4);
+	const borrando = e.inputType && e.inputType.indexOf('delete') === 0;
+	e.target.value = digitos.length > 2 || (digitos.length === 2 && !borrando)
+		? digitos.slice(0, 2) + '/' + digitos.slice(2)
+		: digitos;
+});
+
+// el error se muestra en el mismo campo (en rojo) y se quita al corregirlo
+function marcar_Campo(id, mensaje) {
+	document.querySelector('#txt_' + id).classList.toggle('is-invalid', !!mensaje);
+	document.querySelector('#err_' + id).textContent = mensaje || '';
+	return !mensaje;
+}
+['Numero', 'Vence', 'Cvv'].forEach(function (id) {
+	document.querySelector('#txt_' + id).addEventListener('input', function () { marcar_Campo(id, ''); });
+});
+
+// valida la tarjeta nueva (pago simulado) y devuelve sus datos seguros, o null si hay errores
 function leer_Tarjeta_Nueva() {
 	const numero = document.querySelector('#txt_Numero').value.replace(/\s/g, '');
 	const vence = document.querySelector('#txt_Vence').value.trim();
 	const cvv = document.querySelector('#txt_Cvv').value.trim();
-	if (!/^\d{16}$/.test(numero)) throw new Error('El número de tarjeta debe tener 16 dígitos (pago simulado).');
 	const partes = vence.match(/^(\d{2})\/(\d{2})$/);
-	if (!partes || Number(partes[1]) < 1 || Number(partes[1]) > 12) throw new Error('La fecha de vencimiento debe tener el formato MM/AA.');
-	const fin_Mes = new Date(2000 + Number(partes[2]), Number(partes[1]), 0, 23, 59);
-	if (fin_Mes < new Date()) throw new Error('La tarjeta está vencida.');
-	if (!/^\d{3,4}$/.test(cvv)) throw new Error('El CVV debe tener 3 o 4 dígitos.');
+	let error_Vence = '';
+	if (!partes || Number(partes[1]) < 1 || Number(partes[1]) > 12) error_Vence = 'Fecha de vencimiento no válida.';
+	else if (new Date(2000 + Number(partes[2]), Number(partes[1]), 0, 23, 59) < new Date()) error_Vence = 'La tarjeta está vencida.';
+	const correcto = [
+		marcar_Campo('Numero', /^\d{16}$/.test(numero) ? '' : 'Número de tarjeta no válido (16 dígitos).'),
+		marcar_Campo('Vence', error_Vence),
+		marcar_Campo('Cvv', /^\d{3,4}$/.test(cvv) ? '' : 'CVV no válido.')
+	].every(Boolean);
+	if (!correcto) return null;
 	return {
 		alias: document.querySelector('#txt_Alias').value.trim() || marca_Tarjeta(numero),
 		marca: marca_Tarjeta(numero),
@@ -290,8 +315,8 @@ document.querySelector('#btn_Pagar').addEventListener('click', function () {
 	let tarjeta_Nueva = null;
 
 	if (metodo === 'Tarjeta' && !tarjeta_Elegida) {
-		try { tarjeta_Nueva = leer_Tarjeta_Nueva(); }
-		catch (error) { alert(error.message); return; }
+		tarjeta_Nueva = leer_Tarjeta_Nueva();
+		if (!tarjeta_Nueva) return;   // los campos con error quedan en rojo
 	}
 
 	const boton = this;

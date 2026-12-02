@@ -127,14 +127,17 @@
 								<div class="col-sm-6">
 									<label class="form-label texto_Suave small" for="txt_Numero">Número de tarjeta (simulado)</label>
 									<input type="text" class="form-control campo_Vidrio" id="txt_Numero" inputmode="numeric" maxlength="19" placeholder="4111 1111 1111 1111">
+									<div class="invalid-feedback" id="err_Numero"></div>
 								</div>
 								<div class="col-6 col-sm-4">
 									<label class="form-label texto_Suave small" for="txt_Vence">Vence (MM/AA)</label>
-									<input type="text" class="form-control campo_Vidrio" id="txt_Vence" maxlength="5" placeholder="12/29">
+									<input type="text" class="form-control campo_Vidrio" id="txt_Vence" inputmode="numeric" maxlength="5" placeholder="MM/AA">
+									<div class="invalid-feedback" id="err_Vence"></div>
 								</div>
 								<div class="col-6 col-sm-4">
 									<label class="form-label texto_Suave small" for="txt_Cvv">CVV</label>
 									<input type="password" class="form-control campo_Vidrio" id="txt_Cvv" inputmode="numeric" maxlength="4" placeholder="•••">
+									<div class="invalid-feedback" id="err_Cvv"></div>
 								</div>
 								<div class="col-sm-4 d-flex align-items-end">
 									<div class="form-check text-white small mb-2">
