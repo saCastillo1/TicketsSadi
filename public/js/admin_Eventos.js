@@ -180,9 +180,12 @@ function mostrar_Eventos() {
 			'<td class="admin_Acciones">' +
 				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
 				'<a href="admin_Zonas.html?evento=' + ev.id + '" title="Zonas y precios"><i class="bi bi-ticket-perforated"></i></a>' +
+				// la fecha solo se cambia antes de que empiece; cancelar también se puede mientras está en vivo
 				(es_Futuro(ev) && ev.estado !== 'Cancelado'
-					? '<button type="button" title="Cambiar fecha u hora" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>' +
-					  '<button type="button" class="cancelar" title="Cancelar evento" onclick="cancelar_Evento(\'' + ev.id + '\')"><i class="bi bi-x-octagon"></i></button>'
+					? '<button type="button" title="Cambiar fecha u hora" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>'
+					: '') +
+				(ev.estado !== 'Cancelado' && (es_Futuro(ev) || estado.texto === 'En vivo')
+					? '<button type="button" class="cancelar" title="Cancelar evento" onclick="cancelar_Evento(\'' + ev.id + '\')"><i class="bi bi-x-octagon"></i></button>'
 					: '') +
 				'<button type="button" class="borrar" title="Eliminar" onclick="eliminar_Evento(\'' + ev.id + '\')"><i class="bi bi-trash3"></i></button>' +
 			'</td>' +
