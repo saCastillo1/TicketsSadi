@@ -169,3 +169,76 @@ function dibujar_QR_Ticket(id, tamano) {
 	caja.innerHTML = '';
 	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#262423', colorLight: '#F4EEE3' });
 }
+// =========================================================
+// Mural de cada evento (Saray): abre a la hora del evento y se cierra solo
+// HORAS_MURAL después. El Organizador/Administrador puede cerrarlo antes
+// (mural_Cerrado) o reabrirlo por otras HORAS_MURAL (mural_Cierre).
+// =========================================================
+const HORAS_MURAL = 24;
+
+function estado_Mural(evento) {
+	const apertura = evento.fecha_Evento ? evento.fecha_Evento.toDate() : new Date();
+	const cierre = evento.mural_Cierre
+		? evento.mural_Cierre.toDate()
+		: new Date(apertura.getTime() + HORAS_MURAL * 3600000);
+	const ahora = new Date();
+	let estado = 'Abierto';
+	if (evento.mural_Cerrado) estado = 'Cerrado';
+	else if (!evento.mural_Cierre && ahora < apertura) estado = 'Por abrir';
+	else if (ahora >= cierre) estado = 'Cerrado';
+	return { estado: estado, apertura: apertura, cierre: cierre, abierto: estado === 'Abierto' };
+}
+
+// "7 h 12 min", "3 días", "45 min"
+function tiempo_Restante(hasta) {
+	const minutos = Math.max(0, Math.round((hasta - new Date()) / 60000));
+	if (minutos >= 2880) return Math.floor(minutos / 1440) + ' días';
+	if (minutos >= 60) return Math.floor(minutos / 60) + ' h ' + (minutos % 60) + ' min';
+	return minutos + ' min';
+}
+
+// =========================================================
+// Reservas de lugar (Saray): un lugar, un evento por día.
+// La clave usa el día en hora de Costa Rica (UTC-6), igual que firestore.rules.
+// =========================================================
+function clave_Reserva(lugar_Id, fecha) {
+	const t = new Date(fecha.getTime() - 6 * 3600000);
+	return lugar_Id + '_' + t.getUTCFullYear() + '_' + (t.getUTCMonth() + 1) + '_' + t.getUTCDate();
+}
+
+// los eventos viejos no tienen el campo: cuentan como aprobados
+function aprobacion_De(evento) {
+	return evento.aprobacion || 'Aprobado';
+}
+
+// busca si el lugar ya está ocupado ese día por otro evento (devuelve el evento o null)
+function evento_Que_Ocupa(eventos, lugar_Id, fecha, evento_Excluido) {
+	const clave = clave_Reserva(lugar_Id, fecha);
+	return eventos.find(ev => ev.id !== evento_Excluido && ev.lugar_Id === lugar_Id && ev.fecha_Evento &&
+		ev.estado !== 'Cancelado' && aprobacion_De(ev) !== 'Rechazado' &&
+		clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate()) === clave) || null;
+}
+
+// para comparar nombres sin importar mayúsculas, tildes ni espacios de más
+function normalizar_Texto(texto) {
+	return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// =========================================================
+// Dinero de cada venta (Saray): Tickets Sadi cobra una comisión por servicio
+// y el resto le corresponde al Organizador del evento.
+// Los canjes con puntos no mueven dinero (total = 0).
+// =========================================================
+const COMISION_PLATAFORMA = 0.10;   // 10 %
+
+function reparto_Venta(total) {
+	const comision = Math.round((total || 0) * COMISION_PLATAFORMA);
+	return { total: total || 0, comision: comision, organizador: (total || 0) - comision };
+}
+
+
+// Saray: el Organizador solo ve sus propios eventos en el panel (el Administrador ve todos)
+function eventos_Del_Gestor(eventos, perfil) {
+	if (!perfil || perfil.rol === 'Administrador') return eventos;
+	return eventos.filter(ev => ev.creador_Uid === perfil.uid);
+}

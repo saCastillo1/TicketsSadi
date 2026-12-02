@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Zonas y precios | Administración Tickets Sadi</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/admin.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
+</head>
+<body class="area_Admin" data-roles="Administrador,Organizador" data-admin="catalogo">
+	<div id="menu_Principal" hidden></div>
+	<div id="pie_Pagina" hidden></div>
+
+	<div class="admin_Marco">
+		<nav class="admin_Lateral" id="admin_Lateral"></nav>
+
+		<main>
+			<header class="admin_Encabezado" id="admin_Encabezado"></header>
+
+			<nav class="admin_Pestanas">
+				<a class="admin_Pestana" href="admin_Catalogo.html">Eventos</a>
+				<a class="admin_Pestana" href="admin_Lugares.html">Lugares</a>
+				<a class="admin_Pestana activa" href="admin_Zonas.html">Zonas y precios</a>
+			</nav>
+
+			<!-- Consulta 1: por evento · Consulta 2: por rango de precio -->
+			<section class="admin_Barra_Herramientas">
+				<h2>Zonas y precios</h2>
+				<div class="admin_Controles">
+					<select class="form-select" style="min-width: 280px" id="cbo_Evento" aria-label="Evento"></select>
+					<input type="number" min="0" step="1000" class="form-control" style="width: 140px" id="txt_Precio_Desde" placeholder="Precio desde" aria-label="Precio desde">
+					<input type="number" min="0" step="1000" class="form-control" style="width: 140px" id="txt_Precio_Hasta" placeholder="Precio hasta" aria-label="Precio hasta">
+					<button type="button" class="boton_Admin secundario" id="btn_Reporte_PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
+				</div>
+			</section>
+
+			<!-- un evento: mapa + tarjetas de zonas -->
+			<section id="vista_Evento" class="d-none">
+				<div class="admin_Caja mb-3 admin_Evento_Resumen" id="resumen_Evento"></div>
+
+				<div class="row g-3">
+					<div class="col-xl-6">
+						<div class="admin_Caja">
+							<h3 class="admin_Subtitulo">Mapa que ve el cliente</h3>
+							<svg class="mapa_Admin" viewBox="0 0 600 470" role="group" aria-label="Mapa de zonas">
+								<rect x="190" y="18" width="220" height="54" rx="10" class="escenario_Admin"/>
+								<text x="300" y="52" text-anchor="middle" class="texto_Escenario_Admin">ESCENARIO</text>
+								<g class="zona" data-zona="VIP" tabindex="0">
+									<rect x="200" y="88" width="200" height="62" rx="10"/>
+									<text x="300" y="125" text-anchor="middle">VIP</text>
+								</g>
+								<g class="zona" data-zona="Gramilla" tabindex="0">
+									<rect x="170" y="162" width="260" height="112" rx="12"/>
+									<text x="300" y="224" text-anchor="middle">GRAMILLA</text>
+								</g>
+								<g class="zona" data-zona="Platea" tabindex="0">
+									<path d="M60 96 L170 96 L170 300 L60 300 Z M430 96 L540 96 L540 300 L430 300 Z"/>
+									<text x="115" y="204" text-anchor="middle">PLATEA</text>
+									<text x="485" y="204" text-anchor="middle">PLATEA</text>
+								</g>
+								<g class="zona" data-zona="Preferencial" tabindex="0">
+									<rect x="120" y="308" width="360" height="52" rx="12"/>
+									<text x="300" y="339" text-anchor="middle">PREFERENCIAL</text>
+								</g>
+								<g class="zona" data-zona="General" tabindex="0">
+									<path d="M40 372 Q300 330 560 372 L560 450 Q300 412 40 450 Z"/>
+									<text x="300" y="422" text-anchor="middle">GENERAL</text>
+								</g>
+							</svg>
+							<div class="admin_Leyenda">
+								<span><i class="punto configurada"></i> A la venta</span>
+								<span><i class="punto agotada"></i> Agotada</span>
+								<span><i class="punto vacia"></i> Sin precio (toca para agregar)</span>
+							</div>
+						</div>
+					</div>
+					<div class="col-xl-6">
+						<div class="admin_Zonas" id="lista_Zonas"></div>
+					</div>
+				</div>
+			</section>
+
+			<!-- todos los eventos: tabla (consultas) -->
+			<section id="vista_Todos" class="d-none">
+				<div class="admin_Tabla_Caja">
+					<table class="admin_Tabla">
+						<thead><tr><th>Evento</th><th>Zona</th><th>Precio</th><th>Vendidas</th><th>Quedan</th><th>Puntos</th><th></th></tr></thead>
+						<tbody id="tabla_Zonas"></tbody>
+					</table>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<!-- agregar / editar zona -->
+	<div class="modal fade admin_Modal" id="modal_Zona" tabindex="-1" aria-labelledby="titulo_Formulario" aria-hidden="true">
+		<div class="modal-dialog">
+			<form class="modal-content" id="form_Zona">
+				<div class="modal-header">
+					<h5 class="modal-title fw-semibold" id="titulo_Formulario">Agregar zona</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+				</div>
+				<div class="modal-body">
+					<input type="hidden" id="txt_Id">
+					<div class="row g-3">
+						<div class="col-12">
+							<label class="form-label" for="cbo_Zona">Zona</label>
+							<select class="form-select" id="cbo_Zona" required></select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="txt_Precio">Precio por entrada (₡)</label>
+							<input type="number" class="form-control" id="txt_Precio" min="0" step="500" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="txt_Total">Entradas de la zona</label>
+							<input type="number" class="form-control" id="txt_Total" min="1" step="1" required>
+						</div>
+						<div class="col-12">
+							<div class="form-text" id="lbl_Capacidad"></div>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="txt_Puntos">Puntos para canjear</label>
+							<input type="number" class="form-control" id="txt_Puntos" min="1" step="1" required>
+							<div class="form-text" id="lbl_Puntos">Sugerido: 1 punto por cada ₡500.</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="boton_Admin secundario" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="boton_Admin" id="btn_Guardar">Guardar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
+	<script defer src="js/admin_Layout.js"></script>
+	<script defer src="js/admin_Zonas.js"></script>
+</body>
+</html>

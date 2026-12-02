@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Catálogo | Administración Tickets Sadi</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/admin.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
+</head>
+<body class="area_Admin" data-roles="Administrador,Organizador" data-admin="catalogo">
+	<!-- sesion.js y layout.js dibujan aquí el menú del cliente; en el área admin no se muestra -->
+	<div id="menu_Principal" hidden></div>
+	<div id="pie_Pagina" hidden></div>
+
+	<div class="admin_Marco">
+		<nav class="admin_Lateral" id="admin_Lateral"></nav>
+
+		<main>
+			<header class="admin_Encabezado" id="admin_Encabezado"></header>
+
+			<nav class="admin_Pestanas">
+				<a class="admin_Pestana activa" href="admin_Catalogo.html">Eventos</a>
+				<a class="admin_Pestana" href="admin_Lugares.html">Lugares</a>
+				<a class="admin_Pestana" href="admin_Zonas.html">Zonas y precios</a>
+			</nav>
+
+			<!-- indicadores calculados con los datos reales -->
+			<section class="admin_Indicadores">
+				<div class="admin_Indicador"><span>Eventos próximos</span><strong id="ind_Proximos">–</strong><small id="ind_Total"></small></div>
+				<div class="admin_Indicador"><span>Entradas vendidas</span><strong id="ind_Vendidas">–</strong><small id="ind_Ocupacion"></small></div>
+				<div class="admin_Indicador"><span>Sin zonas a la venta</span><strong id="ind_Sin_Zonas">–</strong><small>no se pueden comprar</small></div>
+				<div class="admin_Indicador"><span>Agotados</span><strong id="ind_Agotados">–</strong><small id="ind_Destacados"></small></div>
+			</section>
+
+			<section class="admin_Barra_Herramientas">
+				<h2>Lista de eventos</h2>
+				<div class="admin_Controles">
+					<div class="admin_Buscador">
+						<i class="bi bi-search"></i>
+						<input type="search" class="form-control" id="txt_Buscar" placeholder="Buscar evento o lugar">
+					</div>
+					<select class="form-select w-auto" id="cbo_Filtro_Categoria" aria-label="Categoría"></select>
+					<input type="date" class="form-control w-auto" id="txt_Filtro_Desde" aria-label="Desde" title="Desde">
+					<input type="date" class="form-control w-auto" id="txt_Filtro_Hasta" aria-label="Hasta" title="Hasta">
+					<button type="button" class="boton_Admin secundario" id="btn_Reporte_PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
+					<button type="button" class="boton_Admin" id="btn_Nuevo"><i class="bi bi-plus-lg"></i>Nuevo evento</button>
+				</div>
+			</section>
+
+			<div class="admin_Tabla_Caja">
+				<table class="admin_Tabla">
+					<thead>
+						<tr><th>Evento</th><th>Fecha</th><th>Lugar</th><th>Vendido</th><th>Estado</th><th></th></tr>
+					</thead>
+					<tbody id="tabla_Eventos">
+						<tr><td colspan="6" class="admin_Vacio">Cargando eventos…</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<p class="text-end mt-3 d-none" id="bloque_Demostracion">
+				<button type="button" class="boton_Admin secundario" id="btn_Cargar_Demostracion"><i class="bi bi-database-add"></i>Cargar datos de demostración</button>
+			</p>
+		</main>
+	</div>
+
+	<!-- ventana para crear y modificar un evento -->
+	<div class="modal fade admin_Modal" id="modal_Evento" tabindex="-1" aria-labelledby="titulo_Formulario" aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-scrollable">
+			<form class="modal-content" id="form_Evento">
+				<div class="modal-header">
+					<h5 class="modal-title fw-semibold" id="titulo_Formulario">Nuevo evento</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+				</div>
+				<div class="modal-body">
+					<input type="hidden" id="txt_Id">
+					<div class="row g-3">
+						<div class="col-md-8">
+							<label class="form-label" for="txt_Nombre">Nombre del evento</label>
+							<input type="text" class="form-control" id="txt_Nombre" required>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label" for="cbo_Categoria">Categoría</label>
+							<select class="form-select" id="cbo_Categoria" required></select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="cbo_Lugar">Lugar</label>
+							<select class="form-select" id="cbo_Lugar" required></select>
+							<div class="form-text" id="lbl_Sin_Lugares"></div>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="txt_Fecha">Fecha y hora</label>
+							<input type="datetime-local" class="form-control" id="txt_Fecha" required>
+							<div class="form-text" id="lbl_Disponibilidad"></div>
+						</div>
+						<div class="col-12">
+							<label class="form-label" for="txt_Descripcion">Descripción</label>
+							<textarea class="form-control" id="txt_Descripcion" rows="3" required></textarea>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label" for="cbo_Estado">Estado</label>
+							<select class="form-select" id="cbo_Estado" required></select>
+						</div>
+						<div class="col-md-8">
+							<label class="form-label" for="txt_Imagen">Imagen</label>
+							<input type="file" class="form-control" id="txt_Imagen" accept="image/*">
+							<div class="form-text" id="lbl_Imagen">Opcional. Se guarda en Supabase Storage.</div>
+						</div>
+						<div class="col-12">
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" id="chk_Destacado">
+								<label class="form-check-label" for="chk_Destacado">Destacado: sale en el carrusel principal de la cartelera</label>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="boton_Admin secundario" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="boton_Admin" id="btn_Guardar">Guardar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+	<script src="js/supabase_config.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
+	<script defer src="js/admin_Layout.js"></script>
+	<script defer src="js/datos_Demostracion.js"></script>
+	<script defer src="js/admin_Eventos.js"></script>
+</body>
+</html>

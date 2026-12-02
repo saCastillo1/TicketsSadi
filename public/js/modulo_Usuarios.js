@@ -101,9 +101,10 @@ document.addEventListener('sesion_Lista', function (e) {
 	}
 	// recién inició sesión desde otra página: volver allá
 	if (volver_Despues_Login()) return;
-	// recién inició sesión en esta pantalla: a la cartelera
+	// recién inició sesión en esta pantalla: el cliente va a la cartelera;
+	// Administrador y Organizador, directo al área administrativa
 	if (mostro_Acceso && !registrando) {
-		document.location.href = 'cartelera.html';
+		document.location.href = (perfil.rol === 'Administrador' || perfil.rol === 'Organizador') ? 'admin_Catalogo.html' : 'cartelera.html';
 		return;
 	}
 
