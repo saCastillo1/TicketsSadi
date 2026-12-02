@@ -2855,3 +2855,11 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 	margin-top: 6px;
 	padding: 4px 10px;
 }
+
+/* Saray: el QR lleva borde blanco (zona de silencio) para que la cámara lo lea mejor */
+.qr_Blanco{
+	background: #FFFFFF;
+	border-radius: 8px;
+	display: inline-block;
+	padding: 8px;
+}

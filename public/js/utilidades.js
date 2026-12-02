@@ -167,7 +167,10 @@ function dibujar_QR_Ticket(id, tamano) {
 	const caja = document.querySelector('#qr_' + id);
 	if (!caja || typeof QRCode !== 'function') return;
 	caja.innerHTML = '';
-	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#262423', colorLight: '#F4EEE3' });
+	// negro sobre blanco y corrección media: menos cuadritos y más contraste, más fácil de leer con cámara
+	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#000000', colorLight: '#FFFFFF',
+		correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : undefined });
+	caja.classList.add('qr_Blanco');
 }
 // =========================================================
 // Mural de cada evento (Saray): abre a la hora del evento y se cierra solo
