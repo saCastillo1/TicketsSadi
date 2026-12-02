@@ -1194,3 +1194,21 @@ button.admin_Pestana.activa{
 	font-weight: 700;
 	letter-spacing: 4px;
 }
+
+.admin_Aviso_Edicion{
+	background: var(--admin_Panel);
+	border-radius: 14px;
+	padding: 12px 14px;
+}
+
+.admin_Aviso_Edicion small{
+	color: var(--admin_Suave);
+}
+
+.admin_Acciones .cancelar:hover{
+	color: var(--admin_Ambar);
+}
+
+.admin_Usuario_Apagado td:not(.admin_Acciones){
+	opacity: .55;
+}

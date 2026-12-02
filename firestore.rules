@@ -14,10 +14,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Saray: una cuenta deshabilitada por el Administrador no puede hacer nada
+    function cuenta_Activa() {
+      return sesion_Iniciada() &&
+             !get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('deshabilitado', false);
+    }
+
     function tiene_Rol(rol) {
       return sesion_Iniciada() &&
              exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('rol', '') == rol;
+             get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('rol', '') == rol &&
+             !get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('deshabilitado', false);
     }
 
     function es_Administrador() {
@@ -171,7 +178,7 @@ service cloud.firestore {
 
       // Saray: solo los clientes compran (Administrador y Organizador solo administran)
       allow create: if compra_Valida() &&
-                       sesion_Iniciada() && request.resource.data.cliente_Uid == request.auth.uid &&
+                       cuenta_Activa() && request.resource.data.cliente_Uid == request.auth.uid &&
                        !es_Gestor();
 
       // check-in: el ticket solo puede pasar de Activa a Usada
@@ -301,7 +308,7 @@ service cloud.firestore {
       allow read: if sesion_Iniciada();
 
       // solo publica quien tiene una compra de ese evento en estado "Usada" (hizo check-in)
-      allow create: if sesion_Iniciada() &&
+      allow create: if cuenta_Activa() &&
                        request.resource.data.usuario_Id == request.auth.uid &&
                        request.resource.data.usuario_Nombre is string &&
                        request.resource.data.evento_Id is string &&

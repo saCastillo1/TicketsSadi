@@ -117,17 +117,39 @@ function mostrar_Usuarios() {
 			? '<a class="boton_Admin ' + (organizador ? '' : 'secundario') + '" href="mailto:' + encodeURIComponent(correo) +
 				'?subject=' + encodeURIComponent('Tickets Sadi') + '" title="Escribir a ' + escapar_Texto(correo) + '"><i class="bi bi-envelope"></i>Contactar</a>'
 			: '';
-		return '<tr>' +
-			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) + '</strong>' +
+		const apagado = !!u.deshabilitado;
+		return '<tr' + (apagado ? ' class="admin_Usuario_Apagado"' : '') + '>' +
+			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) +
+				(apagado ? ' <span class="admin_Estado rojo">Deshabilitada</span>' : '') + '</strong>' +
 				'<small>' + escapar_Texto(correo) + '</small></div></div></td>' +
 			'<td class="small">' + escapar_Texto(datos.actividad) + '</td>' +
 			'<td class="text-nowrap">' + formato_Colones(datos.dinero) + '</td>' +
 			(organizador ? '' : '<td>' + (u.puntos || 0).toLocaleString('es-CR') + '</td>') +
 			'<td><select class="form-select form-select-sm admin_Rol_Combo" onchange="cambiar_Rol(\'' + u.id + '\', this)">' + opciones + '</select></td>' +
 			'<td class="small text-nowrap">' + (u.fecha_Creacion ? u.fecha_Creacion.toDate().toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-') + '</td>' +
-			'<td class="admin_Acciones">' + contacto + '</td>' +
+			'<td class="admin_Acciones">' + contacto +
+				'<button type="button" class="' + (apagado ? '' : 'borrar') + '" title="' + (apagado ? 'Habilitar cuenta' : 'Deshabilitar cuenta') + '" onclick="alternar_Cuenta(\'' + u.id + '\')">' +
+				'<i class="bi ' + (apagado ? 'bi-person-check' : 'bi-person-slash') + '"></i></button></td>' +
 		'</tr>';
 	}).join('');
+}
+
+// DESHABILITAR: la persona ya no puede entrar, comprar ni publicar (sesion.js la saca
+// y firestore.rules le bloquea las acciones). Sus datos y compras se conservan.
+function alternar_Cuenta(uid) {
+	const u = lista_Usuarios.find(x => x.id === uid);
+	if (!u || uid === perfil_Admin.uid) return;
+	const apagar = !u.deshabilitado;
+	confirmar(apagar
+		? u.nombre + ' no podrá entrar a Tickets Sadi, comprar entradas ni publicar en los murales. Sus compras se conservan.'
+		: u.nombre + ' podrá volver a entrar y usar su cuenta normalmente.',
+		{ titulo: apagar ? 'Deshabilitar cuenta' : 'Habilitar cuenta', boton: apagar ? 'Deshabilitar' : 'Habilitar', peligro: apagar })
+		.then(function (ok) {
+			if (!ok) return;
+			db.collection('usuarios').doc(uid).update({ deshabilitado: apagar })
+				.then(() => mostrar_Notificacion(apagar ? 'Cuenta deshabilitada' : 'Cuenta habilitada', u.nombre, 'success'))
+				.catch(error => alert('No se pudo cambiar la cuenta: ' + error.message));
+		});
 }
 
 function cambiar_Rol(uid, combo) {

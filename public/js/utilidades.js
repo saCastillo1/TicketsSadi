@@ -323,3 +323,15 @@ function marcar_Likes_Vistos() {
 	pintar_Aviso_Likes();
 	firebase.firestore().collection('usuarios').doc(perfil_Actual.uid).update({ likes_Vistos: likes_Totales }).catch(function () {});
 }
+
+// Saray: si el evento se adelantó o atrasó, devuelve el aviso para los clientes (o null)
+function cambio_De_Fecha(evento) {
+	if (!evento.fecha_Original || !evento.fecha_Evento) return null;
+	const antes = evento.fecha_Original.toMillis();
+	const ahora = evento.fecha_Evento.toMillis();
+	if (antes === ahora) return null;
+	return {
+		texto: ahora > antes ? 'Se atrasó' : 'Se adelantó',
+		antes: evento.fecha_Original.toDate().toLocaleString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+	};
+}

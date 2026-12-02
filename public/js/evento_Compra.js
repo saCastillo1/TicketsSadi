@@ -66,7 +66,8 @@ function cargar_Evento() {
 		document.querySelector('#lbl_Subtitulo').textContent = evento.subtitulo || '';
 		document.querySelector('#lbl_Detalle').innerHTML =
 			'<i class="bi bi-calendar3"></i> ' + formato_Fecha(evento.fecha_Evento) + '<br><i class="bi bi-geo-alt"></i> ' + escapar_Texto(evento.lugar_Nombre) +
-			(evento.descripcion ? '<br><span class="small">' + escapar_Texto(evento.descripcion) + '</span>' : '');
+			(evento.descripcion ? '<br><span class="small">' + escapar_Texto(evento.descripcion) + '</span>' : '') +
+			(cambio_De_Fecha(evento) ? '<br><span class="aviso_Cambio"><i class="bi bi-clock-history"></i> ' + cambio_De_Fecha(evento).texto + ': antes era el ' + escapar_Texto(cambio_De_Fecha(evento).antes) + '</span>' : '');
 		pintar_Mapa();
 	});
 

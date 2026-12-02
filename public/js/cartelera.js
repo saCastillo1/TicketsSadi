@@ -74,6 +74,7 @@ function dibujar_Carrusel() {
 					'<span class="slide_Etiqueta">' + escapar_Texto(ev.categoria) + (ev.estado === 'Agotado' ? ' · Agotado' : '') + '</span>' +
 					'<h2 class="slide_Titulo">' + escapar_Texto(ev.nombre) + '</h2>' +
 					(ev.subtitulo ? '<p class="slide_Subtitulo">' + escapar_Texto(ev.subtitulo) + '</p>' : '') +
+					(cambio_De_Fecha(ev) ? '<span class="etiqueta_Cambio en_Slide"><i class="bi bi-clock-history"></i> ' + cambio_De_Fecha(ev).texto + ' · antes ' + escapar_Texto(cambio_De_Fecha(ev).antes) + '</span>' : '') +
 					'<p class="slide_Detalle"><i class="bi bi-calendar3"></i> ' + fecha_Corta(ev.fecha_Evento) + '<br><i class="bi bi-geo-alt"></i> ' + escapar_Texto(ev.lugar_Nombre) + '</p>' +
 					'<a class="btn btn-primary slide_Boton" href="' + url_Evento(ev) + '">Comprar entradas</a>' +
 				'</div>' +
@@ -92,14 +93,17 @@ function dibujar_Carrusel() {
 // =========================================================
 function tarjeta_Evento(ev) {
 	const precio = precio_Minimo[ev.id];
+	const cambio = cambio_De_Fecha(ev);
 	return '<a class="tarjeta_Cartelera" href="' + url_Evento(ev) + '">' +
 		'<div class="tarjeta_Imagen" style="background-image:url(\'' + escapar_Texto(ev.imagen_Url || 'img/fondo_Publico.jpg') + '\')">' +
 			(ev.estado === 'Agotado' ? '<span class="etiqueta_Agotado">Agotado</span>' : '') +
+			(cambio ? '<span class="etiqueta_Cambio"><i class="bi bi-clock-history"></i> ' + cambio.texto + '</span>' : '') +
 		'</div>' +
 		'<div class="tarjeta_Cuerpo">' +
 			'<div class="tarjeta_Categoria">' + escapar_Texto(ev.subtitulo || ev.categoria) + '</div>' +
 			'<div class="tarjeta_Titulo">' + escapar_Texto(ev.nombre) + '</div>' +
 			'<div class="tarjeta_Detalle">' + fecha_Corta(ev.fecha_Evento) + '</div>' +
+			(cambio ? '<div class="tarjeta_Cambio">Antes: ' + escapar_Texto(cambio.antes) + '</div>' : '') +
 			'<div class="tarjeta_Detalle">' + escapar_Texto(ev.lugar_Nombre) + '</div>' +
 			(precio != null ? '<div class="tarjeta_Precio">Desde ' + formato_Colones(precio) + '</div>' : '') +
 		'</div>' +

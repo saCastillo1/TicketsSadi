@@ -2820,3 +2820,38 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 	font-weight: 700;
 	letter-spacing: 4px;
 }
+
+/* Saray: evento reprogramado (se adelantó o se atrasó) */
+.etiqueta_Cambio{
+	background: #F2C94C;
+	border-radius: 6px;
+	bottom: 10px;
+	color: #262423;
+	font-size: .75rem;
+	font-weight: 700;
+	left: 10px;
+	padding: 3px 10px;
+	position: absolute;
+}
+
+.etiqueta_Cambio.en_Slide{
+	display: inline-block;
+	margin-bottom: 10px;
+	position: static;
+}
+
+.tarjeta_Cambio{
+	color: #B7791F;
+	font-size: .78rem;
+	text-decoration: line-through;
+}
+
+.aviso_Cambio{
+	background: rgba(242, 201, 76, .18);
+	border-radius: 8px;
+	color: #F2C94C;
+	display: inline-block;
+	font-size: .9rem;
+	margin-top: 6px;
+	padding: 4px 10px;
+}

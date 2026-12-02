@@ -180,7 +180,10 @@ function mostrar_Eventos() {
 			'<td class="admin_Acciones">' +
 				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
 				'<a href="admin_Zonas.html?evento=' + ev.id + '" title="Zonas y precios"><i class="bi bi-ticket-perforated"></i></a>' +
-				'<button type="button" title="Editar" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>' +
+				(es_Futuro(ev) && ev.estado !== 'Cancelado'
+					? '<button type="button" title="Cambiar fecha u hora" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>' +
+					  '<button type="button" class="cancelar" title="Cancelar evento" onclick="cancelar_Evento(\'' + ev.id + '\')"><i class="bi bi-x-octagon"></i></button>'
+					: '') +
 				'<button type="button" class="borrar" title="Eliminar" onclick="eliminar_Evento(\'' + ev.id + '\')"><i class="bi bi-trash3"></i></button>' +
 			'</td>' +
 		'</tr>';
@@ -247,7 +250,18 @@ form_Evento.addEventListener('submit', function (e) {
 	const anterior = es_Modificacion ? lista_Eventos.find(x => x.id === id_Editando) : null;
 
 	// VALIDACIONES DE NEGOCIO
-	if (!es_Modificacion && fecha <= new Date()) { alert('La fecha del evento debe ser futura.'); return; }
+	if (fecha <= new Date()) { alert('La fecha y hora del evento deben ser futuras.'); return; }
+	// si se adelanta o atrasa, se guarda la fecha original para avisar a los clientes en la cartelera
+	if (anterior && anterior.fecha_Evento.toMillis() !== fecha.getTime()) {
+		const original = anterior.fecha_Original || anterior.fecha_Evento;
+		if (original.toMillis() === fecha.getTime()) {
+			datos.fecha_Original = firebase.firestore.FieldValue.delete();   // volvió a su fecha de siempre
+			datos.fecha_Cambio = firebase.firestore.FieldValue.delete();
+		} else {
+			datos.fecha_Original = original;
+			datos.fecha_Cambio = firebase.firestore.FieldValue.serverTimestamp();
+		}
+	}
 	// un lugar, un evento por día
 	const ocupado = evento_Que_Ocupa(lista_Eventos, lugar.id, fecha, id_Editando);
 	if (ocupado) {
@@ -357,9 +371,13 @@ function subir_Imagen(archivo) {
 	});
 }
 
+// EDITAR: un evento ya creado (con entradas a la venta) solo se puede mover de fecha u hora
+// y marcar como destacado. Nombre, lugar, categoría, descripción e imagen quedan fijos.
 function editar_Evento(id) {
 	const ev = lista_Eventos.find(x => x.id === id);
 	if (!ev) return;
+	if (ev.estado === 'Cancelado') { alert('Este evento está cancelado y ya no se puede modificar.'); return; }
+	if (!es_Futuro(ev)) { alert('Este evento ya empezó o finalizó: su fecha ya no se puede cambiar.'); return; }
 	txt_Id.value = ev.id;
 	txt_Nombre.value = ev.nombre;
 	cbo_Categoria.value = ev.categoria;
@@ -367,13 +385,41 @@ function editar_Evento(id) {
 	txt_Fecha.value = fecha_A_Input(ev.fecha_Evento);
 	txt_Descripcion.value = ev.descripcion;
 	llenar_Estados(ev.estado);
-	document.querySelector('#bloque_Estado').classList.remove('d-none');
+	modo_Edicion(ev);
 	chk_Destacado.checked = !!ev.destacado;
 	txt_Imagen.value = '';
 	lbl_Imagen.textContent = ev.imagen_Url ? 'Ya tiene imagen. Elija otra solo si desea reemplazarla.' : 'Opcional. Se guarda en Supabase Storage.';
 	titulo_Formulario.textContent = 'Editar evento';
 	revisar_Disponibilidad();
 	modal_Evento.show();
+}
+
+// al editar se ocultan los datos fijos y se explica qué se puede cambiar
+function modo_Edicion(ev) {
+	document.querySelectorAll('#form_Evento .solo_Crear').forEach(c => c.classList.toggle('d-none', !!ev));
+	const aviso = document.querySelector('#lbl_Edicion');
+	aviso.classList.toggle('d-none', !ev);
+	if (!ev) return;
+	aviso.innerHTML = '<strong>' + escapar_Texto(ev.nombre) + '</strong> · ' + escapar_Texto(ev.lugar_Nombre) +
+		'<br><small>Solo se puede adelantar o atrasar la fecha y la hora (en el mismo lugar). Los clientes verán el cambio en la cartelera.' +
+		(ev.fecha_Original ? ' Fecha original: ' + formato_Fecha(ev.fecha_Original) + '.' : '') + '</small>';
+}
+
+// CANCELAR: el evento sale de la cartelera, no vende más entradas, desaparece de la colección
+// de los clientes (las entradas vendidas se reembolsan) y su lugar queda libre ese día.
+function cancelar_Evento(id) {
+	const ev = lista_Eventos.find(x => x.id === id);
+	if (!ev) return;
+	const vendidas = ocupacion_De(id).vendidas;
+	confirmar('"' + ev.nombre + '" se cancelará: sale de la cartelera, ya no se venden entradas y su lugar queda libre ese día.' +
+		(vendidas ? '\nTiene ' + vendidas.toLocaleString('es-CR') + ' entradas vendidas que se deben reembolsar.' : '') +
+		'\nNo se puede deshacer.', { titulo: 'Cancelar evento', boton: 'Cancelar evento', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		db.collection('eventos').doc(id).update({ estado: 'Cancelado', destacado: false })
+			.then(function () { return liberar_Reserva(ev); })
+			.then(function () { mostrar_Notificacion('Evento cancelado', ev.nombre, 'success'); })
+			.catch(function (error) { alert('No se pudo cancelar: ' + error.message); });
+	});
 }
 
 // ELIMINAR: no se permite si ya tiene zonas o entradas vendidas
@@ -417,7 +463,7 @@ function limpiar_Formulario() {
 	form_Evento.reset();
 	txt_Id.value = '';
 	llenar_Estados('Próximo');
-	document.querySelector('#bloque_Estado').classList.add('d-none');
+	modo_Edicion(null);
 	titulo_Formulario.textContent = 'Nuevo evento';
 	revisar_Disponibilidad();
 	lbl_Imagen.textContent = 'Opcional. Se guarda en Supabase Storage.';
