@@ -786,3 +786,195 @@ body.area_Admin{
 	background: var(--admin_Blanco);
 	color: var(--admin_Texto);
 }
+
+/* ---------------- ventanas de confirmación ---------------- */
+.admin_Dialogo .modal-dialog{
+	max-width: 420px;
+}
+
+.admin_Dialogo .modal-body{
+	padding: 30px 30px 6px;
+}
+
+.admin_Dialogo h5{
+	font-weight: 600;
+	margin: 14px 0 8px;
+}
+
+.admin_Dialogo p{
+	color: var(--admin_Suave);
+	margin: 0;
+	white-space: pre-line;
+}
+
+.admin_Dialogo .modal-footer{
+	gap: 8px;
+	padding-bottom: 26px;
+}
+
+.admin_Dialogo .boton_Admin{
+	justify-content: center;
+	min-width: 130px;
+}
+
+.admin_Dialogo_Icono{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 50%;
+	color: var(--admin_Texto);
+	display: inline-flex;
+	font-size: 1.6rem;
+	height: 58px;
+	justify-content: center;
+	width: 58px;
+}
+
+.admin_Dialogo_Icono.peligro{
+	background: var(--admin_Rojo_Suave);
+	color: var(--admin_Rojo);
+}
+
+.admin_Dialogo_Icono.aviso{
+	background: var(--admin_Ambar_Suave);
+	color: var(--admin_Ambar);
+}
+
+/* avisos pequeños de abajo a la derecha */
+.area_Admin .toast{
+	border-radius: 16px;
+	box-shadow: 0 10px 30px rgba(38, 36, 35, .12);
+	overflow: hidden;
+}
+
+.area_Admin .toast-header{
+	border: 0;
+}
+
+button.admin_Pestana{
+	background: transparent;
+	border: 0;
+}
+
+button.admin_Pestana.activa{
+	background: var(--admin_Blanco);
+}
+
+.admin_Pestana_Numero{
+	background: var(--admin_Panel);
+	border-radius: 999px;
+	color: var(--admin_Suave);
+	font-size: .75rem;
+	margin-left: 6px;
+	padding: 1px 8px;
+}
+
+.admin_Pestana.activa .admin_Pestana_Numero{
+	background: var(--admin_Oscuro);
+	color: #FFFFFF;
+}
+
+/* ---------------- cajas genéricas (reportes, check-in) ---------------- */
+.admin_Caja{
+	background: var(--admin_Blanco);
+	border-radius: 22px;
+	padding: 20px 22px;
+}
+
+.admin_Caja .table-responsive{
+	margin-top: 6px;
+}
+
+.admin_Subtitulo{
+	font-size: 1.05rem;
+	font-weight: 600;
+	margin-bottom: 12px;
+}
+
+.admin_Separador{
+	align-items: center;
+	color: var(--admin_Suave);
+	display: flex;
+	font-size: .85rem;
+	gap: 12px;
+	margin: 18px 0;
+}
+
+.admin_Separador::before,
+.admin_Separador::after{
+	background: var(--admin_Linea);
+	content: '';
+	flex: 1;
+	height: 1px;
+}
+
+#lector_QR{
+	border-radius: 14px;
+	overflow: hidden;
+}
+
+#lector_QR:empty{
+	display: none;
+}
+
+.resultado_Check_In{
+	align-items: center;
+	background: var(--admin_Blanco);
+	border: 2px dashed var(--admin_Linea);
+	border-radius: 22px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 240px;
+	padding: 30px;
+	text-align: center;
+}
+
+.resultado_Check_In.valido{
+	background: var(--admin_Verde_Suave);
+	border: 2px solid var(--admin_Verde);
+}
+
+.resultado_Check_In.invalido{
+	background: var(--admin_Rojo_Suave);
+	border: 2px solid var(--admin_Rojo);
+}
+
+.icono_Resultado{
+	font-size: 3.5rem;
+	line-height: 1;
+}
+
+.valido .icono_Resultado{ color: var(--admin_Verde); }
+.invalido .icono_Resultado{ color: var(--admin_Rojo); }
+
+.titulo_Resultado{
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin-top: 8px;
+}
+
+#historial_Check_In li{
+	border-bottom: 1px solid var(--admin_Linea);
+	padding: 8px 0;
+}
+
+#historial_Check_In li:last-child{
+	border-bottom: 0;
+}
+
+/* ---------------- ventas ---------------- */
+.admin_Indicador.destacado{
+	background: var(--admin_Oscuro);
+	color: #FFFFFF;
+}
+
+.admin_Indicador.destacado span,
+.admin_Indicador.destacado small{
+	color: rgba(255, 255, 255, .7);
+}
+
+.admin_Tabla tfoot td{
+	border-top: 2px solid var(--admin_Linea);
+	border-bottom: 0;
+	font-weight: 700;
+}

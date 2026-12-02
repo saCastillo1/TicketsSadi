@@ -25,21 +25,14 @@
 		<main>
 			<header class="admin_Encabezado" id="admin_Encabezado"></header>
 
-			<section class="admin_Indicadores">
-				<div class="admin_Indicador"><span>Eventos por aprobar</span><strong id="ind_Eventos">–</strong><small>con su lugar reservado</small></div>
-				<div class="admin_Indicador"><span>Lugares por aprobar</span><strong id="ind_Lugares">–</strong><small>solicitados por organizadores</small></div>
-				<div class="admin_Indicador"><span>Urgentes</span><strong id="ind_Urgentes">–</strong><small>el evento es en 14 días o menos</small></div>
-				<div class="admin_Indicador"><span>Respondidas</span><strong id="ind_Respondidas">–</strong><small>solicitudes de lugar</small></div>
-			</section>
-
 			<section class="admin_Barra_Herramientas">
-				<h2 id="titulo_Eventos">Eventos por aprobar</h2>
+				<h2><span id="titulo_Eventos">Eventos por aprobar</span> <span class="admin_Pestana_Numero" id="num_Eventos"></span></h2>
 				<small class="text-muted">Primero los más cercanos. Al aprobar, el evento sale en la cartelera; al rechazar, se libera el lugar.</small>
 			</section>
 			<div class="admin_Solicitudes" id="lista_Eventos"><p class="admin_Vacio">Cargando…</p></div>
 
 			<section class="admin_Barra_Herramientas mt-4">
-				<h2 id="titulo_Lugares">Lugares nuevos</h2>
+				<h2><span id="titulo_Lugares">Lugares nuevos</span> <span class="admin_Pestana_Numero" id="num_Lugares"></span></h2>
 				<small class="text-muted">Al aprobar, el lugar se crea y queda disponible para todos los organizadores.</small>
 			</section>
 			<div class="admin_Solicitudes" id="lista_Lugares"><p class="admin_Vacio">Cargando…</p></div>

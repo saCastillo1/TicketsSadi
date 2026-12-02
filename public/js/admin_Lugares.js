@@ -68,11 +68,6 @@ esperar_Usuario().then(function (perfil) {
 		: db.collection('solicitudes_Lugar').where('organizador_Uid', '==', perfil.uid);
 	solicitudes.onSnapshot(function (consulta) {
 		lista_Solicitudes = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-		const pendientes = lista_Solicitudes.filter(s => s.estado === 'Pendiente').length;
-		document.querySelector('#ind_Solicitudes').textContent = pendientes;
-		document.querySelector('#ind_Solicitudes_Texto').innerHTML = es_Admin
-			? (pendientes ? '<a href="admin_Solicitudes.html">revisar ahora</a>' : 'nada por revisar')
-			: 'tuyas por aprobar';
 	});
 });
 
@@ -113,7 +108,6 @@ txt_Filtro_Capacidad.addEventListener('input', mostrar_Lugares);
 
 function mostrar_Lugares() {
 	if (!perfil_Gestor) return;
-	mostrar_Indicadores();
 	const texto = normalizar_Texto(txt_Buscar.value);
 	const provincia = cbo_Filtro_Provincia.value;
 	const minima = parseInt(txt_Filtro_Capacidad.value, 10) || 0;
@@ -146,17 +140,6 @@ function mostrar_Lugares() {
 				: '') + '</td>' +
 		'</tr>';
 	}).join('');
-}
-
-function mostrar_Indicadores() {
-	const provincias = new Set(lista_Lugares.map(l => l.provincia));
-	const limite = new Date(Date.now() + 90 * 86400000);
-	let reservas = 0;
-	lista_Lugares.forEach(l => { reservas += reservas_De(l.id).filter(ev => ev.fecha_Evento.toDate() <= limite).length; });
-	document.querySelector('#ind_Lugares').textContent = lista_Lugares.length;
-	document.querySelector('#ind_Provincias').textContent = 'en ' + provincias.size + ' provincia(s)';
-	document.querySelector('#ind_Capacidad').textContent = lista_Lugares.reduce((s, l) => s + (l.capacidad || 0), 0).toLocaleString('es-CR');
-	document.querySelector('#ind_Reservas').textContent = reservas;
 }
 
 // ---------------- formulario ----------------
@@ -262,10 +245,12 @@ function eliminar_Lugar(id) {
 		alert('No se puede eliminar "' + l.nombre + '" porque tiene ' + usados + ' evento(s) registrados.');
 		return;
 	}
-	if (!confirm('¿Eliminar el lugar "' + l.nombre + '"?')) return;
-	db.collection('lugares').doc(id).delete()
-		.then(() => mostrar_Notificacion('Lugar eliminado', l.nombre, 'success'))
-		.catch(error => alert('No se pudo eliminar: ' + error.message));
+	confirmar('Se eliminará "' + l.nombre + '" de la lista de lugares.', { titulo: 'Eliminar lugar', boton: 'Eliminar', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		db.collection('lugares').doc(id).delete()
+			.then(() => mostrar_Notificacion('Lugar eliminado', l.nombre, 'success'))
+			.catch(error => alert('No se pudo eliminar: ' + error.message));
+	});
 }
 
 // REPORTE PDF (respeta la búsqueda y las consultas)

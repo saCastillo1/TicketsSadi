@@ -1,17 +1,17 @@
 // =========================================================
 // Tickets Sadi - Usuarios del área administrativa (Saray, solo Administrador)
-// Lista de usuarios con su rol, actividad real y contacto por correo.
-// Validaciones: nadie se cambia su propio rol; si a un Organizador con eventos
-// próximos se le quita el rol, se avisa antes (sus eventos quedan sin quien los gestione).
+// Dos listas separadas: Clientes y Organizadores, con su actividad real y contacto.
+// Validaciones: nadie se cambia su propio rol; se confirma antes de dar el rol de
+// Administrador; si a un Organizador con eventos próximos se le quita el rol, se avisa.
 // =========================================================
 
 var db = firebase.apps[0].firestore();
 
 const txt_Buscar = document.querySelector('#txt_Buscar');
-const cbo_Filtro_Rol = document.querySelector('#cbo_Filtro_Rol');
 const tabla_Usuarios = document.querySelector('#tabla_Usuarios');
 
 var perfil_Admin = null;
+var rol_Elegido = 'Cliente';
 var lista_Usuarios = [];
 var lista_Eventos = [];
 var lista_Compras = [];
@@ -24,7 +24,7 @@ esperar_Usuario().then(function (perfil) {
 		lista_Usuarios = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
 		mostrar_Usuarios();
 	}, function (error) {
-		tabla_Usuarios.innerHTML = '<tr><td colspan="6" class="admin_Vacio text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
+		tabla_Usuarios.innerHTML = '<tr><td colspan="7" class="admin_Vacio text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
 	});
 	db.collection('eventos').onSnapshot(function (consulta) {
 		lista_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
@@ -36,8 +36,16 @@ esperar_Usuario().then(function (perfil) {
 	});
 });
 
+// pestañas Clientes / Organizadores
+document.querySelectorAll('[data-rol]').forEach(function (boton) {
+	boton.addEventListener('click', function () {
+		rol_Elegido = boton.dataset.rol;
+		document.querySelectorAll('[data-rol]').forEach(b => b.classList.toggle('activa', b === boton));
+		document.querySelector('#titulo_Lista').textContent = rol_Elegido === 'Cliente' ? 'Clientes' : 'Organizadores';
+		mostrar_Usuarios();
+	});
+});
 txt_Buscar.addEventListener('input', mostrar_Usuarios);
-cbo_Filtro_Rol.addEventListener('change', mostrar_Usuarios);
 
 function eventos_De(uid) {
 	return lista_Eventos.filter(ev => ev.creador_Uid === uid);
@@ -52,33 +60,51 @@ function compras_De(uid) {
 	return lista_Compras.filter(c => c.cliente_Uid === uid);
 }
 
-function actividad_De(u) {
-	if (u.rol === 'Organizador' || u.rol === 'Administrador') {
-		const total = eventos_De(u.id).length;
-		const proximos = proximos_De(u.id).length;
+// dinero que generaron las ventas de los eventos de un organizador
+function ventas_De_Organizador(uid) {
+	const ids = {};
+	eventos_De(uid).forEach(ev => { ids[ev.id] = true; });
+	return lista_Compras.filter(c => ids[c.evento_Id]).reduce((s, c) => s + (c.total || 0), 0);
+}
+
+function datos_Fila(u) {
+	if (rol_Elegido === 'Organizador') {
 		const pendientes = eventos_De(u.id).filter(ev => aprobacion_De(ev) === 'Pendiente').length;
-		return total + ' evento(s) · ' + proximos + ' próximo(s)' + (pendientes ? ' · ' + pendientes + ' por aprobar' : '');
+		return {
+			actividad: eventos_De(u.id).length + ' evento(s) · ' + proximos_De(u.id).length + ' próximo(s)' + (pendientes ? ' · ' + pendientes + ' por aprobar' : ''),
+			dinero: ventas_De_Organizador(u.id)
+		};
 	}
 	const compras = compras_De(u.id);
 	const entradas = compras.reduce((s, c) => s + (c.cantidad || 0), 0);
-	return compras.length ? entradas + ' entrada(s) en ' + compras.length + ' compra(s)' : 'Sin compras';
+	return {
+		actividad: compras.length ? entradas + ' entrada(s) en ' + compras.length + ' compra(s)' : 'Sin compras',
+		dinero: compras.reduce((s, c) => s + (c.total || 0), 0)
+	};
 }
 
 function mostrar_Usuarios() {
 	if (!perfil_Admin) return;
-	mostrar_Indicadores();
+	document.querySelector('#num_Clientes').textContent = lista_Usuarios.filter(u => u.rol === 'Cliente').length;
+	document.querySelector('#num_Organizadores').textContent = lista_Usuarios.filter(u => u.rol === 'Organizador').length;
+
+	const organizador = rol_Elegido === 'Organizador';
+	document.querySelector('#encabezado_Tabla').innerHTML = organizador
+		? '<th>Organizador</th><th>Eventos</th><th>Ventas generadas</th><th>Rol</th><th>Registro</th><th></th>'
+		: '<th>Cliente</th><th>Compras</th><th>Total gastado</th><th>Puntos</th><th>Rol</th><th>Registro</th><th></th>';
+
 	const texto = normalizar_Texto(txt_Buscar.value);
-	const rol = cbo_Filtro_Rol.value;
 	usuarios_Mostrados = lista_Usuarios.filter(u =>
-		(!rol || u.rol === rol) && (!texto || normalizar_Texto(u.nombre + ' ' + u.correo).indexOf(texto) !== -1));
+		u.rol === rol_Elegido && (!texto || normalizar_Texto(u.nombre + ' ' + u.correo).indexOf(texto) !== -1));
 
 	if (!usuarios_Mostrados.length) {
-		tabla_Usuarios.innerHTML = '<tr><td colspan="6" class="admin_Vacio">Ningún usuario coincide con la búsqueda.</td></tr>';
+		tabla_Usuarios.innerHTML = '<tr><td colspan="7" class="admin_Vacio">' +
+			(texto ? 'Nadie coincide con la búsqueda.' : organizador ? 'Todavía no hay organizadores. Puedes darle el rol a un cliente desde la pestaña Clientes.' : 'Todavía no hay clientes.') + '</td></tr>';
 		return;
 	}
 
 	tabla_Usuarios.innerHTML = usuarios_Mostrados.map(function (u) {
-		const es_Propio = u.id === perfil_Admin.uid;
+		const datos = datos_Fila(u);
 		const avatar = u.foto_Url
 			? '<img class="admin_Avatar" src="' + encodeURI(u.foto_Url) + '" alt="">'
 			: '<span class="admin_Avatar">' + escapar_Texto((u.nombre || '?').charAt(0).toUpperCase()) + '</span>';
@@ -86,66 +112,60 @@ function mostrar_Usuarios() {
 			'<option' + (r === u.rol ? ' selected' : '') + '>' + r + '</option>').join('');
 		const correo = u.correo || '';
 		const contacto = correo
-			? '<a class="boton_Admin ' + (u.rol === 'Organizador' ? '' : 'secundario') + '" href="mailto:' + encodeURIComponent(correo) +
+			? '<a class="boton_Admin ' + (organizador ? '' : 'secundario') + '" href="mailto:' + encodeURIComponent(correo) +
 				'?subject=' + encodeURIComponent('Tickets Sadi') + '" title="Escribir a ' + escapar_Texto(correo) + '"><i class="bi bi-envelope"></i>Contactar</a>'
 			: '';
 		return '<tr>' +
-			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) + (es_Propio ? ' <small>(tú)</small>' : '') + '</strong>' +
+			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) + '</strong>' +
 				'<small>' + escapar_Texto(correo) + '</small></div></div></td>' +
-			'<td><select class="form-select form-select-sm admin_Rol_Combo" onchange="cambiar_Rol(\'' + u.id + '\', this)"' +
-				(es_Propio ? ' disabled title="No puedes cambiar tu propio rol"' : '') + '>' + opciones + '</select></td>' +
-			'<td class="small">' + escapar_Texto(actividad_De(u)) + '</td>' +
-			'<td>' + (u.puntos || 0).toLocaleString('es-CR') + '</td>' +
+			'<td class="small">' + escapar_Texto(datos.actividad) + '</td>' +
+			'<td class="text-nowrap">' + formato_Colones(datos.dinero) + '</td>' +
+			(organizador ? '' : '<td>' + (u.puntos || 0).toLocaleString('es-CR') + '</td>') +
+			'<td><select class="form-select form-select-sm admin_Rol_Combo" onchange="cambiar_Rol(\'' + u.id + '\', this)">' + opciones + '</select></td>' +
 			'<td class="small text-nowrap">' + (u.fecha_Creacion ? u.fecha_Creacion.toDate().toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-') + '</td>' +
 			'<td class="admin_Acciones">' + contacto + '</td>' +
 		'</tr>';
 	}).join('');
 }
 
-function mostrar_Indicadores() {
-	const por_Rol = r => lista_Usuarios.filter(u => u.rol === r);
-	const hace_Semana = new Date(Date.now() - 7 * 86400000);
-	const organizadores = por_Rol('Organizador');
-	const clientes = por_Rol('Cliente');
-	document.querySelector('#ind_Total').textContent = lista_Usuarios.length;
-	document.querySelector('#ind_Nuevos').textContent =
-		lista_Usuarios.filter(u => u.fecha_Creacion && u.fecha_Creacion.toDate() >= hace_Semana).length + ' nuevos esta semana';
-	document.querySelector('#ind_Clientes').textContent = clientes.length;
-	document.querySelector('#ind_Compradores').textContent = clientes.filter(u => compras_De(u.id).length).length + ' han comprado';
-	document.querySelector('#ind_Organizadores').textContent = organizadores.length;
-	document.querySelector('#ind_Activos').textContent = organizadores.filter(u => proximos_De(u.id).length).length + ' con eventos próximos';
-	document.querySelector('#ind_Administradores').textContent = por_Rol('Administrador').length;
-}
-
 function cambiar_Rol(uid, combo) {
 	const u = lista_Usuarios.find(x => x.id === uid);
 	if (!u) return;
 	const nuevo = combo.value;
-	// quitarle el rol a un organizador con eventos próximos deja esos eventos sin quien los gestione
+	if (uid === perfil_Admin.uid) { combo.value = u.rol; alert('No puedes cambiar tu propio rol.'); return; }
+
+	let mensaje = u.nombre + ' pasará de ' + u.rol + ' a ' + nuevo + '.';
+	let peligro = false;
 	const proximos = proximos_De(uid).length;
-	if (u.rol === 'Organizador' && nuevo === 'Cliente' && proximos &&
-		!confirm(u.nombre + ' tiene ' + proximos + ' evento(s) próximos. Si deja de ser Organizador, solo un Administrador podrá gestionarlos. ¿Continuar?')) {
-		combo.value = u.rol;
-		return;
+	// quitarle el rol a un organizador con eventos próximos deja esos eventos sin quien los gestione
+	if (u.rol === 'Organizador' && proximos) {
+		mensaje += '\nTiene ' + proximos + ' evento(s) próximos: solo un Administrador podrá gestionarlos.';
+		peligro = true;
 	}
-	if (nuevo === 'Administrador' && !confirm('¿Dar acceso total de Administrador a ' + u.nombre + '?')) {
-		combo.value = u.rol;
-		return;
+	if (nuevo === 'Administrador') {
+		mensaje += '\nTendrá acceso total a la administración.';
+		peligro = true;
 	}
-	combo.disabled = true;
-	db.collection('usuarios').doc(uid).update({ rol: nuevo })
-		.then(() => mostrar_Notificacion('Rol actualizado', u.nombre + ' ahora es ' + nuevo + '.', 'success'))
-		.catch(function (error) { combo.value = u.rol; alert('No se pudo cambiar el rol: ' + error.message); })
-		.finally(function () { combo.disabled = false; });
+	confirmar(mensaje, { titulo: 'Cambiar rol', boton: 'Cambiar rol', peligro: peligro }).then(function (ok) {
+		if (!ok) { combo.value = u.rol; return; }
+		combo.disabled = true;
+		db.collection('usuarios').doc(uid).update({ rol: nuevo })
+			.then(() => mostrar_Notificacion('Rol actualizado', u.nombre + ' ahora es ' + nuevo + '.', 'success'))
+			.catch(function (error) { combo.value = u.rol; alert('No se pudo cambiar el rol: ' + error.message); })
+			.finally(function () { combo.disabled = false; });
+	});
 }
 
 document.querySelector('#btn_Reporte_PDF').addEventListener('click', function () {
-	const filtros = [];
-	if (txt_Buscar.value.trim()) filtros.push('Búsqueda: ' + txt_Buscar.value.trim());
-	if (cbo_Filtro_Rol.value) filtros.push('Rol: ' + cbo_Filtro_Rol.value);
-	exportar_PDF('Reporte de usuarios',
-		['Nombre', 'Correo', 'Rol', 'Actividad', 'Puntos'],
-		usuarios_Mostrados.map(u => [u.nombre, u.correo, u.rol, actividad_De(u), (u.puntos || 0).toLocaleString('es-CR')]),
-		'reporte_usuarios.pdf',
-		(filtros.join(' · ') || 'Todos los usuarios') + ' · Total: ' + usuarios_Mostrados.length);
+	const organizador = rol_Elegido === 'Organizador';
+	exportar_PDF(organizador ? 'Reporte de organizadores' : 'Reporte de clientes',
+		organizador ? ['Nombre', 'Correo', 'Eventos', 'Ventas generadas'] : ['Nombre', 'Correo', 'Compras', 'Total gastado', 'Puntos'],
+		usuarios_Mostrados.map(function (u) {
+			const d = datos_Fila(u);
+			return organizador
+				? [u.nombre, u.correo, d.actividad, formato_Colones(d.dinero, true)]
+				: [u.nombre, u.correo, d.actividad, formato_Colones(d.dinero, true), (u.puntos || 0).toLocaleString('es-CR')];
+		}),
+		organizador ? 'reporte_organizadores.pdf' : 'reporte_clientes.pdf',
+		(txt_Buscar.value.trim() ? 'Búsqueda: ' + txt_Buscar.value.trim() + ' · ' : '') + 'Total: ' + usuarios_Mostrados.length);
 });

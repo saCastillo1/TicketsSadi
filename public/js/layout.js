@@ -25,9 +25,12 @@ function dibujar_Menu(usuario) {
 	const pagina_Actual = location.pathname.split('/').pop() || 'index.html';
 	const rol = usuario ? usuario.rol : null;
 
+	// Administrador y Organizador trabajan en el área administrativa: aquí solo ven la cartelera
+	const es_Gestor = rol === 'Administrador' || rol === 'Organizador';
 	let enlaces = '';
 	opciones_Menu.forEach(function (opcion) {
 		if (!opcion_Visible(opcion, rol)) return;
+		if (es_Gestor && opcion.url !== 'cartelera.html') return;
 		const activo = opcion.url === pagina_Actual ? ' active' : '';
 		enlaces += '<li class="nav-item"><a class="nav-link' + activo + '" href="' + opcion.url + '">' + opcion.texto + '</a></li>';
 	});
@@ -47,9 +50,12 @@ function dibujar_Menu(usuario) {
 				'</button>' +
 				'<ul class="dropdown-menu dropdown-menu-end menu_Usuario">' +
 					'<li class="px-3 py-2 small text-muted">' + rol + '</li>' +
-					'<li><a class="dropdown-item" href="perfil.html"><i class="bi bi-person"></i> Mi perfil</a></li>' +
-					'<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>' +
-					'<li><a class="dropdown-item" href="mis_Entradas.html"><i class="bi bi-ticket-perforated"></i> Mis entradas</a></li>' +
+					(es_Gestor
+						? '<li><a class="dropdown-item" href="admin_Catalogo.html"><i class="bi bi-speedometer2"></i> Administración</a></li>' +
+						  '<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>'
+						: '<li><a class="dropdown-item" href="perfil.html"><i class="bi bi-person"></i> Mi perfil</a></li>' +
+						  '<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>' +
+						  '<li><a class="dropdown-item" href="mis_Entradas.html"><i class="bi bi-ticket-perforated"></i> Mis entradas</a></li>') +
 					'<li><hr class="dropdown-divider"></li>' +
 					'<li><button class="dropdown-item" type="button" onclick="cerrar_Sesion()">Salir</button></li>' +
 				'</ul>' +
@@ -66,7 +72,9 @@ function dibujar_Menu(usuario) {
 		'aria-controls="lista_Menu" aria-expanded="false" aria-label="Abrir menú">' +
 		'<span class="navbar-toggler-icon"></span></button>' +
 		'<div class="collapse navbar-collapse" id="lista_Menu">' +
-		'<ul class="navbar-nav ms-auto me-lg-3">' + enlaces + '</ul>' + zona_Usuario +
+		'<ul class="navbar-nav ms-auto me-lg-3">' + enlaces + '</ul>' +
+		(es_Gestor ? '<a class="btn btn-light btn-sm me-lg-3 my-2 my-lg-0" href="admin_Catalogo.html"><i class="bi bi-speedometer2"></i> Volver a administración</a>' : '') +
+		zona_Usuario +
 		'</div></div></nav>';
 
 	document.querySelector('#pie_Pagina').innerHTML =

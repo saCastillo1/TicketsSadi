@@ -223,3 +223,15 @@ function evento_Que_Ocupa(eventos, lugar_Id, fecha, evento_Excluido) {
 function normalizar_Texto(texto) {
 	return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
+
+// =========================================================
+// Dinero de cada venta (Saray): Tickets Sadi cobra una comisión por servicio
+// y el resto le corresponde al Organizador del evento.
+// Los canjes con puntos no mueven dinero (total = 0).
+// =========================================================
+const COMISION_PLATAFORMA = 0.10;   // 10 %
+
+function reparto_Venta(total) {
+	const comision = Math.round((total || 0) * COMISION_PLATAFORMA);
+	return { total: total || 0, comision: comision, organizador: (total || 0) - comision };
+}

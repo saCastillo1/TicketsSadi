@@ -27,6 +27,14 @@ if (!evento_Id) document.location.href = 'cartelera.html';
 esperar_Usuario().then(function (u) {
 	usuario = u;
 	cargar_Evento();
+	// Administrador y Organizador solo ven la página: la compra no se habilita
+	if (u.rol === 'Administrador' || u.rol === 'Organizador') {
+		document.querySelector('.pasos_Compra').classList.add('d-none');
+		const boton = document.querySelector('#btn_Ir_Pago');
+		boton.classList.add('d-none');
+		boton.insertAdjacentHTML('afterend', '<div class="aviso_Solo_Vista"><i class="bi bi-shield-lock"></i> Vista de administración: las cuentas de ' + u.rol + ' no compran entradas.</div>');
+		return;
+	}
 	escuchar_Wallet();
 	db.collection('usuarios').doc(u.uid).onSnapshot(function (doc) {
 		puntos_Usuario = doc.exists ? (doc.data().puntos || 0) : 0;

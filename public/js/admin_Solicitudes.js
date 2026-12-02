@@ -78,11 +78,8 @@ function mostrar_Todo() {
 		.filter(s => s.estado === 'Pendiente')
 		.sort((a, b) => (a.fecha ? a.fecha.toMillis() : 0) - (b.fecha ? b.fecha.toMillis() : 0));
 
-	document.querySelector('#ind_Eventos').textContent = eventos_Pendientes.length;
-	document.querySelector('#ind_Lugares').textContent = lugares_Pendientes.length;
-	document.querySelector('#ind_Urgentes').textContent =
-		eventos_Pendientes.filter(ev => dias_Para(ev.fecha_Evento.toDate()) <= DIAS_URGENTE).length;
-	document.querySelector('#ind_Respondidas').textContent = lista_Solicitudes.filter(s => s.estado !== 'Pendiente').length;
+	document.querySelector('#num_Eventos').textContent = eventos_Pendientes.length;
+	document.querySelector('#num_Lugares').textContent = lugares_Pendientes.length;
 
 	mostrar_Eventos(eventos_Pendientes);
 	mostrar_Lugares(lugares_Pendientes);
@@ -184,7 +181,8 @@ function aprobar_Evento(id) {
 	// por seguridad: que ningún otro evento aprobado ocupe ese lugar ese día
 	const choque = evento_Que_Ocupa(lista_Eventos.filter(x => aprobacion_De(x) === 'Aprobado'), ev.lugar_Id, ev.fecha_Evento.toDate(), ev.id);
 	if (choque) { alert('No se puede aprobar: "' + choque.nombre + '" ya ocupa ' + ev.lugar_Nombre + ' ese día.'); return; }
-	if (!confirm('¿Aprobar "' + ev.nombre + '"? Saldrá en la cartelera.')) return;
+	confirmar('"' + ev.nombre + '" saldrá en la cartelera y se podrán comprar entradas.', { titulo: 'Aprobar evento', boton: 'Aprobar' }).then(function (ok) {
+	if (!ok) return;
 	db.collection('eventos').doc(id).update({
 		aprobacion: 'Aprobado',
 		motivo_Rechazo: '',
@@ -192,6 +190,7 @@ function aprobar_Evento(id) {
 	})
 		.then(() => mostrar_Notificacion('Evento aprobado', ev.nombre + ' ya está en la cartelera.', 'success'))
 		.catch(error => alert('No se pudo aprobar: ' + error.message));
+	});
 }
 
 function aprobar_Lugar(id) {
@@ -199,7 +198,8 @@ function aprobar_Lugar(id) {
 	if (!s) return;
 	const repetido = lista_Lugares.find(l => l.provincia === s.provincia && normalizar_Texto(l.nombre) === normalizar_Texto(s.nombre));
 	if (repetido) { alert('Ya existe "' + repetido.nombre + '" en ' + repetido.provincia + '.'); return; }
-	if (!confirm('¿Aprobar y crear el lugar "' + s.nombre + '"?')) return;
+	confirmar('Se creará "' + s.nombre + '" (' + s.provincia + ', ' + s.capacidad.toLocaleString('es-CR') + ' personas) y quedará disponible para todos los organizadores.', { titulo: 'Aprobar lugar', boton: 'Aprobar' }).then(function (ok) {
+	if (!ok) return;
 	const lote = db.batch();
 	const ref_Lugar = db.collection('lugares').doc();
 	const marca = firebase.firestore.FieldValue.serverTimestamp();
@@ -208,6 +208,7 @@ function aprobar_Lugar(id) {
 	lote.commit()
 		.then(() => mostrar_Notificacion('Lugar aprobado', s.nombre + ' ya está disponible para los eventos.', 'success'))
 		.catch(error => alert('No se pudo aprobar: ' + error.message));
+	});
 }
 
 function pedir_Rechazo(tipo, id) {
@@ -251,7 +252,9 @@ document.querySelector('#form_Rechazo').addEventListener('submit', function (e) 
 
 // el Organizador retira su solicitud de lugar mientras está pendiente
 function retirar_Solicitud(id) {
-	if (!confirm('¿Retirar esta solicitud?')) return;
-	db.collection('solicitudes_Lugar').doc(id).delete()
-		.catch(error => alert('No se pudo retirar: ' + error.message));
+	confirmar('El Administrador ya no verá esta solicitud.', { titulo: 'Retirar solicitud', boton: 'Retirar', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		db.collection('solicitudes_Lugar').doc(id).delete()
+			.catch(error => alert('No se pudo retirar: ' + error.message));
+	});
 }

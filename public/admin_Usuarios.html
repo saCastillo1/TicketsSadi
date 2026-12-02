@@ -25,26 +25,18 @@
 		<main>
 			<header class="admin_Encabezado" id="admin_Encabezado"></header>
 
-			<section class="admin_Indicadores">
-				<div class="admin_Indicador"><span>Usuarios registrados</span><strong id="ind_Total">–</strong><small id="ind_Nuevos"></small></div>
-				<div class="admin_Indicador"><span>Clientes</span><strong id="ind_Clientes">–</strong><small id="ind_Compradores"></small></div>
-				<div class="admin_Indicador"><span>Organizadores</span><strong id="ind_Organizadores">–</strong><small id="ind_Activos"></small></div>
-				<div class="admin_Indicador"><span>Administradores</span><strong id="ind_Administradores">–</strong><small>con acceso total</small></div>
-			</section>
+			<nav class="admin_Pestanas">
+				<button type="button" class="admin_Pestana activa" data-rol="Cliente">Clientes <span class="admin_Pestana_Numero" id="num_Clientes"></span></button>
+				<button type="button" class="admin_Pestana" data-rol="Organizador">Organizadores <span class="admin_Pestana_Numero" id="num_Organizadores"></span></button>
+			</nav>
 
 			<section class="admin_Barra_Herramientas">
-				<h2>Lista de usuarios</h2>
+				<h2 id="titulo_Lista">Clientes</h2>
 				<div class="admin_Controles">
 					<div class="admin_Buscador">
 						<i class="bi bi-search"></i>
 						<input type="search" class="form-control" id="txt_Buscar" placeholder="Buscar nombre o correo">
 					</div>
-					<select class="form-select w-auto" id="cbo_Filtro_Rol" aria-label="Rol">
-						<option value="">Todos los roles</option>
-						<option>Administrador</option>
-						<option>Organizador</option>
-						<option>Cliente</option>
-					</select>
 					<button type="button" class="boton_Admin secundario" id="btn_Reporte_PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
 				</div>
 			</section>
@@ -52,7 +44,7 @@
 			<div class="admin_Tabla_Caja">
 				<table class="admin_Tabla">
 					<thead>
-						<tr><th>Usuario</th><th>Rol</th><th>Actividad</th><th>Puntos</th><th>Registro</th><th></th></tr>
+						<tr id="encabezado_Tabla"></tr>
 					</thead>
 					<tbody id="tabla_Usuarios">
 						<tr><td colspan="6" class="admin_Vacio">Cargando usuarios…</td></tr>

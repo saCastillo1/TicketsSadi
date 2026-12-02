@@ -37,6 +37,12 @@ firebase.auth().onAuthStateChanged(function (usuario) {
 				document.location.href = 'index.html';
 				return;
 			}
+			// Administrador y Organizador trabajan en el área administrativa: no compran entradas
+			// ni usan las páginas que son solo de clientes (data-solo-clientes)
+			if (es_Gestor_Actual() && document.body.hasAttribute('data-solo-clientes')) {
+				document.location.href = 'admin_Catalogo.html';
+				return;
+			}
 			document.dispatchEvent(new CustomEvent('sesion_Lista', { detail: perfil_Actual }));
 		})
 		.catch(function (error) {

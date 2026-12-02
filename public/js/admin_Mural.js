@@ -61,30 +61,8 @@ function fotos_De(evento_Id) {
 
 function mostrar_Todo() {
 	if (!perfil_Gestor) return;
-	mostrar_Indicadores();
 	mostrar_Murales();
 	mostrar_Fotos();
-}
-
-function mostrar_Indicadores() {
-	const propios = eventos_Propios();
-	const ids = {};
-	propios.forEach(ev => { ids[ev.id] = true; });
-	const fotos = lista_Publicaciones.filter(p => ids[p.evento_Id]);
-
-	const abiertos = propios.map(ev => estado_Mural(ev)).filter(m => m.abierto).sort((a, b) => a.cierre - b.cierre);
-	const hoy = new Date();
-	hoy.setHours(0, 0, 0, 0);
-
-	document.querySelector('#ind_Abiertos').textContent = abiertos.length;
-	document.querySelector('#ind_Proximo_Cierre').textContent = abiertos.length
-		? 'el próximo cierra en ' + tiempo_Restante(abiertos[0].cierre) : 'ninguno recibe fotos ahora';
-	document.querySelector('#ind_Fotos').textContent = fotos.length;
-	document.querySelector('#ind_Hoy').textContent =
-		fotos.filter(p => p.fecha && p.fecha.toDate() >= hoy).length + ' publicadas hoy';
-	document.querySelector('#ind_Ocultas').textContent = fotos.filter(p => p.oculta).length;
-	document.querySelector('#ind_Likes').textContent =
-		fotos.reduce((suma, p) => suma + (p.likes || 0), 0).toLocaleString('es-CR');
 }
 
 function mostrar_Murales() {
@@ -188,15 +166,20 @@ function mostrar_Fotos() {
 // ---------------- acciones de moderador ----------------
 function cerrar_Mural(evento_Id) {
 	const ev = lista_Eventos.find(x => x.id === evento_Id);
-	if (!ev || !confirm('¿Cerrar el mural de "' + ev.nombre + '"? Nadie podrá publicar fotos nuevas.')) return;
-	db.collection('eventos').doc(evento_Id).update({ mural_Cerrado: true })
-		.then(function () { mostrar_Notificacion('Mural cerrado', ev.nombre, 'success'); })
-		.catch(function (error) { alert('No se pudo cerrar el mural: ' + error.message); });
+	if (!ev) return;
+	confirmar('Nadie podrá publicar fotos nuevas en el mural de "' + ev.nombre + '". Puedes reabrirlo después.', { titulo: 'Cerrar mural', boton: 'Cerrar mural', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		db.collection('eventos').doc(evento_Id).update({ mural_Cerrado: true })
+			.then(function () { mostrar_Notificacion('Mural cerrado', ev.nombre, 'success'); })
+			.catch(function (error) { alert('No se pudo cerrar el mural: ' + error.message); });
+	});
 }
 
 function reabrir_Mural(evento_Id) {
 	const ev = lista_Eventos.find(x => x.id === evento_Id);
-	if (!ev || !confirm('¿Reabrir el mural de "' + ev.nombre + '" por ' + HORAS_MURAL + ' horas?')) return;
+	if (!ev) return;
+	confirmar('El mural de "' + ev.nombre + '" recibirá fotos durante ' + HORAS_MURAL + ' horas más.', { titulo: 'Reabrir mural', boton: 'Reabrir' }).then(function (ok) {
+	if (!ok) return;
 	const cierre = new Date(Date.now() + HORAS_MURAL * 3600000);
 	db.collection('eventos').doc(evento_Id).update({
 		mural_Cerrado: false,
@@ -204,6 +187,7 @@ function reabrir_Mural(evento_Id) {
 	})
 		.then(function () { mostrar_Notificacion('Mural abierto', ev.nombre + ' recibe fotos por ' + HORAS_MURAL + ' horas.', 'success'); })
 		.catch(function (error) { alert('No se pudo reabrir el mural: ' + error.message); });
+	});
 }
 
 // ocultar no borra la foto: deja de verse en el mural y se puede volver a mostrar

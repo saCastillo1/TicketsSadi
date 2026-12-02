@@ -364,11 +364,13 @@ function eliminar_Evento(id) {
 		alert('No se puede eliminar "' + ev.nombre + '" porque ya tiene zonas o entradas vendidas. Puede cambiar su estado a Cancelado.');
 		return;
 	}
-	if (!confirm('¿Eliminar el evento "' + ev.nombre + '"?')) return;
-	db.collection('eventos').doc(id).delete()
-		.then(function () { return liberar_Reserva(ev); })
-		.then(function () { mostrar_Notificacion('Evento eliminado', ev.nombre, 'success'); })
-		.catch(function (error) { alert('No se pudo eliminar el evento: ' + error.message); });
+	confirmar('Se eliminará "' + ev.nombre + '" y se liberará su lugar ese día.', { titulo: 'Eliminar evento', boton: 'Eliminar', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		db.collection('eventos').doc(id).delete()
+			.then(function () { return liberar_Reserva(ev); })
+			.then(function () { mostrar_Notificacion('Evento eliminado', ev.nombre, 'success'); })
+			.catch(function (error) { alert('No se pudo eliminar el evento: ' + error.message); });
+	});
 }
 
 // REPORTE PDF: lo que se ve en la tabla (respeta la búsqueda y las consultas)
@@ -400,8 +402,9 @@ function limpiar_Formulario() {
 
 // datos de demostración (solo Administrador)
 document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', function () {
-	if (!confirm('¿Cargar los eventos de demostración? No repite los que ya existen.')) return;
 	const boton = this;
+	confirmar('Se crean los lugares, eventos y zonas de ejemplo que falten, y las reservas de lugar de los eventos que ya existen. No repite nada.', { titulo: 'Cargar datos de demostración', boton: 'Cargar' }).then(function (ok) {
+	if (!ok) return;
 	boton.disabled = true;
 	cargar_Demostracion(uid_Sesion())
 		.then(function (c) {
@@ -409,4 +412,5 @@ document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', fun
 		})
 		.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
 		.finally(function () { boton.disabled = false; });
+	});
 });

@@ -1881,3 +1881,14 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 .perfil_Puntos .bi-star-fill{
 	color: #F2C94C;
 }
+
+/* Saray: Administrador y Organizador ven el evento, pero no compran */
+.aviso_Solo_Vista{
+	background: rgba(255, 255, 255, .08);
+	border: 1px solid rgba(255, 255, 255, .18);
+	border-radius: 12px;
+	color: #FFFFFF;
+	font-size: .9rem;
+	margin-top: 14px;
+	padding: 12px 14px;
+}
