@@ -16,8 +16,10 @@ var reporte_Vendidas = {};       // tipo_Id -> entradas vendidas
 var filas_Reporte_Tipos = [];    // lo que se ve en pantalla (para el PDF)
 var totales_Reporte_Tipos = null;
 
+esperar_Usuario().then(function (perfil) {
 db.collection('eventos').orderBy('fecha_Evento').onSnapshot(function (consulta) {
-	reporte_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+	// el Organizador solo ve sus eventos
+	reporte_Eventos = eventos_Del_Gestor(consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data())), perfil);
 	const elegido = cbo_Reporte_Evento.value;
 	cbo_Reporte_Evento.innerHTML = '<option value="">Todos</option>' +
 		reporte_Eventos.map(ev => '<option value="' + ev.id + '">' + escapar_Texto(ev.nombre) + '</option>').join('');
@@ -40,6 +42,7 @@ db.collection('compras').onSnapshot(function (consulta) {
 	});
 	mostrar_Reporte_Tipos();
 });
+});
 
 cbo_Reporte_Evento.addEventListener('change', mostrar_Reporte_Tipos);
 
@@ -51,7 +54,7 @@ function mostrar_Reporte_Tipos() {
 	};
 
 	filas_Reporte_Tipos = reporte_Tipos
-		.filter(t => !evento_Id || t.evento_Id === evento_Id)
+		.filter(t => reporte_Eventos.some(e => e.id === t.evento_Id) && (!evento_Id || t.evento_Id === evento_Id))
 		.map(function (t) {
 			const vendidas = reporte_Vendidas[t.id] || 0;
 			const total = vendidas + (t.cupos || 0);

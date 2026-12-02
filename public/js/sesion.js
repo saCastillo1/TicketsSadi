@@ -34,7 +34,8 @@ firebase.auth().onAuthStateChanged(function (usuario) {
 			dibujar_Menu(perfil_Actual);
 			if (!rol_Permitido()) {
 				alert('No tiene permiso para ver esta página.');
-				document.location.href = 'index.html';
+				// un Organizador que entra a una página solo del Administrador vuelve a su panel
+				document.location.href = es_Gestor_Actual() ? 'admin_Catalogo.html' : 'index.html';
 				return;
 			}
 			// Administrador y Organizador trabajan en el área administrativa: no compran entradas

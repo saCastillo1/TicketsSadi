@@ -67,8 +67,7 @@ txt_Precio_Hasta.addEventListener('input', mostrar_Todo);
 
 // el Organizador solo trabaja con sus eventos; no se muestran cancelados ni rechazados
 function eventos_Propios() {
-	return lista_Eventos.filter(ev =>
-		(perfil_Gestor.rol === 'Administrador' || ev.creador_Uid === perfil_Gestor.uid) &&
+	return eventos_Del_Gestor(lista_Eventos, perfil_Gestor).filter(ev =>
 		ev.estado !== 'Cancelado' && aprobacion_De(ev) !== 'Rechazado' && ev.fecha_Evento);
 }
 

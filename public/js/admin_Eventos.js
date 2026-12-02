@@ -81,8 +81,7 @@ function mostrar_Error(error) {
 
 // el Administrador ve todos; el Organizador solo los que creó
 function eventos_Propios() {
-	if (!perfil_Gestor || perfil_Gestor.rol === 'Administrador') return lista_Eventos;
-	return lista_Eventos.filter(ev => ev.creador_Uid === perfil_Gestor.uid);
+	return eventos_Del_Gestor(lista_Eventos, perfil_Gestor);   // utilidades.js
 }
 
 // vendidas = entradas compradas; capacidad = vendidas + cupos que quedan en sus zonas
@@ -166,7 +165,8 @@ function mostrar_Eventos() {
 				'<br><small class="text-muted">' + fecha.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' }) + '</small></td>' +
 			'<td>' + escapar_Texto(ev.lugar_Nombre) + '</td>' +
 			'<td class="admin_Ocupacion">' + vendido + '</td>' +
-			'<td><span class="admin_Estado ' + estado.color + '">' + estado.texto + '</span></td>' +
+			'<td><span class="admin_Estado ' + estado.color + '">' + estado.texto + '</span>' +
+				(aprobacion_De(ev) === 'Rechazado' && ev.motivo_Rechazo ? '<small class="admin_Motivo">' + escapar_Texto(ev.motivo_Rechazo) + '</small>' : '') + '</td>' +
 			'<td class="admin_Acciones">' +
 				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
 				'<a href="admin_Zonas.html?evento=' + ev.id + '" title="Zonas y precios"><i class="bi bi-ticket-perforated"></i></a>' +

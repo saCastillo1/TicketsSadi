@@ -51,8 +51,7 @@ function mostrar_Error(error) {
 }
 
 function eventos_Propios() {
-	if (!perfil_Gestor || perfil_Gestor.rol === 'Administrador') return lista_Eventos;
-	return lista_Eventos.filter(ev => ev.creador_Uid === perfil_Gestor.uid);
+	return eventos_Del_Gestor(lista_Eventos, perfil_Gestor);   // utilidades.js
 }
 
 function fotos_De(evento_Id) {

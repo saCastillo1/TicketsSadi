@@ -19,7 +19,10 @@ var eventos_Reporte = [];   // filas del reporte 1 (lo que se ve en pantalla)
 var ventas_Reporte = [];    // filas del reporte 2
 var totales_Ventas = null;
 
-// datos en tiempo real
+// datos en tiempo real (cuando ya se sabe quién entró: el Organizador solo ve sus eventos)
+var perfil_Reportes = null;
+esperar_Usuario().then(function (perfil) {
+perfil_Reportes = perfil;
 db.collection('lugares').orderBy('nombre').onSnapshot(function (consulta) {
 	lista_Lugares = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
 	const seleccionado = cbo_Lugar.value;
@@ -29,7 +32,7 @@ db.collection('lugares').orderBy('nombre').onSnapshot(function (consulta) {
 });
 
 db.collection('eventos').orderBy('fecha_Evento').onSnapshot(function (consulta) {
-	lista_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+	lista_Eventos = eventos_Del_Gestor(consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data())), perfil_Reportes);
 	mostrar_Eventos_Lugar();
 	mostrar_Ventas();
 }, function (error) {
@@ -41,6 +44,7 @@ db.collection('compras').onSnapshot(function (consulta) {
 	mostrar_Ventas();
 }, function (error) {
 	tabla_Ventas.innerHTML = '<tr><td colspan="7" class="text-danger">Error al cargar las compras: ' + escapar_Texto(error.message) + '</td></tr>';
+});
 });
 
 // =========================================================

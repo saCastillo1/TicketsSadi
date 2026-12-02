@@ -235,3 +235,10 @@ function reparto_Venta(total) {
 	const comision = Math.round((total || 0) * COMISION_PLATAFORMA);
 	return { total: total || 0, comision: comision, organizador: (total || 0) - comision };
 }
+
+
+// Saray: el Organizador solo ve sus propios eventos en el panel (el Administrador ve todos)
+function eventos_Del_Gestor(eventos, perfil) {
+	if (!perfil || perfil.rol === 'Administrador') return eventos;
+	return eventos.filter(ev => ev.creador_Uid === perfil.uid);
+}
