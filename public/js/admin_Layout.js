@@ -6,7 +6,7 @@
 
 const opciones_Admin = [
 	{ id: 'catalogo', texto: 'Catálogo', icono: 'bi-calendar2-event', url: 'admin_Catalogo.html', roles: ['Administrador', 'Organizador'] },
-	{ id: 'mural', texto: 'Mural', icono: 'bi-images', url: 'modulo_Mural.html', roles: ['Administrador', 'Organizador'] },
+	{ id: 'mural', texto: 'Mural', icono: 'bi-images', url: 'admin_Mural.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'checkin', texto: 'Check-in', icono: 'bi-qr-code-scan', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'reportes', texto: 'Reportes', icono: 'bi-file-earmark-bar-graph', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'usuarios', texto: 'Usuarios', icono: 'bi-people', url: 'modulo_Usuarios.html', roles: ['Administrador'] }

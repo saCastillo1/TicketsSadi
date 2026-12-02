@@ -111,6 +111,7 @@ function mostrar_Publicaciones() {
 	if (!usuario) return;
 	const evento_Id = cbo_Filtro_Evento.value;
 	publicaciones_Filtradas = lista_Todas
+		.filter(p => !p.oculta)   // las fotos ocultas por moderación no se muestran
 		.filter(p => (!evento_Id || p.evento_Id === evento_Id) && (!chk_Mias.checked || p.usuario_Id === usuario.uid))
 		.sort(cbo_Orden.value === 'likes'
 			? (a, b) => (b.likes || 0) - (a.likes || 0) || fecha_Ms(b.fecha) - fecha_Ms(a.fecha)
@@ -173,6 +174,12 @@ form_Publicacion.addEventListener('submit', function (e) {
 	}
 	if (!archivo.type.startsWith('image/') || archivo.size > TAMANO_MAXIMO) {
 		alert('La foto debe ser una imagen de menos de 3 MB.');
+		return;
+	}
+	// el mural de cada evento se cierra solo (o lo cierra un moderador)
+	const evento_Mural = lista_Eventos.find(ev => ev.id === asistencia.evento_Id);
+	if (evento_Mural && estado_Mural(evento_Mural).estado === 'Cerrado') {
+		alert('El mural de ' + asistencia.evento_Nombre + ' ya está cerrado.');
 		return;
 	}
 	const mias_En_Evento = lista_Todas.filter(p => p.usuario_Id === usuario.uid && p.evento_Id === asistencia.evento_Id).length;

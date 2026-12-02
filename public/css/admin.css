@@ -485,3 +485,134 @@ body.area_Admin{
 		display: none;
 	}
 }
+
+/* ---------------- murales ---------------- */
+.admin_Murales{
+	display: grid;
+	gap: 16px;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.admin_Mural{
+	background: var(--admin_Blanco);
+	border: 2px solid transparent;
+	border-radius: 22px;
+	overflow: hidden;
+}
+
+.admin_Mural.elegido{
+	border-color: var(--admin_Oscuro);
+}
+
+.admin_Mural_Imagen{
+	background: var(--admin_Panel) center / cover no-repeat;
+	height: 120px;
+	padding: 12px;
+}
+
+.admin_Mural_Imagen .admin_Estado{
+	box-shadow: 0 0 0 3px rgba(255, 255, 255, .6);
+}
+
+.admin_Mural_Cuerpo{
+	padding: 16px 18px 18px;
+}
+
+.admin_Mural_Cuerpo h3{
+	font-size: 1.05rem;
+	font-weight: 600;
+	margin: 0;
+}
+
+.admin_Mural_Cuerpo > small{
+	color: var(--admin_Suave);
+}
+
+.admin_Mural_Tiempo{
+	background: var(--admin_Panel);
+	border-radius: 12px;
+	font-size: .9rem;
+	margin: 12px 0;
+	padding: 8px 12px;
+}
+
+.admin_Mural_Numeros{
+	color: var(--admin_Suave);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: .88rem;
+	gap: 14px;
+	margin-bottom: 14px;
+}
+
+.admin_Mural_Botones{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.boton_Admin:disabled{
+	opacity: .45;
+}
+
+.boton_Admin.peligro{
+	color: var(--admin_Rojo);
+}
+
+.admin_Fotos{
+	display: grid;
+	gap: 16px;
+	grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.admin_Foto{
+	background: var(--admin_Blanco);
+	border-radius: 20px;
+	margin: 0;
+	padding: 10px;
+}
+
+.admin_Foto_Imagen{
+	position: relative;
+}
+
+.admin_Foto_Imagen img{
+	aspect-ratio: 1;
+	border-radius: 14px;
+	object-fit: cover;
+	width: 100%;
+}
+
+.admin_Foto_Imagen .admin_Estado{
+	left: 10px;
+	position: absolute;
+	top: 10px;
+}
+
+.admin_Foto.oculta img{
+	filter: grayscale(1);
+	opacity: .45;
+}
+
+.admin_Foto figcaption{
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+	margin: 10px 4px;
+}
+
+.admin_Foto figcaption strong{
+	display: block;
+	font-size: .92rem;
+}
+
+.admin_Foto figcaption small{
+	color: var(--admin_Suave);
+	font-size: .75rem;
+}
+
+.admin_Foto_Likes{
+	color: var(--admin_Rojo);
+	font-size: .9rem;
+	white-space: nowrap;
+}

@@ -169,3 +169,30 @@ function dibujar_QR_Ticket(id, tamano) {
 	caja.innerHTML = '';
 	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#262423', colorLight: '#F4EEE3' });
 }
+// =========================================================
+// Mural de cada evento (Saray): abre a la hora del evento y se cierra solo
+// HORAS_MURAL después. El Organizador/Administrador puede cerrarlo antes
+// (mural_Cerrado) o reabrirlo por otras HORAS_MURAL (mural_Cierre).
+// =========================================================
+const HORAS_MURAL = 24;
+
+function estado_Mural(evento) {
+	const apertura = evento.fecha_Evento ? evento.fecha_Evento.toDate() : new Date();
+	const cierre = evento.mural_Cierre
+		? evento.mural_Cierre.toDate()
+		: new Date(apertura.getTime() + HORAS_MURAL * 3600000);
+	const ahora = new Date();
+	let estado = 'Abierto';
+	if (evento.mural_Cerrado) estado = 'Cerrado';
+	else if (!evento.mural_Cierre && ahora < apertura) estado = 'Por abrir';
+	else if (ahora >= cierre) estado = 'Cerrado';
+	return { estado: estado, apertura: apertura, cierre: cierre, abierto: estado === 'Abierto' };
+}
+
+// "7 h 12 min", "3 días", "45 min"
+function tiempo_Restante(hasta) {
+	const minutos = Math.max(0, Math.round((hasta - new Date()) / 60000));
+	if (minutos >= 2880) return Math.floor(minutos / 1440) + ' días';
+	if (minutos >= 60) return Math.floor(minutos / 60) + ' h ' + (minutos % 60) + ' min';
+	return minutos + ' min';
+}

@@ -84,7 +84,10 @@ service cloud.firestore {
                d.descripcion is string &&
                d.estado in ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'] &&
                d.get('imagen_Url', '') is string &&
-               d.get('creador_Uid', '') is string;
+               d.get('creador_Uid', '') is string &&
+               // Saray: moderación del mural (cerrarlo antes o reabrirlo)
+               d.get('mural_Cerrado', false) is bool &&
+               (!('mural_Cierre' in d) || d.mural_Cierre is timestamp);
       }
     }
 
@@ -226,7 +229,8 @@ service cloud.firestore {
                        request.resource.data.texto is string && request.resource.data.texto.size() <= 200 &&
                        request.resource.data.likes == 0 &&
                        request.resource.data.fecha == request.time &&
-                       compra_Con_Check_In(request.resource.data.compra_Id, request.resource.data.evento_Id);
+                       compra_Con_Check_In(request.resource.data.compra_Id, request.resource.data.evento_Id) &&
+                       mural_Abierto(request.resource.data.evento_Id);
 
       allow update: if
         // el autor solo cambia la descripción
@@ -237,10 +241,21 @@ service cloud.firestore {
          solo_Cambia(['likes']) &&
          request.resource.data.likes == resource.data.likes + 1 &&
          !exists(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)) &&
-         existsAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)));
+         existsAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid))) ||
+        // moderación: el Organizador del evento o un Administrador oculta o vuelve a mostrar la foto
+        (solo_Cambia(['oculta']) && request.resource.data.oculta is bool &&
+         puede_Gestionar_Evento(get(/databases/$(database)/documents/eventos/$(resource.data.evento_Id)).data));
 
       // el autor la borra, o un Organizador/Administrador para moderar
       allow delete: if sesion_Iniciada() && (resource.data.usuario_Id == request.auth.uid || es_Gestor());
+
+      // el mural se cierra solo 24 h después del evento (o en mural_Cierre si se reabrió),
+      // o antes si un moderador lo cerró
+      function mural_Abierto(evento_Id) {
+        let ev = get(/databases/$(database)/documents/eventos/$(evento_Id)).data;
+        return !ev.get('mural_Cerrado', false) &&
+               request.time < ev.get('mural_Cierre', ev.fecha_Evento + duration.value(24, 'h'));
+      }
 
       function compra_Con_Check_In(compra_Id, evento_Id) {
         let compra = get(/databases/$(database)/documents/compras/$(compra_Id)).data;
