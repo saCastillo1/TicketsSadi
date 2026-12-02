@@ -1212,3 +1212,65 @@ button.admin_Pestana.activa{
 .admin_Usuario_Apagado td:not(.admin_Acciones){
 	opacity: .55;
 }
+
+/* =========================================================
+   Cada rol se reconoce de un vistazo:
+   Administrador = grafito con acento morado · Organizador = azul con acento turquesa
+   ========================================================= */
+.admin_Insignia_Rol{
+	align-items: center;
+	background: var(--admin_Oscuro);
+	border-radius: 16px;
+	color: #FFFFFF;
+	display: flex;
+	gap: 12px;
+	margin: 0 0 14px;
+	padding: 12px 14px;
+}
+
+.admin_Insignia_Rol i{
+	align-items: center;
+	background: rgba(255, 255, 255, .14);
+	border-radius: 10px;
+	display: flex;
+	flex: none;
+	font-size: 1.1rem;
+	height: 36px;
+	justify-content: center;
+	width: 36px;
+}
+
+.admin_Insignia_Rol strong{
+	display: block;
+	font-size: .92rem;
+}
+
+.admin_Insignia_Rol small{
+	color: rgba(255, 255, 255, .7);
+	font-size: .75rem;
+}
+
+body.panel_Organizador{
+	--admin_Fondo: #E7EEF5;
+	--admin_Panel: #F3F7FB;
+	--admin_Linea: #D8E2EC;
+	--admin_Oscuro: #1F3A5C;
+	--admin_Acento: #2A9D8F;
+	--admin_Acento_Suave: #DDF2EF;
+}
+
+body.panel_Organizador .boton_Admin:hover{
+	background: #2B4C75;
+}
+
+body.panel_Organizador .admin_Encabezado{
+	border-left: 5px solid var(--admin_Acento);
+	border-radius: 0;
+	padding-left: 16px;
+}
+
+body.panel_Administrador .admin_Encabezado{
+	border-left: 5px solid var(--admin_Acento);
+	border-radius: 0;
+	padding-left: 16px;
+}
