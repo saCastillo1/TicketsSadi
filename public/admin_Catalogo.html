@@ -105,7 +105,8 @@
 							<label class="form-label" for="txt_Descripcion">Descripción</label>
 							<textarea class="form-control" id="txt_Descripcion" rows="3" required></textarea>
 						</div>
-						<div class="col-md-4">
+						<!-- solo al editar: un evento nuevo siempre empieza a la venta -->
+						<div class="col-md-4 d-none" id="bloque_Estado">
 							<label class="form-label" for="cbo_Estado">Estado</label>
 							<select class="form-select" id="cbo_Estado" required></select>
 						</div>
