@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Usuarios | Administración Tickets Sadi</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/admin.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
+</head>
+<body class="area_Admin" data-roles="Administrador" data-admin="usuarios">
+	<div id="menu_Principal" hidden></div>
+	<div id="pie_Pagina" hidden></div>
+
+	<div class="admin_Marco">
+		<nav class="admin_Lateral" id="admin_Lateral"></nav>
+
+		<main>
+			<header class="admin_Encabezado" id="admin_Encabezado"></header>
+
+			<section class="admin_Indicadores">
+				<div class="admin_Indicador"><span>Usuarios registrados</span><strong id="ind_Total">–</strong><small id="ind_Nuevos"></small></div>
+				<div class="admin_Indicador"><span>Clientes</span><strong id="ind_Clientes">–</strong><small id="ind_Compradores"></small></div>
+				<div class="admin_Indicador"><span>Organizadores</span><strong id="ind_Organizadores">–</strong><small id="ind_Activos"></small></div>
+				<div class="admin_Indicador"><span>Administradores</span><strong id="ind_Administradores">–</strong><small>con acceso total</small></div>
+			</section>
+
+			<section class="admin_Barra_Herramientas">
+				<h2>Lista de usuarios</h2>
+				<div class="admin_Controles">
+					<div class="admin_Buscador">
+						<i class="bi bi-search"></i>
+						<input type="search" class="form-control" id="txt_Buscar" placeholder="Buscar nombre o correo">
+					</div>
+					<select class="form-select w-auto" id="cbo_Filtro_Rol" aria-label="Rol">
+						<option value="">Todos los roles</option>
+						<option>Administrador</option>
+						<option>Organizador</option>
+						<option>Cliente</option>
+					</select>
+					<button type="button" class="boton_Admin secundario" id="btn_Reporte_PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
+				</div>
+			</section>
+
+			<div class="admin_Tabla_Caja">
+				<table class="admin_Tabla">
+					<thead>
+						<tr><th>Usuario</th><th>Rol</th><th>Actividad</th><th>Puntos</th><th>Registro</th><th></th></tr>
+					</thead>
+					<tbody id="tabla_Usuarios">
+						<tr><td colspan="6" class="admin_Vacio">Cargando usuarios…</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</main>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
+	<script defer src="js/admin_Layout.js"></script>
+	<script defer src="js/admin_Usuarios.js"></script>
+</body>
+</html>

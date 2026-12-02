@@ -106,6 +106,8 @@ function es_Futuro(ev) {
 
 // estado que se muestra: el guardado, pero avisa si ya pasó o se agotó
 function estado_Visible(ev, oc) {
+	if (aprobacion_De(ev) === 'Pendiente') return { texto: 'Por aprobar', color: 'ambar' };
+	if (aprobacion_De(ev) === 'Rechazado') return { texto: 'Rechazado', color: 'rojo' };
 	if (ev.estado === 'Cancelado') return { texto: 'Cancelado', color: 'gris' };
 	if (ev.estado === 'Finalizado' || !es_Futuro(ev)) return { texto: 'Finalizado', color: 'gris' };
 	if (ev.estado === 'Agotado' || (oc.zonas && oc.porcentaje >= 100)) return { texto: 'Agotado', color: 'rojo' };
@@ -231,24 +233,98 @@ form_Evento.addEventListener('submit', function (e) {
 
 	const id_Editando = txt_Id.value;
 	const es_Modificacion = id_Editando !== '';
+	const anterior = es_Modificacion ? lista_Eventos.find(x => x.id === id_Editando) : null;
+
+	// VALIDACIONES DE NEGOCIO
+	if (!es_Modificacion && fecha <= new Date()) { alert('La fecha del evento debe ser futura.'); return; }
+	// un lugar, un evento por día
+	const ocupado = evento_Que_Ocupa(lista_Eventos, lugar.id, fecha, id_Editando);
+	if (ocupado) {
+		alert(lugar.nombre + ' ya está reservado ese día para "' + ocupado.nombre + '". Elija otro lugar u otra fecha.');
+		return;
+	}
+	// la capacidad del lugar nuevo debe alcanzar para las zonas que ya tiene el evento
+	if (es_Modificacion) {
+		const oc = ocupacion_De(id_Editando);
+		if (oc.capacidad > lugar.capacidad) {
+			alert('Este evento ya tiene ' + oc.capacidad.toLocaleString('es-CR') + ' entradas en sus zonas y ' + lugar.nombre +
+				' solo tiene capacidad para ' + lugar.capacidad.toLocaleString('es-CR') + '.');
+			return;
+		}
+	}
+
+	const cambia_Reserva = !anterior || anterior.lugar_Id !== lugar.id || anterior.fecha_Evento.toMillis() !== fecha.getTime();
 	btn_Guardar.disabled = true;
 
 	(archivo ? subir_Imagen(archivo) : Promise.resolve(null))
 		.then(function (url_Imagen) {
 			if (url_Imagen) datos.imagen_Url = url_Imagen;
-			if (es_Modificacion) return db.collection('eventos').doc(id_Editando).update(datos);
-			datos.imagen_Url = datos.imagen_Url || '';
-			datos.creador_Uid = uid_Sesion();
-			datos.fecha_Creacion = firebase.firestore.FieldValue.serverTimestamp();
-			return db.collection('eventos').add(datos);
+			const lote = db.batch();
+			const ref_Evento = es_Modificacion ? db.collection('eventos').doc(id_Editando) : db.collection('eventos').doc();
+			// la reserva del lugar para ese día va en el mismo lote: si otro organizador la tomó
+			// un segundo antes, Firestore rechaza todo y no quedan eventos cruzados
+			if (cambia_Reserva) {
+				lote.set(db.collection('reservas').doc(clave_Reserva(lugar.id, fecha)), {
+					lugar_Id: lugar.id, evento_Id: ref_Evento.id, organizador_Uid: uid_Sesion(),
+					fecha: firebase.firestore.FieldValue.serverTimestamp()
+				});
+			}
+			if (es_Modificacion) {
+				lote.update(ref_Evento, datos);
+			} else {
+				datos.imagen_Url = datos.imagen_Url || '';
+				datos.creador_Uid = uid_Sesion();
+				// el evento de un Organizador espera la aprobación del Administrador
+				datos.aprobacion = perfil_Gestor.rol === 'Administrador' ? 'Aprobado' : 'Pendiente';
+				datos.fecha_Creacion = firebase.firestore.FieldValue.serverTimestamp();
+				lote.set(ref_Evento, datos);
+			}
+			return lote.commit().then(function () {
+				// se libera la reserva vieja (si la tenía)
+				if (anterior && cambia_Reserva) liberar_Reserva(anterior);
+			});
 		})
 		.then(function () {
 			modal_Evento.hide();
-			mostrar_Notificacion(es_Modificacion ? 'Evento modificado' : 'Evento creado', datos.nombre, 'success');
+			if (!es_Modificacion && datos.aprobacion === 'Pendiente') {
+				mostrar_Notificacion('Solicitud enviada', datos.nombre + ': el lugar quedó reservado y el evento espera la aprobación del Administrador.', 'success');
+			} else {
+				mostrar_Notificacion(es_Modificacion ? 'Evento modificado' : 'Evento creado', datos.nombre, 'success');
+			}
 		})
-		.catch(function (error) { alert('No se pudo guardar el evento: ' + error.message); })
+		.catch(function (error) {
+			if (error.code === 'permission-denied' && cambia_Reserva) {
+				alert('No se pudo guardar: ' + lugar.nombre + ' ya está reservado ese día.');
+			} else {
+				alert('No se pudo guardar el evento: ' + error.message);
+			}
+		})
 		.finally(function () { btn_Guardar.disabled = false; });
 });
+
+// borra la reserva de lugar de un evento, solo si de verdad es suya
+function liberar_Reserva(ev) {
+	if (!ev.lugar_Id || !ev.fecha_Evento) return Promise.resolve();
+	const ref = db.collection('reservas').doc(clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate()));
+	return ref.get().then(function (doc) {
+		if (doc.exists && doc.data().evento_Id === ev.id) return ref.delete();
+	}).catch(function () { /* si no se puede, queda para el Administrador */ });
+}
+
+// muestra si el lugar está libre mientras se llena el formulario
+function revisar_Disponibilidad() {
+	const lbl = document.querySelector('#lbl_Disponibilidad');
+	const lugar = lista_Lugares.find(l => l.id === cbo_Lugar.value);
+	const fecha = new Date(txt_Fecha.value);
+	if (!lugar || isNaN(fecha.getTime())) { lbl.textContent = ''; lbl.className = 'form-text'; return; }
+	const ocupado = evento_Que_Ocupa(lista_Eventos, lugar.id, fecha, txt_Id.value);
+	lbl.className = 'form-text fw-semibold ' + (ocupado ? 'text-danger' : 'text-success');
+	lbl.textContent = ocupado
+		? 'Ocupado ese día por "' + ocupado.nombre + '"'
+		: 'Disponible · capacidad ' + lugar.capacidad.toLocaleString('es-CR') + ' personas';
+}
+cbo_Lugar.addEventListener('change', revisar_Disponibilidad);
+txt_Fecha.addEventListener('change', revisar_Disponibilidad);
 
 // sube la imagen al bucket público "imagenes" de Supabase y devuelve su URL
 function subir_Imagen(archivo) {
@@ -275,6 +351,7 @@ function editar_Evento(id) {
 	txt_Imagen.value = '';
 	lbl_Imagen.textContent = ev.imagen_Url ? 'Ya tiene imagen. Elija otra solo si desea reemplazarla.' : 'Opcional. Se guarda en Supabase Storage.';
 	titulo_Formulario.textContent = 'Editar evento';
+	revisar_Disponibilidad();
 	modal_Evento.show();
 }
 
@@ -289,6 +366,7 @@ function eliminar_Evento(id) {
 	}
 	if (!confirm('¿Eliminar el evento "' + ev.nombre + '"?')) return;
 	db.collection('eventos').doc(id).delete()
+		.then(function () { return liberar_Reserva(ev); })
 		.then(function () { mostrar_Notificacion('Evento eliminado', ev.nombre, 'success'); })
 		.catch(function (error) { alert('No se pudo eliminar el evento: ' + error.message); });
 }
@@ -316,6 +394,7 @@ function limpiar_Formulario() {
 	form_Evento.reset();
 	txt_Id.value = '';
 	titulo_Formulario.textContent = 'Nuevo evento';
+	revisar_Disponibilidad();
 	lbl_Imagen.textContent = 'Opcional. Se guarda en Supabase Storage.';
 }
 
@@ -326,7 +405,7 @@ document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', fun
 	boton.disabled = true;
 	cargar_Demostracion(uid_Sesion())
 		.then(function (c) {
-			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas.', 'success');
+			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas · ' + c.reservas + ' reservas de lugar.', 'success');
 		})
 		.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
 		.finally(function () { boton.disabled = false; });

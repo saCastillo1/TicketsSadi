@@ -196,3 +196,30 @@ function tiempo_Restante(hasta) {
 	if (minutos >= 60) return Math.floor(minutos / 60) + ' h ' + (minutos % 60) + ' min';
 	return minutos + ' min';
 }
+
+// =========================================================
+// Reservas de lugar (Saray): un lugar, un evento por día.
+// La clave usa el día en hora de Costa Rica (UTC-6), igual que firestore.rules.
+// =========================================================
+function clave_Reserva(lugar_Id, fecha) {
+	const t = new Date(fecha.getTime() - 6 * 3600000);
+	return lugar_Id + '_' + t.getUTCFullYear() + '_' + (t.getUTCMonth() + 1) + '_' + t.getUTCDate();
+}
+
+// los eventos viejos no tienen el campo: cuentan como aprobados
+function aprobacion_De(evento) {
+	return evento.aprobacion || 'Aprobado';
+}
+
+// busca si el lugar ya está ocupado ese día por otro evento (devuelve el evento o null)
+function evento_Que_Ocupa(eventos, lugar_Id, fecha, evento_Excluido) {
+	const clave = clave_Reserva(lugar_Id, fecha);
+	return eventos.find(ev => ev.id !== evento_Excluido && ev.lugar_Id === lugar_Id && ev.fecha_Evento &&
+		ev.estado !== 'Cancelado' && aprobacion_De(ev) !== 'Rechazado' &&
+		clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate()) === clave) || null;
+}
+
+// para comparar nombres sin importar mayúsculas, tildes ni espacios de más
+function normalizar_Texto(texto) {
+	return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}

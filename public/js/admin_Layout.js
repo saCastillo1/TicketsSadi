@@ -6,10 +6,11 @@
 
 const opciones_Admin = [
 	{ id: 'catalogo', texto: 'Catálogo', icono: 'bi-calendar2-event', url: 'admin_Catalogo.html', roles: ['Administrador', 'Organizador'] },
+	{ id: 'solicitudes', texto: 'Solicitudes', icono: 'bi-inbox', url: 'admin_Solicitudes.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'mural', texto: 'Mural', icono: 'bi-images', url: 'admin_Mural.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'checkin', texto: 'Check-in', icono: 'bi-qr-code-scan', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'reportes', texto: 'Reportes', icono: 'bi-file-earmark-bar-graph', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
-	{ id: 'usuarios', texto: 'Usuarios', icono: 'bi-people', url: 'modulo_Usuarios.html', roles: ['Administrador'] }
+	{ id: 'usuarios', texto: 'Usuarios', icono: 'bi-people', url: 'admin_Usuarios.html', roles: ['Administrador'] }
 ];
 
 function dibujar_Admin(perfil) {
@@ -20,7 +21,8 @@ function dibujar_Admin(perfil) {
 		.filter(o => o.roles.indexOf(rol) !== -1)
 		.map(o =>
 			'<a class="admin_Opcion' + (o.id === activa ? ' activa' : '') + '" href="' + o.url + '">' +
-				'<i class="bi ' + o.icono + '"></i>' + o.texto + '</a>')
+				'<i class="bi ' + o.icono + '"></i>' + o.texto +
+				(o.id === 'solicitudes' ? '<span class="admin_Contador d-none" id="contador_Solicitudes"></span>' : '') + '</a>')
 		.join('');
 
 	document.querySelector('#admin_Lateral').innerHTML =
@@ -45,4 +47,21 @@ function dibujar_Admin(perfil) {
 }
 
 dibujar_Admin(null);
-document.addEventListener('sesion_Lista', function (e) { dibujar_Admin(e.detail); });
+document.addEventListener('sesion_Lista', function (e) {
+	dibujar_Admin(e.detail);
+	if (e.detail && e.detail.rol === 'Administrador') contar_Solicitudes();
+});
+
+// el Administrador ve en el menú cuántas solicitudes esperan respuesta (prioridad)
+function contar_Solicitudes() {
+	const db_Menu = firebase.firestore();
+	let eventos = 0, lugares = 0;
+	function pintar() {
+		const contador = document.querySelector('#contador_Solicitudes');
+		if (!contador) return;
+		contador.textContent = eventos + lugares;
+		contador.classList.toggle('d-none', !(eventos + lugares));
+	}
+	db_Menu.collection('eventos').where('aprobacion', '==', 'Pendiente').onSnapshot(function (c) { eventos = c.size; pintar(); }, function () {});
+	db_Menu.collection('solicitudes_Lugar').where('estado', '==', 'Pendiente').onSnapshot(function (c) { lugares = c.size; pintar(); }, function () {});
+}

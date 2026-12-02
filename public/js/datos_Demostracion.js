@@ -66,18 +66,36 @@ const demo_Eventos = [
 	  descripcion: 'Un cuento con marionetas para los más pequeños.' }
 ];
 
+// Saray: cada evento queda aprobado y con su reserva de lugar para ese día
+// (un lugar, un evento por día). Los eventos que ya existían sin reserva también la reciben.
 function cargar_Demostracion(uid) {
 	const db = firebase.firestore();
 	const marca = firebase.firestore.FieldValue.serverTimestamp;
 
-	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get()]).then(function (consultas) {
+	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get(), db.collection('reservas').get()]).then(function (consultas) {
 		const lugares_Por_Nombre = {};
 		consultas[0].forEach(doc => { lugares_Por_Nombre[doc.data().nombre] = { id: doc.id, nombre: doc.data().nombre }; });
 		const eventos_Existentes = {};
-		consultas[1].forEach(doc => { eventos_Existentes[doc.data().nombre] = true; });
+		const reservadas = {};
+		consultas[2].forEach(doc => { reservadas[doc.id] = true; });
 
 		const lote = db.batch();
-		let creados = { lugares: 0, eventos: 0, tipos: 0 };
+		let creados = { lugares: 0, eventos: 0, tipos: 0, reservas: 0 };
+
+		function reservar(clave, evento_Id, lugar_Id) {
+			lote.set(db.collection('reservas').doc(clave), { lugar_Id: lugar_Id, evento_Id: evento_Id, organizador_Uid: uid, fecha: marca() });
+			reservadas[clave] = true;
+			creados.reservas++;
+		}
+
+		// eventos que ya estaban: se les crea la reserva que les falta (si el día está libre)
+		consultas[1].forEach(function (doc) {
+			const ev = doc.data();
+			eventos_Existentes[ev.nombre] = true;
+			if (!ev.lugar_Id || !ev.fecha_Evento || ev.estado === 'Cancelado') return;
+			const clave = clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate());
+			if (!reservadas[clave]) reservar(clave, doc.id, ev.lugar_Id);
+		});
 
 		demo_Lugares.forEach(function (l) {
 			if (lugares_Por_Nombre[l.nombre]) return;
@@ -90,16 +108,21 @@ function cargar_Demostracion(uid) {
 		demo_Eventos.forEach(function (ev) {
 			if (eventos_Existentes[ev.nombre]) return;
 			const lugar = lugares_Por_Nombre[ev.lugar];
+			const fecha = new Date(ev.fecha);
+			const clave = clave_Reserva(lugar.id, fecha);
+			if (reservadas[clave]) return;   // ese lugar ya está ocupado ese día
 			const ref_Evento = db.collection('eventos').doc();
+			reservar(clave, ref_Evento.id, lugar.id);
 			lote.set(ref_Evento, {
 				nombre: ev.nombre,
 				subtitulo: ev.subtitulo,
 				categoria: ev.categoria,
 				lugar_Id: lugar.id,
 				lugar_Nombre: lugar.nombre,
-				fecha_Evento: firebase.firestore.Timestamp.fromDate(new Date(ev.fecha)),
+				fecha_Evento: firebase.firestore.Timestamp.fromDate(fecha),
 				descripcion: ev.descripcion,
 				estado: 'Próximo',
+				aprobacion: 'Aprobado',
 				destacado: ev.destacado,
 				imagen_Url: 'img/eventos/' + ev.imagen,
 				creador_Uid: uid,

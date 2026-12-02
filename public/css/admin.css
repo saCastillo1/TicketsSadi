@@ -616,3 +616,173 @@ body.area_Admin{
 	font-size: .9rem;
 	white-space: nowrap;
 }
+
+/* ---------------- contador del menú ---------------- */
+.admin_Contador{
+	background: var(--admin_Rojo);
+	border-radius: 999px;
+	color: #FFFFFF;
+	font-size: .72rem;
+	font-weight: 700;
+	margin-left: auto;
+	min-width: 22px;
+	padding: 2px 7px;
+	text-align: center;
+}
+
+/* ---------------- lugares ---------------- */
+.admin_Icono_Lugar{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 12px;
+	color: var(--admin_Suave);
+	display: flex;
+	flex-shrink: 0;
+	font-size: 1.1rem;
+	height: 42px;
+	justify-content: center;
+	width: 42px;
+}
+
+.admin_Reserva{
+	font-size: .85rem;
+	white-space: nowrap;
+}
+
+.admin_Reserva span{
+	background: var(--admin_Panel);
+	border-radius: 8px;
+	display: inline-block;
+	font-size: .75rem;
+	font-weight: 600;
+	margin: 2px 8px 2px 0;
+	min-width: 52px;
+	padding: 1px 8px;
+	text-align: center;
+}
+
+.admin_Reserva em{
+	color: var(--admin_Ambar);
+	font-style: normal;
+}
+
+.admin_Rol_Combo{
+	border-radius: 10px;
+	min-width: 140px;
+}
+
+/* ---------------- solicitudes ---------------- */
+.admin_Solicitudes{
+	display: grid;
+	gap: 12px;
+}
+
+.admin_Solicitud{
+	align-items: center;
+	background: var(--admin_Blanco);
+	border-left: 5px solid transparent;
+	border-radius: 0;
+	display: grid;
+	gap: 18px;
+	grid-template-columns: 70px minmax(0, 1fr) auto;
+	padding: 16px 20px;
+}
+
+.admin_Solicitud:first-child{ border-top-right-radius: 18px; }
+.admin_Solicitud:last-child{ border-bottom-right-radius: 18px; }
+
+.admin_Solicitud.urgente{
+	border-left-color: var(--admin_Rojo);
+}
+
+.admin_Solicitud_Fecha{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 14px;
+	display: flex;
+	flex-direction: column;
+	font-size: .8rem;
+	justify-content: center;
+	line-height: 1.1;
+	padding: 8px 0;
+	text-transform: uppercase;
+}
+
+.admin_Solicitud_Fecha strong{
+	font-size: 1.5rem;
+}
+
+.admin_Solicitud_Fecha small{
+	color: var(--admin_Suave);
+	font-size: .7rem;
+}
+
+.admin_Solicitud_Fecha.icono{
+	color: var(--admin_Suave);
+	font-size: 1.6rem;
+	height: 64px;
+}
+
+.admin_Solicitud_Datos h3{
+	font-size: 1.05rem;
+	font-weight: 600;
+	margin: 0;
+}
+
+.admin_Solicitud_Datos p{
+	color: var(--admin_Suave);
+	font-size: .88rem;
+	margin: 4px 0 0;
+}
+
+.admin_Solicitud_Extra{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+}
+
+.admin_Solicitud_Nota{
+	font-style: italic;
+}
+
+.admin_Solicitud_Botones{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+.boton_Admin.peligro_Lleno{
+	background: var(--admin_Rojo);
+}
+
+@media (max-width: 700px){
+	.admin_Solicitud{
+		grid-template-columns: 1fr;
+	}
+
+	.admin_Solicitud_Fecha{
+		flex-direction: row;
+		gap: 6px;
+		justify-content: flex-start;
+		padding: 6px 12px;
+	}
+
+	.admin_Solicitud_Botones{
+		justify-content: flex-start;
+	}
+}
+
+.admin_Acciones a.boton_Admin{
+	background: var(--admin_Oscuro);
+	color: #FFFFFF;
+	font-size: .85rem;
+	padding: 0 14px;
+	text-decoration: none;
+}
+
+.admin_Acciones a.boton_Admin.secundario{
+	background: var(--admin_Blanco);
+	color: var(--admin_Texto);
+}

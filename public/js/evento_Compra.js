@@ -69,7 +69,7 @@ function cargar_Evento() {
 
 // se puede comprar si el evento está Próximo y la fecha no ha pasado
 function venta_Abierta() {
-	return evento && evento.estado === 'Próximo' && evento.fecha_Evento && evento.fecha_Evento.toDate() > new Date();
+	return evento && evento.estado === 'Próximo' && aprobacion_De(evento) === 'Aprobado' && evento.fecha_Evento && evento.fecha_Evento.toDate() > new Date();
 }
 
 // =========================================================

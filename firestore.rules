@@ -38,13 +38,72 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
     }
 
+    // ------------------------- RESERVAS DE LUGAR (Saray) -------------------------
+    // Un lugar solo puede tener un evento por día. La reserva se guarda con un id fijo
+    // "lugarId_año_mes_día" (día en hora de Costa Rica, UTC-6): como dos documentos no pueden
+    // tener el mismo id, Firestore impide que dos organizadores reserven el mismo lugar el mismo día.
+    function clave_Reserva(lugar_Id, fecha) {
+      let t = fecha - duration.value(6, 'h');
+      return lugar_Id + '_' + string(t.year()) + '_' + string(t.month()) + '_' + string(t.day());
+    }
+
+    // el evento debe quedar con su reserva de lugar y día a su nombre
+    function con_Reserva(evento_Id, d) {
+      let ruta = /databases/$(database)/documents/reservas/$(clave_Reserva(d.lugar_Id, d.fecha_Evento));
+      return existsAfter(ruta) && getAfter(ruta).data.evento_Id == evento_Id;
+    }
+
+    match /reservas/{reserva_Id} {
+      allow read: if sesion_Iniciada();
+      allow create: if es_Gestor() &&
+                       request.resource.data.keys().hasOnly(['lugar_Id', 'evento_Id', 'organizador_Uid', 'fecha']) &&
+                       request.resource.data.organizador_Uid == request.auth.uid &&
+                       request.resource.data.evento_Id is string &&
+                       request.resource.data.lugar_Id is string &&
+                       existsAfter(/databases/$(database)/documents/lugares/$(request.resource.data.lugar_Id)) &&
+                       reserva_Id.matches(request.resource.data.lugar_Id + '_[0-9]+_[0-9]+_[0-9]+') &&
+                       request.resource.data.fecha == request.time;
+      // se libera al borrar o rechazar el evento, o al cambiarlo de lugar o fecha
+      allow delete: if es_Administrador() ||
+                       (sesion_Iniciada() && resource.data.organizador_Uid == request.auth.uid);
+      allow update: if false;
+    }
+
+    // ------------------- SOLICITUDES DE LUGAR NUEVO (Saray) -------------------
+    // El Organizador pide un lugar que no existe; el Administrador lo aprueba (y crea el lugar) o lo rechaza.
+    match /solicitudes_Lugar/{solicitud_Id} {
+      allow read: if es_Administrador() ||
+                     (sesion_Iniciada() && resource.data.organizador_Uid == request.auth.uid);
+      allow create: if tiene_Rol('Organizador') &&
+                       request.resource.data.keys().hasOnly(['nombre', 'provincia', 'direccion', 'capacidad', 'nota',
+                                                             'organizador_Uid', 'organizador_Nombre', 'estado', 'fecha']) &&
+                       request.resource.data.organizador_Uid == request.auth.uid &&
+                       request.resource.data.organizador_Nombre is string &&
+                       request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
+                       request.resource.data.provincia in ['San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'] &&
+                       request.resource.data.direccion is string && request.resource.data.direccion.size() > 0 &&
+                       request.resource.data.capacidad is int && request.resource.data.capacidad > 0 &&
+                       request.resource.data.get('nota', '') is string && request.resource.data.get('nota', '').size() <= 300 &&
+                       request.resource.data.estado == 'Pendiente' &&
+                       request.resource.data.fecha == request.time;
+      // solo el Administrador responde, y una sola vez
+      allow update: if es_Administrador() && resource.data.estado == 'Pendiente' &&
+                       solo_Cambia(['estado', 'motivo_Rechazo', 'lugar_Id', 'fecha_Respuesta']) &&
+                       request.resource.data.estado in ['Aprobada', 'Rechazada'] &&
+                       request.resource.data.fecha_Respuesta == request.time;
+      // el Organizador puede retirar su solicitud mientras está pendiente
+      allow delete: if es_Administrador() ||
+                       (sesion_Iniciada() && resource.data.organizador_Uid == request.auth.uid && resource.data.estado == 'Pendiente');
+    }
+
     // ----------------------------- LUGARES (Diana) -----------------------------
+    // Saray: solo el Administrador crea y edita lugares; el Organizador los elige o solicita uno nuevo.
     match /lugares/{lugar_Id} {
       allow read: if true;
-      allow create: if (abierto_Temporal() || es_Gestor()) && lugar_Valido() &&
+      allow create: if es_Administrador() && lugar_Valido() &&
                        request.resource.data.fecha_Creacion == request.time;
-      allow update: if (abierto_Temporal() || es_Gestor()) && lugar_Valido();
-      allow delete: if abierto_Temporal() || es_Gestor();
+      allow update: if es_Administrador() && lugar_Valido();
+      allow delete: if es_Administrador();
 
       function lugar_Valido() {
         let d = request.resource.data;
@@ -59,18 +118,27 @@ service cloud.firestore {
     match /eventos/{evento_Id} {
       allow read: if true;
 
-      // un Organizador solo puede crear eventos a su nombre
+      // un Organizador solo puede crear eventos a su nombre y quedan "Pendiente" hasta que
+      // el Administrador los apruebe; siempre con la reserva del lugar para ese día
       allow create: if evento_Valido() &&
                        request.resource.data.fecha_Creacion == request.time &&
-                       (abierto_Temporal() || es_Administrador() ||
-                        (tiene_Rol('Organizador') && request.resource.data.creador_Uid == request.auth.uid));
+                       con_Reserva(evento_Id, request.resource.data) &&
+                       (es_Administrador() ||
+                        (tiene_Rol('Organizador') && request.resource.data.creador_Uid == request.auth.uid &&
+                         request.resource.data.aprobacion == 'Pendiente'));
 
-      // el creador no se puede cambiar al modificar
+      // el creador no se puede cambiar; solo el Administrador aprueba o rechaza;
+      // si cambia el lugar o la fecha, necesita una reserva nueva
       allow update: if evento_Valido() &&
                        request.resource.data.get('creador_Uid', '') == resource.data.get('creador_Uid', '') &&
-                       (abierto_Temporal() || puede_Gestionar_Evento(resource.data));
+                       puede_Gestionar_Evento(resource.data) &&
+                       (es_Administrador() ||
+                        request.resource.data.get('aprobacion', 'Aprobado') == resource.data.get('aprobacion', 'Aprobado')) &&
+                       ((request.resource.data.lugar_Id == resource.data.lugar_Id &&
+                         request.resource.data.fecha_Evento == resource.data.fecha_Evento) ||
+                        con_Reserva(evento_Id, request.resource.data));
 
-      allow delete: if abierto_Temporal() || puede_Gestionar_Evento(resource.data);
+      allow delete: if puede_Gestionar_Evento(resource.data);
 
       function evento_Valido() {
         let d = request.resource.data;
@@ -79,7 +147,11 @@ service cloud.firestore {
                d.categoria in ['Concierto', 'Deporte', 'Teatro y comedia', 'Familiar', 'Festival', 'Otro'] &&
                d.get('destacado', false) is bool &&
                d.lugar_Id is string &&
+               existsAfter(/databases/$(database)/documents/lugares/$(d.lugar_Id)) &&
                d.lugar_Nombre is string &&
+               // Saray: aprobación del Administrador (los eventos viejos no tienen el campo = Aprobado)
+               d.get('aprobacion', 'Aprobado') in ['Pendiente', 'Aprobado', 'Rechazado'] &&
+               d.get('motivo_Rechazo', '') is string &&
                d.fecha_Evento is timestamp &&
                d.descripcion is string &&
                d.estado in ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'] &&
@@ -122,7 +194,9 @@ service cloud.firestore {
                d.puntos_Usados is int && d.puntos_Usados >= 0 &&
                d.puntos_Ganados is int && d.puntos_Ganados >= 0 &&
                d.estado == 'Activa' &&
-               d.fecha_Compra == request.time;
+               d.fecha_Compra == request.time &&
+               // Saray: solo se venden entradas de eventos aprobados por el Administrador
+               get(/databases/$(database)/documents/eventos/$(d.evento_Id)).data.get('aprobacion', 'Aprobado') == 'Aprobado';
       }
     }
 
@@ -130,15 +204,18 @@ service cloud.firestore {
     // Formato que usa la compra: evento_Id, nombre, precio, cupos, puntos (+ evento_Nombre, fecha_Creacion)
     match /tipos_entrada/{tipo_Id} {
       allow read: if true;
-      allow create: if es_Gestor() && tipo_Valido() &&
+      // Saray: el Organizador solo crea y cambia zonas de SUS eventos (el Administrador, de todos)
+      allow create: if tipo_Valido() &&
+                       puede_Gestionar_Evento(getAfter(/databases/$(database)/documents/eventos/$(request.resource.data.evento_Id)).data) &&
                        request.resource.data.get('fecha_Creacion', request.time) == request.time;
-      // Organizador/Administrador modifican; un cliente con sesión solo puede descontar cupos (al comprar)
-      allow update: if (es_Gestor() && tipo_Valido()) ||
+      // un cliente con sesión solo puede descontar cupos (al comprar)
+      allow update: if (tipo_Valido() && request.resource.data.evento_Id == resource.data.evento_Id &&
+                        puede_Gestionar_Evento(get(/databases/$(database)/documents/eventos/$(resource.data.evento_Id)).data)) ||
                        (sesion_Iniciada() && solo_Cambia(['cupos']) &&
                         request.resource.data.cupos is int &&
                         request.resource.data.cupos >= 0 &&
                         request.resource.data.cupos < resource.data.cupos);
-      allow delete: if es_Gestor();
+      allow delete: if puede_Gestionar_Evento(get(/databases/$(database)/documents/eventos/$(resource.data.evento_Id)).data);
 
       function tipo_Valido() {
         let d = request.resource.data;

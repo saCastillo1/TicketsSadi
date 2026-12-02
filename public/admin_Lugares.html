@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Lugares | Administración Tickets Sadi</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/admin.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
+</head>
+<body class="area_Admin" data-roles="Administrador,Organizador" data-admin="catalogo">
+	<div id="menu_Principal" hidden></div>
+	<div id="pie_Pagina" hidden></div>
+
+	<div class="admin_Marco">
+		<nav class="admin_Lateral" id="admin_Lateral"></nav>
+
+		<main>
+			<header class="admin_Encabezado" id="admin_Encabezado"></header>
+
+			<nav class="admin_Pestanas">
+				<a class="admin_Pestana" href="admin_Catalogo.html">Eventos</a>
+				<a class="admin_Pestana activa" href="admin_Lugares.html">Lugares</a>
+				<a class="admin_Pestana" href="mantenimiento_Tipos_Entrada.html">Zonas y precios</a>
+			</nav>
+
+			<section class="admin_Indicadores">
+				<div class="admin_Indicador"><span>Lugares registrados</span><strong id="ind_Lugares">–</strong><small id="ind_Provincias"></small></div>
+				<div class="admin_Indicador"><span>Capacidad total</span><strong id="ind_Capacidad">–</strong><small>personas</small></div>
+				<div class="admin_Indicador"><span>Días reservados</span><strong id="ind_Reservas">–</strong><small>en los próximos 90 días</small></div>
+				<div class="admin_Indicador"><span>Solicitudes de lugar</span><strong id="ind_Solicitudes">–</strong><small id="ind_Solicitudes_Texto">pendientes</small></div>
+			</section>
+
+			<section class="admin_Barra_Herramientas">
+				<h2>Lista de lugares</h2>
+				<div class="admin_Controles">
+					<div class="admin_Buscador">
+						<i class="bi bi-search"></i>
+						<input type="search" class="form-control" id="txt_Buscar" placeholder="Buscar lugar">
+					</div>
+					<select class="form-select w-auto" id="cbo_Filtro_Provincia" aria-label="Provincia"></select>
+					<input type="number" min="0" step="500" class="form-control" style="width: 170px" id="txt_Filtro_Capacidad" placeholder="Capacidad mínima" aria-label="Capacidad mínima">
+					<button type="button" class="boton_Admin secundario" id="btn_Reporte_PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
+					<!-- el Administrador crea; el Organizador solicita -->
+					<button type="button" class="boton_Admin d-none" id="btn_Nuevo"><i class="bi bi-plus-lg"></i>Nuevo lugar</button>
+					<button type="button" class="boton_Admin d-none" id="btn_Solicitar"><i class="bi bi-send"></i>Solicitar lugar nuevo</button>
+				</div>
+			</section>
+
+			<div class="admin_Tabla_Caja">
+				<table class="admin_Tabla">
+					<thead>
+						<tr><th>Lugar</th><th>Provincia</th><th>Capacidad</th><th>Próximas reservas</th><th></th></tr>
+					</thead>
+					<tbody id="tabla_Lugares">
+						<tr><td colspan="5" class="admin_Vacio">Cargando lugares…</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</main>
+	</div>
+
+	<!-- crear / editar lugar (Administrador) o solicitar uno nuevo (Organizador) -->
+	<div class="modal fade admin_Modal" id="modal_Lugar" tabindex="-1" aria-labelledby="titulo_Formulario" aria-hidden="true">
+		<div class="modal-dialog">
+			<form class="modal-content" id="form_Lugar">
+				<div class="modal-header">
+					<h5 class="modal-title fw-semibold" id="titulo_Formulario">Nuevo lugar</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+				</div>
+				<div class="modal-body">
+					<input type="hidden" id="txt_Id">
+					<p class="small text-muted d-none" id="lbl_Explicacion_Solicitud">El Administrador revisará la solicitud. Cuando la apruebe, el lugar aparecerá en la lista y podrá usarlo en sus eventos.</p>
+					<div class="row g-3">
+						<div class="col-12">
+							<label class="form-label" for="txt_Nombre">Nombre</label>
+							<input type="text" class="form-control" id="txt_Nombre" maxlength="80" required>
+							<div class="form-text" id="lbl_Repetido"></div>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="cbo_Provincia">Provincia</label>
+							<select class="form-select" id="cbo_Provincia" required></select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="txt_Capacidad">Capacidad (personas)</label>
+							<input type="number" class="form-control" id="txt_Capacidad" min="1" step="1" required>
+							<div class="form-text" id="lbl_Capacidad"></div>
+						</div>
+						<div class="col-12">
+							<label class="form-label" for="txt_Direccion">Dirección</label>
+							<input type="text" class="form-control" id="txt_Direccion" maxlength="150" required>
+						</div>
+						<div class="col-12 d-none" id="bloque_Nota">
+							<label class="form-label" for="txt_Nota">Nota para el Administrador (opcional)</label>
+							<textarea class="form-control" id="txt_Nota" rows="2" maxlength="300" placeholder="Para qué evento lo necesita"></textarea>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="boton_Admin secundario" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="boton_Admin" id="btn_Guardar">Guardar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
+	<script defer src="js/admin_Layout.js"></script>
+	<script defer src="js/admin_Lugares.js"></script>
+</body>
+</html>
