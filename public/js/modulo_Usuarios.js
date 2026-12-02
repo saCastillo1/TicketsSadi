@@ -2,7 +2,7 @@
 // Tickets Sadi - Módulo de Usuarios (Saray)
 // Método 1: correo y contraseña. Método 2 (adicional): Google.
 // Perfil: nombre, biografía, foto y banner (imágenes en Supabase).
-// Administrador: cambia el rol de los usuarios.
+// (los roles ahora se cambian en el área administrativa: admin_Usuarios.html)
 // Usa perfil_Actual, asegurar_Perfil y volver_Despues_Login de sesion.js
 // =========================================================
 var db = firebase.apps[0].firestore();
@@ -12,16 +12,11 @@ const TAMANO_MAXIMO = 3 * 1024 * 1024;   // 3 MB por imagen
 
 const bloque_Acceso = document.querySelector('#bloque_Acceso');
 const bloque_Perfil = document.querySelector('#bloque_Perfil');
-const bloque_Roles = document.querySelector('#bloque_Roles');
 const form_Login = document.querySelector('#form_Login');
 const form_Registro = document.querySelector('#form_Registro');
 const form_Perfil = document.querySelector('#form_Perfil');
 const btn_Google = document.querySelector('#btn_Google');
-const tabla_Usuarios = document.querySelector('#tabla_Usuarios');
-const cbo_Filtro_Rol = document.querySelector('#cbo_Filtro_Rol');
 
-var lista_Usuarios = [];
-var cancelar_Usuarios = null;
 var mostro_Acceso = false;   // true si se vio la pantalla de iniciar sesión (al entrar, ir a la cartelera)
 var registrando = false;     // mientras se crea una cuenta no se redirige (falta guardar el nombre)
 
@@ -112,11 +107,6 @@ document.addEventListener('sesion_Lista', function (e) {
 	bloque_Perfil.classList.remove('d-none');
 	document.body.classList.remove('pagina_Cargando');
 	mostrar_Perfil(perfil);
-
-	if (perfil.rol === 'Administrador') {
-		bloque_Roles.classList.remove('d-none');
-		escuchar_Usuarios();
-	}
 });
 
 // =========================================================
@@ -216,45 +206,105 @@ function mensaje_Error(error) {
 }
 
 // =========================================================
-// MI PERFIL
+// MI CUENTA: editar el perfil con vista previa en vivo
+// Validaciones: nombre obligatorio (máx. 60), biografía máx. 120,
+// imágenes de tipo imagen y de menos de 3 MB. "Guardar" solo se activa si hay cambios.
 // =========================================================
-function mostrar_Perfil(perfil) {
-	document.querySelector('#lbl_Nombre').textContent = perfil.nombre;
-	document.querySelector('#lbl_Correo').textContent = perfil.correo;
-	document.querySelector('#lbl_Rol').textContent = perfil.rol;
-	document.querySelector('#lbl_Puntos').textContent = (perfil.puntos || 0).toLocaleString('es-CR') + ' puntos';
-	document.querySelector('#txt_Nombre').value = perfil.nombre;
-	document.querySelector('#txt_Biografia').value = perfil.biografia || '';
+const txt_Nombre = document.querySelector('#txt_Nombre');
+const txt_Biografia = document.querySelector('#txt_Biografia');
+const txt_Foto = document.querySelector('#txt_Foto');
+const txt_Banner = document.querySelector('#txt_Banner');
+const btn_Guardar_Perfil = document.querySelector('#btn_Guardar_Perfil');
+const btn_Descartar = document.querySelector('#btn_Descartar');
+var archivo_Foto = null;     // imágenes elegidas que todavía no se guardan
+var archivo_Banner = null;
 
-	const img_Foto = document.querySelector('#img_Foto');
-	const lbl_Inicial = document.querySelector('#lbl_Inicial');
-	if (perfil.foto_Url) {
-		img_Foto.src = perfil.foto_Url;
-		img_Foto.classList.remove('d-none');
-		lbl_Inicial.classList.add('d-none');
-	} else {
-		lbl_Inicial.textContent = (perfil.nombre || '?').charAt(0).toUpperCase();
-	}
+function mostrar_Perfil(perfil) {
+	txt_Nombre.value = perfil.nombre || '';
+	txt_Biografia.value = perfil.biografia || '';
+	document.querySelector('#txt_Correo').value = perfil.correo || '';
+	archivo_Foto = null;
+	archivo_Banner = null;
+	txt_Foto.value = '';
+	txt_Banner.value = '';
+
+	const gestor = perfil.rol === 'Administrador' || perfil.rol === 'Organizador';
+	document.querySelector('#lbl_Rol').textContent = perfil.rol;
+	document.querySelector('#lbl_Puntos').classList.toggle('d-none', gestor);   // los gestores no juntan puntos
+	document.querySelector('#num_Puntos').textContent = (perfil.puntos || 0).toLocaleString('es-CR');
+	document.querySelector('#lbl_Tipo_Cuenta').textContent = {
+		Cliente: 'Cliente: compra entradas, junta puntos y publica en el mural',
+		Organizador: 'Organizador: crea y gestiona sus eventos',
+		Administrador: 'Administrador: acceso total a la administración'
+	}[perfil.rol] || perfil.rol;
+	document.querySelector('#lbl_Desde').textContent = perfil.fecha_Creacion && perfil.fecha_Creacion.toDate
+		? perfil.fecha_Creacion.toDate().toLocaleDateString('es-CR', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+
+	// con Google no hay contraseña propia que cambiar
+	const usuario = auth.currentUser;
+	const con_Clave = !usuario || !usuario.providerData || usuario.providerData.some(p => p.providerId === 'password');
+	document.querySelector('#lbl_Proveedor').textContent = con_Clave ? 'Correo y contraseña' : 'Cuenta de Google';
+	document.querySelector('#btn_Cambiar_Clave').classList.toggle('d-none', !con_Clave);
+
+	const volver = document.querySelector('#lnk_Volver');
+	volver.href = gestor ? 'admin_Catalogo.html' : 'perfil.html';
+	volver.innerHTML = (gestor ? 'Volver a administración' : 'Ver mi perfil') + ' <i class="bi bi-arrow-right"></i>';
+	pintar_Vista();
 }
+
+// la tarjeta de arriba muestra lo que se está escribiendo y las imágenes elegidas
+function pintar_Vista() {
+	const nombre = txt_Nombre.value.trim();
+	document.querySelector('#vista_Nombre').textContent = nombre || 'Tu nombre';
+	document.querySelector('#vista_Bio').textContent = txt_Biografia.value.trim() || 'Sin biografía todavía.';
+	document.querySelector('#cont_Nombre').textContent = txt_Nombre.value.length + '/60';
+	document.querySelector('#cont_Biografia').textContent = txt_Biografia.value.length + '/120';
+	document.querySelector('#lbl_Error_Nombre').textContent = nombre ? '' : 'El nombre es obligatorio.';
+
+	const foto = archivo_Foto ? URL.createObjectURL(archivo_Foto) : (perfil_Actual && perfil_Actual.foto_Url);
+	const banner = archivo_Banner ? URL.createObjectURL(archivo_Banner) : (perfil_Actual && perfil_Actual.banner_Url);
+	document.querySelector('#vista_Foto').style.backgroundImage = foto ? 'url("' + foto + '")' : '';
+	document.querySelector('#lbl_Inicial').textContent = foto ? '' : (nombre || '?').charAt(0).toUpperCase();
+	document.querySelector('#vista_Banner').style.backgroundImage = banner ? 'url("' + banner + '")' : '';
+
+	const nuevos = [archivo_Foto && 'Foto nueva', archivo_Banner && 'portada nueva'].filter(Boolean);
+	document.querySelector('#lbl_Archivos').innerHTML = nuevos.length
+		? '<i class="bi bi-image"></i> ' + nuevos.join(' y ') + ' lista para guardar.' : '';
+
+	const hay_Cambios = !!perfil_Actual && (nombre !== (perfil_Actual.nombre || '') ||
+		txt_Biografia.value.trim() !== (perfil_Actual.biografia || '') || !!archivo_Foto || !!archivo_Banner);
+	btn_Guardar_Perfil.disabled = !hay_Cambios || !nombre;
+	btn_Descartar.disabled = !hay_Cambios;
+}
+
+txt_Nombre.addEventListener('input', pintar_Vista);
+txt_Biografia.addEventListener('input', pintar_Vista);
+
+function elegir_Imagen(input, guardar) {
+	input.addEventListener('change', function () {
+		const archivo = input.files[0];
+		if (!archivo) return;
+		if (!archivo.type.startsWith('image/') || archivo.size > TAMANO_MAXIMO) {
+			alert('La imagen debe ser una foto de menos de 3 MB.');
+			input.value = '';
+			return;
+		}
+		guardar(archivo);
+		pintar_Vista();
+	});
+}
+elegir_Imagen(txt_Foto, function (a) { archivo_Foto = a; });
+elegir_Imagen(txt_Banner, function (a) { archivo_Banner = a; });
+
+btn_Descartar.addEventListener('click', function () { mostrar_Perfil(perfil_Actual); });
 
 form_Perfil.addEventListener('submit', function (e) {
 	e.preventDefault();
-	const archivo_Foto = document.querySelector('#txt_Foto').files[0];
-	const archivo_Banner = document.querySelector('#txt_Banner').files[0];
-	for (const archivo of [archivo_Foto, archivo_Banner]) {
-		if (archivo && (!archivo.type.startsWith('image/') || archivo.size > TAMANO_MAXIMO)) {
-			alert('Las imágenes deben ser de tipo imagen y pesar menos de 3 MB.');
-			return;
-		}
-	}
+	const datos = { nombre: txt_Nombre.value.trim().replace(/\s+/g, ' '), biografia: txt_Biografia.value.trim() };
+	if (!datos.nombre) { pintar_Vista(); txt_Nombre.focus(); return; }
 
-	const boton = document.querySelector('#btn_Guardar_Perfil');
-	boton.disabled = true;
-	const datos = {
-		nombre: document.querySelector('#txt_Nombre').value.trim(),
-		biografia: document.querySelector('#txt_Biografia').value.trim()
-	};
-
+	btn_Guardar_Perfil.disabled = true;
+	btn_Guardar_Perfil.textContent = 'Guardando…';
 	Promise.all([
 		archivo_Foto ? subir_Imagen_Usuario(archivo_Foto, 'foto') : null,
 		archivo_Banner ? subir_Imagen_Usuario(archivo_Banner, 'banner') : null
@@ -266,14 +316,25 @@ form_Perfil.addEventListener('submit', function (e) {
 		Object.assign(perfil_Actual, datos);
 		mostrar_Perfil(perfil_Actual);
 		dibujar_Menu(perfil_Actual);
-		form_Perfil.querySelector('#txt_Foto').value = '';
-		form_Perfil.querySelector('#txt_Banner').value = '';
-		mostrar_Notificacion('Perfil actualizado', 'Sus cambios se guardaron.', 'success');
+		mostrar_Notificacion('Perfil actualizado', 'Tus cambios se guardaron.', 'success');
 	}).catch(function (error) {
 		alert('No se pudo guardar el perfil: ' + error.message);
+		pintar_Vista();
 	}).finally(function () {
-		boton.disabled = false;
+		btn_Guardar_Perfil.textContent = 'Guardar cambios';
 	});
+});
+
+// cambiar la contraseña: Firebase envía un correo con el enlace (la contraseña nunca se escribe aquí)
+document.querySelector('#btn_Cambiar_Clave').addEventListener('click', function () {
+	const boton = this;
+	boton.disabled = true;
+	auth.sendPasswordResetEmail(perfil_Actual.correo)
+		.then(function () {
+			mostrar_Notificacion('Revisa tu correo', 'Te enviamos un enlace a ' + perfil_Actual.correo + ' para cambiar la contraseña.', 'success');
+		})
+		.catch(function (error) { alert('No se pudo enviar el correo: ' + mensaje_Error(error)); })
+		.finally(function () { boton.disabled = false; });
 });
 
 // sube la imagen al bucket "imagenes" de Supabase (mismo patrón que Eventos) y devuelve la URL
@@ -285,55 +346,4 @@ function subir_Imagen_Usuario(archivo, tipo) {
 		if (respuesta.error) throw new Error('Supabase: ' + respuesta.error.message);
 		return bucket.getPublicUrl(ruta).data.publicUrl;
 	});
-}
-
-// =========================================================
-// USUARIOS Y ROLES (solo Administrador)
-// =========================================================
-function escuchar_Usuarios() {
-	if (cancelar_Usuarios) return;
-	cancelar_Usuarios = db.collection('usuarios').orderBy('nombre').onSnapshot(function (consulta) {
-		lista_Usuarios = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-		mostrar_Usuarios();
-	}, function (error) {
-		tabla_Usuarios.innerHTML = '<tr><td colspan="4" class="text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
-	});
-}
-
-cbo_Filtro_Rol.addEventListener('change', mostrar_Usuarios);
-
-function mostrar_Usuarios() {
-	const rol = cbo_Filtro_Rol.value;
-	const filtrados = lista_Usuarios.filter(u => !rol || u.rol === rol);
-	if (filtrados.length === 0) {
-		tabla_Usuarios.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No hay usuarios para mostrar.</td></tr>';
-		return;
-	}
-	tabla_Usuarios.innerHTML = filtrados.map(function (u) {
-		// el Administrador no puede cambiarse su propio rol (para no perder el acceso)
-		const es_Propio = u.id === perfil_Actual.uid;
-		const opciones = ['Cliente', 'Organizador', 'Administrador'].map(r =>
-			'<option' + (r === u.rol ? ' selected' : '') + '>' + r + '</option>').join('');
-		return '<tr>' +
-			'<td>' + escapar_Texto(u.nombre) + (es_Propio ? ' <span class="badge bg-secondary">usted</span>' : '') + '</td>' +
-			'<td class="small">' + escapar_Texto(u.correo) + '</td>' +
-			'<td>' + (u.puntos || 0).toLocaleString('es-CR') + '</td>' +
-			'<td><select class="form-select form-select-sm" onchange="cambiar_Rol(\'' + u.id + '\', this)"' +
-				(es_Propio ? ' disabled' : '') + '>' + opciones + '</select></td>' +
-		'</tr>';
-	}).join('');
-}
-
-function cambiar_Rol(uid, combo) {
-	combo.disabled = true;
-	db.collection('usuarios').doc(uid).update({ rol: combo.value })
-		.then(function () {
-			mostrar_Notificacion('Rol actualizado', 'El usuario ahora es ' + combo.value + '.', 'success');
-		})
-		.catch(function (error) {
-			alert('No se pudo cambiar el rol: ' + error.message);
-		})
-		.finally(function () {
-			combo.disabled = false;
-		});
 }
