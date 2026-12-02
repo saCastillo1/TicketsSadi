@@ -1881,3 +1881,11 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 .perfil_Puntos .bi-star-fill{
 	color: #F2C94C;
 }
+/* Saray: mientras Firebase revisa la sesión, la pantalla de usuarios queda oscura
+   (evita que se vea un instante el menú y el encabezado viejo antes de la tarjeta de vidrio) */
+body.pagina_Cargando{
+	background: var(--color_Negro_Azul);
+}
+body.pagina_Cargando > *{
+	visibility: hidden;
+}
