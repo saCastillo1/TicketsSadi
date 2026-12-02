@@ -23,6 +23,7 @@ esperar_Usuario().then(function (perfil) {
 	db.collection('usuarios').orderBy('nombre').onSnapshot(function (consulta) {
 		lista_Usuarios = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
 		mostrar_Usuarios();
+		completar_Colecciones();
 	}, function (error) {
 		tabla_Usuarios.innerHTML = '<tr><td colspan="7" class="admin_Vacio text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
 	});
@@ -33,6 +34,7 @@ esperar_Usuario().then(function (perfil) {
 	db.collection('compras').onSnapshot(function (consulta) {
 		lista_Compras = consulta.docs.map(doc => doc.data());
 		mostrar_Usuarios();
+		completar_Colecciones();
 	});
 });
 
@@ -169,3 +171,25 @@ document.querySelector('#btn_Reporte_PDF').addEventListener('click', function ()
 		organizador ? 'reporte_organizadores.pdf' : 'reporte_clientes.pdf',
 		(txt_Buscar.value.trim() ? 'Búsqueda: ' + txt_Buscar.value.trim() + ' · ' : '') + 'Total: ' + usuarios_Mostrados.length);
 });
+
+// La colección pública de cada perfil (usuarios/{uid}.coleccion_Eventos) se llena al comprar.
+// Las compras hechas antes de que existiera ese campo se agregan aquí, una sola vez,
+// cuando el Administrador abre esta página (solo él puede leer las compras de todos).
+var colecciones_Revisadas = false;
+function completar_Colecciones() {
+	if (colecciones_Revisadas || !lista_Usuarios.length || !lista_Compras.length) return;
+	colecciones_Revisadas = true;
+	const por_Cliente = {};
+	lista_Compras.forEach(function (c) {
+		if (c.cliente_Uid && c.evento_Id) (por_Cliente[c.cliente_Uid] = por_Cliente[c.cliente_Uid] || new Set()).add(c.evento_Id);
+	});
+	Object.keys(por_Cliente).forEach(function (uid) {
+		const u = lista_Usuarios.find(x => x.id === uid);
+		if (!u) return;
+		const faltan = [...por_Cliente[uid]].filter(id => (u.coleccion_Eventos || []).indexOf(id) === -1);
+		if (!faltan.length) return;
+		db.collection('usuarios').doc(uid).update({
+			coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, faltan)
+		}).catch(function () { /* se intenta otra vez la próxima vez */ });
+	});
+}
