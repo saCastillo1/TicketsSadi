@@ -1,0 +1,487 @@
+/* =========================================================
+   Tickets Sadi - Área administrativa (Saray)
+   Diseño aparte del área de clientes: más sobrio, menú lateral,
+   grises cálidos y un solo color de acento.
+   ========================================================= */
+
+:root{
+	--admin_Fondo: #ECEDF0;
+	--admin_Panel: #F7F7F8;
+	--admin_Blanco: #FFFFFF;
+	--admin_Linea: #E1E2E6;
+	--admin_Texto: #262423;
+	--admin_Suave: #6B6B73;
+	--admin_Oscuro: #262423;
+	--admin_Acento: #8350C4;
+	--admin_Acento_Suave: #EFE8F8;
+	--admin_Verde: #2F7D5B;
+	--admin_Verde_Suave: #E3F1EA;
+	--admin_Ambar: #9A6A12;
+	--admin_Ambar_Suave: #FBF0DA;
+	--admin_Rojo: #B23A3A;
+	--admin_Rojo_Suave: #F8E3E3;
+}
+
+body.area_Admin{
+	background: var(--admin_Fondo);
+	color: var(--admin_Texto);
+	font-family: 'Inter', system-ui, sans-serif;
+	min-height: 100vh;
+}
+
+.admin_Marco{
+	display: grid;
+	gap: 28px;
+	grid-template-columns: 230px minmax(0, 1fr);
+	margin: 0 auto;
+	max-width: 1440px;
+	padding: 28px;
+}
+
+/* ---------------- menú lateral ---------------- */
+.admin_Lateral{
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	position: sticky;
+	top: 28px;
+}
+
+.admin_Marca{
+	align-items: center;
+	color: var(--admin_Texto);
+	display: flex;
+	font-family: 'Righteous', sans-serif;
+	font-size: 1.2rem;
+	gap: 10px;
+	margin: 6px 6px 22px;
+	text-decoration: none;
+}
+
+.admin_Marca img{
+	height: 30px;
+}
+
+.admin_Seccion_Menu{
+	color: var(--admin_Suave);
+	font-size: .72rem;
+	letter-spacing: .08em;
+	margin: 10px 14px 4px;
+	text-transform: uppercase;
+}
+
+.admin_Opcion{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 14px;
+	color: var(--admin_Texto);
+	display: flex;
+	font-size: .95rem;
+	gap: 12px;
+	padding: 11px 16px;
+	text-decoration: none;
+	transition: background .15s;
+}
+
+.admin_Opcion:hover{
+	background: var(--admin_Blanco);
+	color: var(--admin_Texto);
+}
+
+.admin_Opcion.activa{
+	background: var(--admin_Oscuro);
+	color: #FFFFFF;
+	font-weight: 600;
+}
+
+.admin_Opcion i{
+	font-size: 1.05rem;
+}
+
+.admin_Opcion.salida{
+	background: transparent;
+	border: 1px solid var(--admin_Linea);
+	margin-top: 14px;
+}
+
+/* ---------------- encabezado ---------------- */
+.admin_Encabezado{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	justify-content: space-between;
+	margin-bottom: 22px;
+}
+
+.admin_Saludo h1{
+	font-size: 1.7rem;
+	font-weight: 600;
+	margin: 0;
+}
+
+.admin_Saludo p{
+	color: var(--admin_Suave);
+	margin: 2px 0 0;
+}
+
+.admin_Usuario{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 999px;
+	display: flex;
+	gap: 10px;
+	padding: 6px 6px 6px 16px;
+}
+
+.admin_Rol{
+	color: var(--admin_Suave);
+	font-size: .85rem;
+}
+
+.admin_Avatar{
+	align-items: center;
+	background: var(--admin_Oscuro);
+	border-radius: 50%;
+	color: #FFFFFF;
+	display: flex;
+	font-weight: 600;
+	height: 38px;
+	justify-content: center;
+	object-fit: cover;
+	width: 38px;
+}
+
+/* ---------------- piezas ---------------- */
+.admin_Pestanas{
+	background: var(--admin_Panel);
+	border-radius: 999px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 18px;
+	padding: 8px 10px;
+}
+
+.admin_Pestana{
+	border-radius: 999px;
+	color: var(--admin_Suave);
+	padding: 8px 18px;
+	text-decoration: none;
+}
+
+.admin_Pestana:hover{
+	color: var(--admin_Texto);
+}
+
+.admin_Pestana.activa{
+	background: var(--admin_Blanco);
+	color: var(--admin_Texto);
+	font-weight: 600;
+}
+
+.admin_Indicadores{
+	display: grid;
+	gap: 14px;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	margin-bottom: 18px;
+}
+
+.admin_Indicador{
+	background: var(--admin_Blanco);
+	border-radius: 18px;
+	padding: 16px 20px;
+}
+
+.admin_Indicador span{
+	color: var(--admin_Suave);
+	font-size: .85rem;
+}
+
+.admin_Indicador strong{
+	display: block;
+	font-size: 1.7rem;
+	font-weight: 600;
+	margin-top: 2px;
+}
+
+.admin_Indicador small{
+	color: var(--admin_Suave);
+}
+
+.admin_Barra_Herramientas{
+	align-items: center;
+	background: var(--admin_Panel);
+	border-radius: 20px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: space-between;
+	margin-bottom: 14px;
+	padding: 12px 16px 12px 22px;
+}
+
+.admin_Barra_Herramientas h2{
+	font-size: 1.1rem;
+	font-weight: 600;
+	margin: 0;
+}
+
+.admin_Controles{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.admin_Controles .form-control,
+.admin_Controles .form-select{
+	background-color: var(--admin_Blanco);
+	border: 1px solid var(--admin_Linea);
+	border-radius: 12px;
+	font-size: .9rem;
+	min-height: 40px;
+}
+
+.admin_Buscador{
+	position: relative;
+}
+
+.admin_Buscador i{
+	color: var(--admin_Suave);
+	left: 12px;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.admin_Buscador input{
+	padding-left: 34px;
+	width: 220px;
+}
+
+.boton_Admin{
+	align-items: center;
+	background: var(--admin_Oscuro);
+	border: 0;
+	border-radius: 12px;
+	color: #FFFFFF;
+	display: inline-flex;
+	font-size: .9rem;
+	font-weight: 600;
+	gap: 6px;
+	min-height: 40px;
+	padding: 0 16px;
+}
+
+.boton_Admin:hover{
+	background: #3A3735;
+	color: #FFFFFF;
+}
+
+.boton_Admin.secundario{
+	background: var(--admin_Blanco);
+	border: 1px solid var(--admin_Linea);
+	color: var(--admin_Texto);
+	font-weight: 500;
+}
+
+.boton_Admin.secundario:hover{
+	background: var(--admin_Panel);
+}
+
+.admin_Tabla_Caja{
+	background: var(--admin_Blanco);
+	border-radius: 22px;
+	overflow-x: auto;
+	padding: 10px 14px 6px;
+}
+
+.admin_Tabla{
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: .92rem;
+	width: 100%;
+}
+
+.admin_Tabla thead th{
+	background: var(--admin_Panel);
+	color: var(--admin_Suave);
+	font-size: .8rem;
+	font-weight: 500;
+	padding: 12px 14px;
+	white-space: nowrap;
+}
+
+.admin_Tabla thead th:first-child{
+	border-radius: 999px 0 0 999px;
+}
+
+.admin_Tabla thead th:last-child{
+	border-radius: 0 999px 999px 0;
+}
+
+.admin_Tabla td{
+	border-bottom: 1px solid var(--admin_Linea);
+	padding: 14px;
+	vertical-align: middle;
+}
+
+.admin_Tabla tbody tr:last-child td{
+	border-bottom: 0;
+}
+
+.admin_Tabla tbody tr:hover td{
+	background: #FAFAFB;
+}
+
+.admin_Evento{
+	align-items: center;
+	display: flex;
+	gap: 12px;
+	min-width: 220px;
+}
+
+.admin_Evento img,
+.admin_Evento .sin_Imagen{
+	background: var(--admin_Panel);
+	border-radius: 10px;
+	flex-shrink: 0;
+	height: 42px;
+	object-fit: cover;
+	width: 60px;
+}
+
+.admin_Evento strong{
+	display: block;
+	font-weight: 600;
+}
+
+.admin_Evento small{
+	color: var(--admin_Suave);
+}
+
+.icono_Destacado{
+	color: var(--admin_Acento);
+	margin-left: 4px;
+}
+
+/* barra de ocupación: se calcula con las compras reales */
+.admin_Ocupacion{
+	min-width: 150px;
+}
+
+.admin_Ocupacion .riel{
+	background: var(--admin_Panel);
+	border-radius: 99px;
+	height: 7px;
+	overflow: hidden;
+}
+
+.admin_Ocupacion .relleno{
+	background: var(--admin_Acento);
+	border-radius: 99px;
+	height: 100%;
+	transition: width .6s ease;
+}
+
+.admin_Ocupacion .relleno.lleno{
+	background: var(--admin_Rojo);
+}
+
+.admin_Ocupacion small{
+	color: var(--admin_Suave);
+	display: block;
+	font-size: .78rem;
+	margin-top: 4px;
+	white-space: nowrap;
+}
+
+.admin_Estado{
+	border-radius: 999px;
+	display: inline-block;
+	font-size: .8rem;
+	font-weight: 500;
+	padding: 3px 12px;
+	white-space: nowrap;
+}
+
+.admin_Estado.verde{ background: var(--admin_Verde_Suave); color: var(--admin_Verde); }
+.admin_Estado.ambar{ background: var(--admin_Ambar_Suave); color: var(--admin_Ambar); }
+.admin_Estado.rojo{ background: var(--admin_Rojo_Suave); color: var(--admin_Rojo); }
+.admin_Estado.gris{ background: var(--admin_Panel); color: var(--admin_Suave); }
+
+.admin_Acciones{
+	text-align: right;
+	white-space: nowrap;
+}
+
+.admin_Acciones a,
+.admin_Acciones button{
+	background: none;
+	border: 0;
+	border-radius: 10px;
+	color: var(--admin_Suave);
+	font-size: 1.05rem;
+	padding: 6px 8px;
+}
+
+.admin_Acciones a:hover,
+.admin_Acciones button:hover{
+	background: var(--admin_Panel);
+	color: var(--admin_Texto);
+}
+
+.admin_Acciones .borrar:hover{
+	color: var(--admin_Rojo);
+}
+
+.admin_Vacio{
+	color: var(--admin_Suave);
+	padding: 40px 0;
+	text-align: center;
+}
+
+/* ventana para crear y editar */
+.admin_Modal .modal-content{
+	border: 0;
+	border-radius: 22px;
+}
+
+.admin_Modal .modal-header,
+.admin_Modal .modal-footer{
+	border: 0;
+	padding: 20px 24px;
+}
+
+.admin_Modal .modal-body{
+	padding: 0 24px;
+}
+
+.admin_Modal .form-control,
+.admin_Modal .form-select{
+	border-radius: 12px;
+}
+
+@media (max-width: 900px){
+	.admin_Marco{
+		grid-template-columns: 1fr;
+		padding: 16px;
+	}
+
+	.admin_Lateral{
+		flex-direction: row;
+		flex-wrap: wrap;
+		position: static;
+	}
+
+	.admin_Marca{
+		margin: 0 12px 0 0;
+		width: 100%;
+	}
+
+	.admin_Seccion_Menu{
+		display: none;
+	}
+}

@@ -9,7 +9,7 @@ const opciones_Menu = [
 	{ texto: 'Mis entradas', url: 'mis_Entradas.html', roles: 'sesion' },
 	{ texto: 'Mural', url: 'modulo_Mural.html', roles: 'sesion' },
 	{ texto: 'Check-in', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
-	{ texto: 'Mantenimientos', url: 'modulo_Mantenimientos.html', roles: ['Administrador', 'Organizador'] },
+	{ texto: 'Administración', url: 'admin_Catalogo.html', roles: ['Administrador', 'Organizador'] },
 	{ texto: 'Reportes', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
 	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html', roles: null }
 ];

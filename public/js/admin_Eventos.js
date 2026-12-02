@@ -1,0 +1,333 @@
+// =========================================================
+// Tickets Sadi - Catálogo de eventos del área administrativa
+// Mantenimiento de Eventos (Diana) con el diseño nuevo del panel (Saray).
+// CRUD completo · Consulta 1: por categoría · Consulta 2: por rango de fechas · Reporte PDF
+// La columna "Vendido" se calcula en tiempo real con las compras y los cupos de cada zona.
+// =========================================================
+
+var db = firebase.apps[0].firestore();
+
+const lista_Categorias = ['Concierto', 'Deporte', 'Teatro y comedia', 'Familiar'];
+const lista_Estados = ['Próximo', 'Agotado', 'Finalizado', 'Cancelado'];
+
+const form_Evento = document.querySelector('#form_Evento');
+const titulo_Formulario = document.querySelector('#titulo_Formulario');
+const txt_Id = document.querySelector('#txt_Id');
+const txt_Nombre = document.querySelector('#txt_Nombre');
+const cbo_Categoria = document.querySelector('#cbo_Categoria');
+const cbo_Lugar = document.querySelector('#cbo_Lugar');
+const lbl_Sin_Lugares = document.querySelector('#lbl_Sin_Lugares');
+const txt_Fecha = document.querySelector('#txt_Fecha');
+const txt_Descripcion = document.querySelector('#txt_Descripcion');
+const cbo_Estado = document.querySelector('#cbo_Estado');
+const txt_Imagen = document.querySelector('#txt_Imagen');
+const chk_Destacado = document.querySelector('#chk_Destacado');
+const lbl_Imagen = document.querySelector('#lbl_Imagen');
+const btn_Guardar = document.querySelector('#btn_Guardar');
+const txt_Buscar = document.querySelector('#txt_Buscar');
+const cbo_Filtro_Categoria = document.querySelector('#cbo_Filtro_Categoria');
+const txt_Filtro_Desde = document.querySelector('#txt_Filtro_Desde');
+const txt_Filtro_Hasta = document.querySelector('#txt_Filtro_Hasta');
+const tabla_Eventos = document.querySelector('#tabla_Eventos');
+const modal_Evento = new bootstrap.Modal(document.querySelector('#modal_Evento'));
+
+var perfil_Gestor = null;    // quien está usando el panel
+var lista_Eventos = [];
+var lista_Lugares = [];
+var lista_Tipos = [];        // zonas: cupos que quedan
+var lista_Compras = [];      // entradas vendidas
+var eventos_Mostrados = [];
+
+cbo_Categoria.innerHTML = '<option value="">Seleccione</option>' +
+	lista_Categorias.map(c => '<option>' + c + '</option>').join('');
+cbo_Filtro_Categoria.innerHTML = '<option value="">Todas las categorías</option>' +
+	lista_Categorias.map(c => '<option>' + c + '</option>').join('');
+cbo_Estado.innerHTML = lista_Estados.map(e => '<option>' + e + '</option>').join('');
+
+// los datos se piden cuando ya se sabe quién entró (el Organizador solo ve sus eventos)
+esperar_Usuario().then(function (perfil) {
+	if (!perfil) return;
+	perfil_Gestor = perfil;
+	if (perfil.rol === 'Administrador') document.querySelector('#bloque_Demostracion').classList.remove('d-none');
+
+	db.collection('lugares').orderBy('nombre').onSnapshot(function (consulta) {
+		lista_Lugares = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+		const seleccionado = cbo_Lugar.value;
+		cbo_Lugar.innerHTML = '<option value="">Seleccione</option>' +
+			lista_Lugares.map(l => '<option value="' + l.id + '">' + escapar_Texto(l.nombre) + ' (' + escapar_Texto(l.provincia) + ')</option>').join('');
+		cbo_Lugar.value = seleccionado;
+		lbl_Sin_Lugares.textContent = lista_Lugares.length ? '' : 'Primero registre un lugar en la pestaña Lugares.';
+	});
+
+	db.collection('eventos').orderBy('fecha_Evento').onSnapshot(function (consulta) {
+		lista_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+		mostrar_Eventos();
+	}, mostrar_Error);
+
+	db.collection('tipos_entrada').onSnapshot(function (consulta) {
+		lista_Tipos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+		mostrar_Eventos();
+	}, mostrar_Error);
+
+	db.collection('compras').onSnapshot(function (consulta) {
+		lista_Compras = consulta.docs.map(doc => doc.data());
+		mostrar_Eventos();
+	}, mostrar_Error);
+});
+
+function mostrar_Error(error) {
+	tabla_Eventos.innerHTML = '<tr><td colspan="6" class="admin_Vacio text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
+}
+
+// el Administrador ve todos; el Organizador solo los que creó
+function eventos_Propios() {
+	if (!perfil_Gestor || perfil_Gestor.rol === 'Administrador') return lista_Eventos;
+	return lista_Eventos.filter(ev => ev.creador_Uid === perfil_Gestor.uid);
+}
+
+// vendidas = entradas compradas; capacidad = vendidas + cupos que quedan en sus zonas
+function ocupacion_De(evento_Id) {
+	const zonas = lista_Tipos.filter(t => t.evento_Id === evento_Id);
+	let vendidas = 0;
+	lista_Compras.forEach(function (c) { if (c.evento_Id === evento_Id) vendidas += c.cantidad || 0; });
+	const quedan = zonas.reduce((suma, t) => suma + (t.cupos || 0), 0);
+	const capacidad = vendidas + quedan;
+	return {
+		zonas: zonas.length,
+		vendidas: vendidas,
+		capacidad: capacidad,
+		porcentaje: capacidad ? Math.round(vendidas * 100 / capacidad) : 0
+	};
+}
+
+function es_Futuro(ev) {
+	return ev.fecha_Evento && ev.fecha_Evento.toDate() >= new Date();
+}
+
+// estado que se muestra: el guardado, pero avisa si ya pasó o se agotó
+function estado_Visible(ev, oc) {
+	if (ev.estado === 'Cancelado') return { texto: 'Cancelado', color: 'gris' };
+	if (ev.estado === 'Finalizado' || !es_Futuro(ev)) return { texto: 'Finalizado', color: 'gris' };
+	if (ev.estado === 'Agotado' || (oc.zonas && oc.porcentaje >= 100)) return { texto: 'Agotado', color: 'rojo' };
+	if (!oc.zonas) return { texto: 'Sin zonas', color: 'ambar' };
+	return { texto: 'A la venta', color: 'verde' };
+}
+
+txt_Buscar.addEventListener('input', mostrar_Eventos);
+cbo_Filtro_Categoria.addEventListener('change', mostrar_Eventos);
+txt_Filtro_Desde.addEventListener('change', mostrar_Eventos);
+txt_Filtro_Hasta.addEventListener('change', mostrar_Eventos);
+
+function mostrar_Eventos() {
+	const propios = eventos_Propios();
+	mostrar_Indicadores(propios);
+
+	const texto = txt_Buscar.value.trim().toLowerCase();
+	const categoria = cbo_Filtro_Categoria.value;
+	const desde = txt_Filtro_Desde.value ? new Date(txt_Filtro_Desde.value + 'T00:00:00') : null;
+	let hasta = null;
+	if (txt_Filtro_Hasta.value) {
+		hasta = new Date(txt_Filtro_Hasta.value + 'T00:00:00');
+		hasta.setDate(hasta.getDate() + 1);   // incluye todo ese día
+	}
+
+	eventos_Mostrados = propios.filter(function (ev) {
+		if (!ev.fecha_Evento) return false;
+		const fecha = ev.fecha_Evento.toDate();
+		const coincide = !texto || (ev.nombre + ' ' + ev.lugar_Nombre).toLowerCase().indexOf(texto) !== -1;
+		return coincide && (!categoria || ev.categoria === categoria) &&
+			(!desde || fecha >= desde) && (!hasta || fecha < hasta);
+	});
+
+	if (!eventos_Mostrados.length) {
+		tabla_Eventos.innerHTML = '<tr><td colspan="6" class="admin_Vacio">' +
+			(propios.length ? 'Ningún evento coincide con la búsqueda.' : 'Todavía no hay eventos. Crea el primero con "Nuevo evento".') + '</td></tr>';
+		return;
+	}
+
+	tabla_Eventos.innerHTML = eventos_Mostrados.map(function (ev) {
+		const oc = ocupacion_De(ev.id);
+		const estado = estado_Visible(ev, oc);
+		const fecha = ev.fecha_Evento.toDate();
+		const imagen = ev.imagen_Url
+			? '<img src="' + escapar_Texto(ev.imagen_Url) + '" alt="">'
+			: '<span class="sin_Imagen"></span>';
+		const vendido = oc.zonas
+			? '<div class="riel"><div class="relleno' + (oc.porcentaje >= 100 ? ' lleno' : '') + '" style="width:' + Math.min(oc.porcentaje, 100) + '%"></div></div>' +
+			  '<small>' + oc.porcentaje + '% · ' + oc.vendidas.toLocaleString('es-CR') + ' de ' + oc.capacidad.toLocaleString('es-CR') + '</small>'
+			: '<small>Agrega zonas para vender</small>';
+		return '<tr>' +
+			'<td><div class="admin_Evento">' + imagen + '<div><strong>' + escapar_Texto(ev.nombre) +
+				(ev.destacado ? '<i class="bi bi-star-fill icono_Destacado" title="Destacado"></i>' : '') + '</strong>' +
+				'<small>' + escapar_Texto(ev.categoria) + '</small></div></div></td>' +
+			'<td class="text-nowrap">' + fecha.toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }) +
+				'<br><small class="text-muted">' + fecha.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' }) + '</small></td>' +
+			'<td>' + escapar_Texto(ev.lugar_Nombre) + '</td>' +
+			'<td class="admin_Ocupacion">' + vendido + '</td>' +
+			'<td><span class="admin_Estado ' + estado.color + '">' + estado.texto + '</span></td>' +
+			'<td class="admin_Acciones">' +
+				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
+				'<button type="button" title="Editar" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>' +
+				'<button type="button" class="borrar" title="Eliminar" onclick="eliminar_Evento(\'' + ev.id + '\')"><i class="bi bi-trash3"></i></button>' +
+			'</td>' +
+		'</tr>';
+	}).join('');
+}
+
+function mostrar_Indicadores(propios) {
+	let proximos = 0, sin_Zonas = 0, agotados = 0, destacados = 0, vendidas = 0, capacidad = 0;
+	propios.forEach(function (ev) {
+		const oc = ocupacion_De(ev.id);
+		vendidas += oc.vendidas;
+		if (ev.destacado) destacados++;
+		if (!es_Futuro(ev) || ev.estado === 'Cancelado' || ev.estado === 'Finalizado') return;
+		proximos++;
+		capacidad += oc.capacidad;
+		if (!oc.zonas) sin_Zonas++;
+		else if (oc.porcentaje >= 100 || ev.estado === 'Agotado') agotados++;
+	});
+	let vendidas_Proximos = 0;
+	propios.forEach(function (ev) { if (es_Futuro(ev)) vendidas_Proximos += ocupacion_De(ev.id).vendidas; });
+
+	document.querySelector('#ind_Proximos').textContent = proximos;
+	document.querySelector('#ind_Total').textContent = 'de ' + propios.length + ' en total';
+	document.querySelector('#ind_Vendidas').textContent = vendidas.toLocaleString('es-CR');
+	document.querySelector('#ind_Ocupacion').textContent = capacidad
+		? Math.round(vendidas_Proximos * 100 / capacidad) + '% de ocupación en próximos'
+		: 'sin capacidad a la venta';
+	document.querySelector('#ind_Sin_Zonas').textContent = sin_Zonas;
+	document.querySelector('#ind_Agotados').textContent = agotados;
+	document.querySelector('#ind_Destacados').textContent = destacados + ' destacado(s) en la cartelera';
+}
+
+// CREAR
+document.querySelector('#btn_Nuevo').addEventListener('click', function () {
+	limpiar_Formulario();
+	modal_Evento.show();
+});
+
+// CREAR y MODIFICAR
+form_Evento.addEventListener('submit', function (e) {
+	e.preventDefault();
+	const lugar = lista_Lugares.find(l => l.id === cbo_Lugar.value);
+	if (!lugar) { alert('Seleccione un lugar.'); return; }
+
+	const fecha = new Date(txt_Fecha.value);
+	if (isNaN(fecha.getTime())) { alert('Indique una fecha y hora válidas.'); return; }
+
+	const archivo = txt_Imagen.files[0];
+	if (archivo && !archivo.type.startsWith('image/')) { alert('El archivo seleccionado no es una imagen.'); return; }
+
+	const datos = {
+		nombre: txt_Nombre.value.trim(),
+		categoria: cbo_Categoria.value,
+		lugar_Id: lugar.id,
+		lugar_Nombre: lugar.nombre,
+		fecha_Evento: firebase.firestore.Timestamp.fromDate(fecha),
+		descripcion: txt_Descripcion.value.trim(),
+		estado: cbo_Estado.value,
+		destacado: chk_Destacado.checked
+	};
+
+	const id_Editando = txt_Id.value;
+	const es_Modificacion = id_Editando !== '';
+	btn_Guardar.disabled = true;
+
+	(archivo ? subir_Imagen(archivo) : Promise.resolve(null))
+		.then(function (url_Imagen) {
+			if (url_Imagen) datos.imagen_Url = url_Imagen;
+			if (es_Modificacion) return db.collection('eventos').doc(id_Editando).update(datos);
+			datos.imagen_Url = datos.imagen_Url || '';
+			datos.creador_Uid = uid_Sesion();
+			datos.fecha_Creacion = firebase.firestore.FieldValue.serverTimestamp();
+			return db.collection('eventos').add(datos);
+		})
+		.then(function () {
+			modal_Evento.hide();
+			mostrar_Notificacion(es_Modificacion ? 'Evento modificado' : 'Evento creado', datos.nombre, 'success');
+		})
+		.catch(function (error) { alert('No se pudo guardar el evento: ' + error.message); })
+		.finally(function () { btn_Guardar.disabled = false; });
+});
+
+// sube la imagen al bucket público "imagenes" de Supabase y devuelve su URL
+function subir_Imagen(archivo) {
+	const extension = archivo.name.includes('.') ? archivo.name.split('.').pop().toLowerCase() : 'jpg';
+	const nombre_Archivo = 'eventos/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + extension;
+	const bucket = clienteSupabase.storage.from('imagenes');
+	return bucket.upload(nombre_Archivo, archivo).then(function (respuesta) {
+		if (respuesta.error) throw new Error('Supabase: ' + respuesta.error.message);
+		return bucket.getPublicUrl(nombre_Archivo).data.publicUrl;
+	});
+}
+
+function editar_Evento(id) {
+	const ev = lista_Eventos.find(x => x.id === id);
+	if (!ev) return;
+	txt_Id.value = ev.id;
+	txt_Nombre.value = ev.nombre;
+	cbo_Categoria.value = ev.categoria;
+	cbo_Lugar.value = ev.lugar_Id;
+	txt_Fecha.value = fecha_A_Input(ev.fecha_Evento);
+	txt_Descripcion.value = ev.descripcion;
+	cbo_Estado.value = ev.estado;
+	chk_Destacado.checked = !!ev.destacado;
+	txt_Imagen.value = '';
+	lbl_Imagen.textContent = ev.imagen_Url ? 'Ya tiene imagen. Elija otra solo si desea reemplazarla.' : 'Opcional. Se guarda en Supabase Storage.';
+	titulo_Formulario.textContent = 'Editar evento';
+	modal_Evento.show();
+}
+
+// ELIMINAR: no se permite si ya tiene zonas o entradas vendidas
+function eliminar_Evento(id) {
+	const ev = lista_Eventos.find(x => x.id === id);
+	if (!ev) return;
+	const oc = ocupacion_De(id);
+	if (oc.zonas || oc.vendidas) {
+		alert('No se puede eliminar "' + ev.nombre + '" porque ya tiene zonas o entradas vendidas. Puede cambiar su estado a Cancelado.');
+		return;
+	}
+	if (!confirm('¿Eliminar el evento "' + ev.nombre + '"?')) return;
+	db.collection('eventos').doc(id).delete()
+		.then(function () { mostrar_Notificacion('Evento eliminado', ev.nombre, 'success'); })
+		.catch(function (error) { alert('No se pudo eliminar el evento: ' + error.message); });
+}
+
+// REPORTE PDF: lo que se ve en la tabla (respeta la búsqueda y las consultas)
+document.querySelector('#btn_Reporte_PDF').addEventListener('click', function () {
+	const filtros = [];
+	if (txt_Buscar.value.trim()) filtros.push('Búsqueda: ' + txt_Buscar.value.trim());
+	if (cbo_Filtro_Categoria.value) filtros.push('Categoría: ' + cbo_Filtro_Categoria.value);
+	if (txt_Filtro_Desde.value) filtros.push('Desde: ' + txt_Filtro_Desde.value);
+	if (txt_Filtro_Hasta.value) filtros.push('Hasta: ' + txt_Filtro_Hasta.value);
+
+	exportar_PDF('Reporte de eventos',
+		['Evento', 'Categoría', 'Lugar', 'Fecha', 'Vendidas', 'Ocupación', 'Estado'],
+		eventos_Mostrados.map(function (ev) {
+			const oc = ocupacion_De(ev.id);
+			return [ev.nombre, ev.categoria, ev.lugar_Nombre, formato_Fecha(ev.fecha_Evento),
+				oc.vendidas + ' de ' + oc.capacidad, oc.zonas ? oc.porcentaje + '%' : 'Sin zonas', estado_Visible(ev, oc).texto];
+		}),
+		'reporte_eventos.pdf',
+		(filtros.join(' · ') || 'Todos los eventos') + ' · Total: ' + eventos_Mostrados.length);
+});
+
+function limpiar_Formulario() {
+	form_Evento.reset();
+	txt_Id.value = '';
+	titulo_Formulario.textContent = 'Nuevo evento';
+	lbl_Imagen.textContent = 'Opcional. Se guarda en Supabase Storage.';
+}
+
+// datos de demostración (solo Administrador)
+document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', function () {
+	if (!confirm('¿Cargar los eventos de demostración? No repite los que ya existen.')) return;
+	const boton = this;
+	boton.disabled = true;
+	cargar_Demostracion(uid_Sesion())
+		.then(function (c) {
+			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas.', 'success');
+		})
+		.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
+		.finally(function () { boton.disabled = false; });
+});

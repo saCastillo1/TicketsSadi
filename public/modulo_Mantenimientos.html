@@ -2,103 +2,11 @@
 <html lang="es">
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Módulo de Mantenimientos | Tickets Sadi</title>
-
-	<!-- Bootstrap 5 -->
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-	<link rel="stylesheet" href="css/style.css">
-
-	<!-- Firebase (servido por Firebase Hosting) -->
-	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
-	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
-	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
-	<script defer src="/__/firebase/init.js"></script>
+	<title>Administración | Tickets Sadi</title>
+	<!-- Los mantenimientos ahora están en el área administrativa (admin_Catalogo.html) -->
+	<meta http-equiv="refresh" content="0; url=admin_Catalogo.html">
 </head>
-<body data-roles="Administrador,Organizador">
-	<div id="menu_Principal"></div>
-
-		<main class="container">
-		<section class="encabezado_Modulo">
-			<h2 class="h4 mb-1">Módulo de Mantenimientos</h2>
-			<p class="text-muted mb-2">Los cuatro mantenimientos de datos base que soportan el proceso principal (2 por integrante).</p>
-			<span class="badge bg-secondary">Responsable: Diana y Saray</span>
-		</section>
-
-		<!-- Saray: solo Administrador -->
-		<div class="caja_Blanca mb-3 d-none" id="bloque_Demostracion">
-			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-				<div>
-					<h5 class="mb-1">Datos de demostración</h5>
-					<p class="text-muted small mb-0">Crea los lugares, 17 eventos (conciertos, deportes, teatro y comedia, familiar) y sus tipos de entrada. No repite los que ya existen.</p>
-				</div>
-				<button type="button" class="btn btn-primary" id="btn_Cargar_Demostracion">Cargar eventos de demostración</button>
-			</div>
-		</div>
-
-		<div class="row g-3">
-
-			<div class="col-md-6">
-				<div class="caja_Blanca">
-					<h5>Eventos</h5>
-					<p class="text-muted small mb-2">Responsable: Diana</p>
-					<ul class="mb-0"><li>CRUD completo</li><li>Consultas: por fecha y por categoría</li><li>Reporte</li></ul>
-					<a href="mantenimiento_Eventos.html" class="btn btn-primary btn-sm mt-2">Abrir mantenimiento</a>
-				</div>
-			</div>
-
-			<div class="col-md-6">
-				<div class="caja_Blanca">
-					<h5>Lugares</h5>
-					<p class="text-muted small mb-2">Responsable: Diana</p>
-					<ul class="mb-0"><li>CRUD completo</li><li>Consultas: por provincia y por capacidad</li><li>Reporte</li></ul>
-					<a href="mantenimiento_Lugares.html" class="btn btn-primary btn-sm mt-2">Abrir mantenimiento</a>
-				</div>
-			</div>
-
-			<div class="col-md-6">
-				<div class="caja_Blanca">
-					<h5>Tipos de entrada</h5>
-					<p class="text-muted small mb-2">Responsable: Saray</p>
-					<ul class="mb-0"><li>CRUD completo</li><li>Consultas: por evento y por rango de precio</li><li>Reporte</li></ul>
-					<a href="mantenimiento_Tipos_Entrada.html" class="btn btn-primary btn-sm mt-2">Abrir mantenimiento</a>
-				</div>
-			</div>
-
-			<div class="col-md-6">
-				<div class="caja_Blanca">
-					<h5>Publicaciones del mural</h5>
-					<p class="text-muted small mb-2">Responsable: Saray</p>
-					<ul class="mb-0"><li>CRUD completo</li><li>Consultas: por evento y más gustadas</li><li>Reporte</li></ul>
-					<a href="modulo_Mural.html" class="btn btn-primary btn-sm mt-2">Abrir mural</a>
-				</div>
-			</div>
-		</div>
-	</main>
-	<div id="pie_Pagina"></div>
-
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-	<script src="js/layout.js"></script>
-	<script defer src="js/utilidades.js"></script>
-	<script defer src="js/sesion.js"></script>
-	<script defer src="js/datos_Demostracion.js"></script>
-	<script>
-		// Saray: el botón de datos de demostración solo lo ve el Administrador
-		document.addEventListener('sesion_Lista', function (e) {
-			if (!e.detail || e.detail.rol !== 'Administrador') return;
-			document.querySelector('#bloque_Demostracion').classList.remove('d-none');
-			const boton = document.querySelector('#btn_Cargar_Demostracion');
-			boton.addEventListener('click', function () {
-				if (!confirm('¿Cargar los eventos de demostración?')) return;
-				boton.disabled = true;
-				cargar_Demostracion(e.detail.uid)
-					.then(function (c) {
-						mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' tipos de entrada nuevos.', 'success');
-					})
-					.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
-					.finally(function () { boton.disabled = false; });
-			});
-		});
-	</script>
+<body>
+	<p>Esta página se movió. <a href="admin_Catalogo.html">Ir a la administración</a>.</p>
 </body>
 </html>
