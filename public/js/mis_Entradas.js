@@ -65,7 +65,7 @@ function mostrar_Entradas() {
 		html_Ticket_Papel(c, c.estado === 'Usada' ? 'Usada' : es_Proxima(c) ? 'Activa' : 'Evento realizado', true)).join('');
 
 	// el QR se dibuja después de crear el HTML
-	lista.forEach(c => dibujar_QR_Ticket(c.id, 150));
+	lista.forEach(c => dibujar_QR_Ticket(c.id, 140));
 }
 
 // =========================================================

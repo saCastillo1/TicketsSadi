@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Módulo de Usuarios | Tickets Sadi</title>
+	<title>Mi cuenta | Tickets Sadi</title>
 
 	<!-- Bootstrap 5 -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -93,71 +93,74 @@
 	</div>
 	<div id="menu_Principal"></div>
 
-	<main class="container">
-		<section class="encabezado_Modulo">
-			<h2 class="h4 mb-1">Módulo de Usuarios</h2>
-			<p class="text-muted mb-2">Registro, inicio de sesión (correo o Google), perfil y roles.</p>
-			<span class="badge bg-secondary">Responsable: Saray</span>
+	<!-- ============ CON SESIÓN: editar mi perfil (vista previa en vivo) ============ -->
+	<main class="container editar_Perfil d-none" id="bloque_Perfil">
+		<!-- así se ve el perfil: cambia mientras se edita -->
+		<section class="editar_Vista">
+			<div class="editar_Banner" id="vista_Banner">
+				<label for="txt_Banner" class="editar_Cambiar"><i class="bi bi-camera"></i> Cambiar portada</label>
+			</div>
+			<div class="editar_Fila">
+				<div class="editar_Foto_Caja">
+					<div class="editar_Foto" id="vista_Foto"><span id="lbl_Inicial"></span></div>
+					<label for="txt_Foto" class="editar_Foto_Boton" title="Cambiar foto"><i class="bi bi-camera"></i></label>
+				</div>
+				<div class="editar_Datos">
+					<h1 id="vista_Nombre"></h1>
+					<p id="vista_Bio"></p>
+					<div class="editar_Insignias">
+						<span id="lbl_Rol"></span>
+						<span id="lbl_Puntos"><i class="bi bi-star-fill"></i> <b id="num_Puntos">0</b> puntos</span>
+					</div>
+				</div>
+			</div>
 		</section>
 
-		<!-- ============ CON SESIÓN: mi perfil ============ -->
-		<div id="bloque_Perfil" class="row g-3 d-none">
-			<div class="col-lg-4">
-				<div class="caja_Blanca text-center">
-					<img id="img_Foto" alt="Foto de perfil" class="rounded-circle mb-2 d-none" style="width: 120px; height: 120px; object-fit: cover;">
-					<div id="lbl_Inicial" class="rounded-circle bg-secondary-subtle mx-auto mb-2 d-flex align-items-center justify-content-center fs-1" style="width: 120px; height: 120px;"></div>
-					<h5 class="mb-0" id="lbl_Nombre"></h5>
-					<p class="text-muted small mb-2" id="lbl_Correo"></p>
-					<span class="badge bg-secondary" id="lbl_Rol"></span>
-					<span class="badge bg-warning text-dark" id="lbl_Puntos"></span>				</div>
-			</div>
-			<div class="col-lg-8">
-				<div class="caja_Blanca">
-					<h5>Editar mi perfil</h5>
-					<form id="form_Perfil">
-						<div class="mb-2">
-							<label class="form-label" for="txt_Nombre">Nombre</label>
-							<input type="text" class="form-control" id="txt_Nombre" maxlength="60" required>
-						</div>
-						<div class="mb-2">
-							<label class="form-label" for="txt_Biografia">Biografía (opcional)</label>
-							<input type="text" class="form-control" id="txt_Biografia" maxlength="120" placeholder="Ej.: Fan de los conciertos">
-						</div>
-						<div class="row g-2 mb-3">
-							<div class="col-sm-6">
-								<label class="form-label" for="txt_Foto">Foto de perfil</label>
-								<input type="file" class="form-control" id="txt_Foto" accept="image/*">
-							</div>
-							<div class="col-sm-6">
-								<label class="form-label" for="txt_Banner">Imagen de fondo (banner)</label>
-								<input type="file" class="form-control" id="txt_Banner" accept="image/*">
-							</div>
-							<div class="form-text">Las imágenes se guardan en Supabase Storage. Máximo 3 MB cada una.</div>
-						</div>
-						<button type="submit" class="btn btn-primary" id="btn_Guardar_Perfil">Guardar cambios</button>
-					</form>
-				</div>
+		<div class="row g-4 mt-1">
+			<div class="col-lg-7">
+				<form id="form_Perfil" class="editar_Caja" novalidate>
+					<h2 class="editar_Titulo">Editar perfil</h2>
+					<p class="editar_Ayuda">Así te ven los demás en Tickets Sadi. Toca la portada o la foto de arriba para cambiarlas.</p>
+
+					<input type="file" id="txt_Foto" accept="image/*" hidden>
+					<input type="file" id="txt_Banner" accept="image/*" hidden>
+
+					<div class="mb-3">
+						<label class="form-label" for="txt_Nombre">Nombre</label>
+						<input type="text" class="form-control" id="txt_Nombre" maxlength="60" required>
+						<div class="editar_Contador"><span id="lbl_Error_Nombre" class="text-danger"></span><span id="cont_Nombre">0/60</span></div>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="txt_Biografia">Biografía</label>
+						<textarea class="form-control" id="txt_Biografia" rows="3" maxlength="120" placeholder="Cuéntales qué música te mueve"></textarea>
+						<div class="editar_Contador"><span></span><span id="cont_Biografia">0/120</span></div>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="txt_Correo">Correo</label>
+						<input type="email" class="form-control" id="txt_Correo" readonly>
+						<div class="form-text">El correo es tu forma de entrar y no se puede cambiar.</div>
+					</div>
+					<div class="editar_Archivos small text-muted" id="lbl_Archivos"></div>
+
+					<div class="editar_Botones">
+						<button type="submit" class="btn btn-primary" id="btn_Guardar_Perfil" disabled>Guardar cambios</button>
+						<button type="button" class="btn btn-outline-secondary" id="btn_Descartar" disabled>Descartar</button>
+						<a class="btn btn-link ms-auto" id="lnk_Volver" href="perfil.html">Ver mi perfil <i class="bi bi-arrow-right"></i></a>
+					</div>
+				</form>
 			</div>
 
-			<!-- solo Administrador: cambiar roles -->
-			<div class="col-12 d-none" id="bloque_Roles">
-				<div class="caja_Blanca">
-					<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-						<h5 class="mb-0">Usuarios y roles</h5>
-						<select class="form-select form-select-sm w-auto" id="cbo_Filtro_Rol">
-							<option value="">Todos los roles</option>
-							<option>Administrador</option>
-							<option>Organizador</option>
-							<option>Cliente</option>
-						</select>
-					</div>
-					<div class="table-responsive">
-						<table class="table align-middle mb-0">
-							<thead><tr><th>Nombre</th><th>Correo</th><th>Puntos</th><th>Rol</th></tr></thead>
-							<tbody id="tabla_Usuarios"></tbody>
-						</table>
-					</div>
-				</div>
+			<div class="col-lg-5">
+				<section class="editar_Caja">
+					<h2 class="editar_Titulo">Cuenta y seguridad</h2>
+					<ul class="editar_Lista">
+						<li><i class="bi bi-person-badge"></i><div><strong>Tipo de cuenta</strong><span id="lbl_Tipo_Cuenta"></span></div></li>
+						<li><i class="bi bi-calendar-check"></i><div><strong>Miembro desde</strong><span id="lbl_Desde"></span></div></li>
+						<li><i class="bi bi-box-arrow-in-right"></i><div><strong>Forma de entrar</strong><span id="lbl_Proveedor"></span></div></li>
+					</ul>
+					<button type="button" class="btn btn-outline-secondary w-100 mb-2" id="btn_Cambiar_Clave"><i class="bi bi-key"></i> Cambiar contraseña</button>
+					<button type="button" class="btn btn-outline-danger w-100" onclick="cerrar_Sesion()"><i class="bi bi-box-arrow-left"></i> Cerrar sesión</button>
+				</section>
 			</div>
 		</div>
 	</main>

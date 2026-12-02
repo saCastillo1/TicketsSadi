@@ -14,10 +14,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Saray: una cuenta deshabilitada por el Administrador no puede hacer nada
+    function cuenta_Activa() {
+      return sesion_Iniciada() &&
+             !get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('deshabilitado', false);
+    }
+
     function tiene_Rol(rol) {
       return sesion_Iniciada() &&
              exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('rol', '') == rol;
+             get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('rol', '') == rol &&
+             !get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('deshabilitado', false);
     }
 
     function es_Administrador() {
@@ -171,7 +178,7 @@ service cloud.firestore {
 
       // Saray: solo los clientes compran (Administrador y Organizador solo administran)
       allow create: if compra_Valida() &&
-                       sesion_Iniciada() && request.resource.data.cliente_Uid == request.auth.uid &&
+                       cuenta_Activa() && request.resource.data.cliente_Uid == request.auth.uid &&
                        !es_Gestor();
 
       // check-in: el ticket solo puede pasar de Activa a Usada
@@ -250,7 +257,9 @@ service cloud.firestore {
         // el dueño edita su perfil, o sus puntos al comprar/canjear (transacción de la compra);
         // nunca su propio rol
         (sesion_Iniciada() && usuario_Id == request.auth.uid &&
-         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos']) &&
+         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos', 'likes_Vistos', 'coleccion_Eventos']) &&
+         request.resource.data.get('coleccion_Eventos', []) is list &&
+         request.resource.data.get('likes_Vistos', 0) is int && request.resource.data.get('likes_Vistos', 0) >= 0 &&
          request.resource.data.get('eventos_Ocultos', []) is list &&
          request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
          request.resource.data.get('puntos', 0) is int && request.resource.data.get('puntos', 0) >= 0) ||
@@ -272,7 +281,8 @@ service cloud.firestore {
     match /usuarios/{usuario_Id}/seguidores/{seguidor_Uid} {
       allow read: if sesion_Iniciada();
       allow create: if sesion_Iniciada() && seguidor_Uid == request.auth.uid && usuario_Id != request.auth.uid &&
-                       request.resource.data.keys().hasOnly(['fecha']) &&
+                       request.resource.data.keys().hasOnly(['fecha', 'seguidor_Uid']) &&
+                       request.resource.data.get('seguidor_Uid', request.auth.uid) == request.auth.uid &&
                        request.resource.data.fecha == request.time;
       allow delete: if sesion_Iniciada() && seguidor_Uid == request.auth.uid;
       allow update: if false;
@@ -298,7 +308,7 @@ service cloud.firestore {
       allow read: if sesion_Iniciada();
 
       // solo publica quien tiene una compra de ese evento en estado "Usada" (hizo check-in)
-      allow create: if sesion_Iniciada() &&
+      allow create: if cuenta_Activa() &&
                        request.resource.data.usuario_Id == request.auth.uid &&
                        request.resource.data.usuario_Nombre is string &&
                        request.resource.data.evento_Id is string &&
@@ -354,6 +364,11 @@ service cloud.firestore {
     }
 
     // consulta de "mis likes" en todas las publicaciones (collectionGroup)
+    // a quién sigue una persona (collectionGroup por seguidor_Uid)
+    match /{ruta=**}/seguidores/{seguidor_Uid} {
+      allow read: if sesion_Iniciada();
+    }
+
     match /{ruta=**}/likes/{like_Uid} {
       allow read: if sesion_Iniciada();
     }

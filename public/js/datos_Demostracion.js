@@ -67,12 +67,13 @@ const demo_Eventos = [
 ];
 
 // Saray: cada evento queda aprobado y con su reserva de lugar para ese día
-// (un lugar, un evento por día). Los eventos que ya existían sin reserva también la reciben.
+// (un lugar, un evento por día). Los eventos que ya existían sin reserva también la reciben,
+// y cada perfil recibe en su colección los eventos que ya había comprado.
 function cargar_Demostracion(uid) {
 	const db = firebase.firestore();
 	const marca = firebase.firestore.FieldValue.serverTimestamp;
 
-	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get(), db.collection('reservas').get()]).then(function (consultas) {
+	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get(), db.collection('reservas').get(), db.collection('compras').get()]).then(function (consultas) {
 		const lugares_Por_Nombre = {};
 		consultas[0].forEach(doc => { lugares_Por_Nombre[doc.data().nombre] = { id: doc.id, nombre: doc.data().nombre }; });
 		const eventos_Existentes = {};
@@ -142,6 +143,17 @@ function cargar_Demostracion(uid) {
 				});
 				creados.tipos++;
 			});
+		});
+
+		// colección pública de cada perfil: los eventos que cada cliente ya había comprado
+		const por_Cliente = {};
+		consultas[3].forEach(function (doc) {
+			const c = doc.data();
+			if (!c.cliente_Uid || !c.evento_Id) return;
+			(por_Cliente[c.cliente_Uid] = por_Cliente[c.cliente_Uid] || new Set()).add(c.evento_Id);
+		});
+		Object.keys(por_Cliente).forEach(function (uid) {
+			lote.update(db.collection('usuarios').doc(uid), { coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, [...por_Cliente[uid]]) });
 		});
 
 		return lote.commit().then(() => creados);

@@ -1892,3 +1892,974 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 	margin-top: 14px;
 	padding: 12px 14px;
 }
+
+/* =========================================================
+   Saray: Mi cuenta (editar perfil con vista previa en vivo)
+   ========================================================= */
+.editar_Perfil{
+	padding-bottom: 3rem;
+	padding-top: 1.5rem;
+}
+
+.editar_Vista{
+	background: #FFFFFF;
+	border-radius: 24px;
+	box-shadow: 0 10px 30px rgba(64, 43, 71, .08);
+	overflow: hidden;
+}
+
+.editar_Banner{
+	background: var(--color_Violeta_Noche) center / cover no-repeat;
+	height: 190px;
+	position: relative;
+}
+
+.editar_Cambiar{
+	background: rgba(1, 0, 48, .55);
+	border-radius: 999px;
+	bottom: 14px;
+	color: #FFFFFF;
+	cursor: pointer;
+	font-size: .85rem;
+	padding: 7px 14px;
+	position: absolute;
+	right: 14px;
+	transition: background .15s;
+}
+
+.editar_Cambiar:hover{
+	background: rgba(1, 0, 48, .8);
+}
+
+.editar_Fila{
+	align-items: flex-end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 22px;
+	padding: 0 32px 26px;
+}
+
+.editar_Foto_Caja{
+	margin-top: -60px;
+	position: relative;
+}
+
+.editar_Foto{
+	align-items: center;
+	background: var(--color_Lila) center / cover no-repeat;
+	border: 4px solid #FFFFFF;
+	border-radius: 50%;
+	color: #FFFFFF;
+	display: flex;
+	font-family: var(--letra_Titulos);
+	font-size: 3rem;
+	height: 128px;
+	justify-content: center;
+	width: 128px;
+}
+
+.editar_Foto_Boton{
+	align-items: center;
+	background: var(--color_Sombra);
+	border: 3px solid #FFFFFF;
+	border-radius: 50%;
+	bottom: 4px;
+	color: #FFFFFF;
+	cursor: pointer;
+	display: flex;
+	height: 38px;
+	justify-content: center;
+	position: absolute;
+	right: 4px;
+	width: 38px;
+}
+
+.editar_Foto_Boton:hover{
+	background: var(--color_Lila);
+}
+
+.editar_Datos{
+	flex: 1;
+	min-width: 220px;
+}
+
+.editar_Datos h1{
+	color: var(--color_Violeta_Noche);
+	font-size: 2rem;
+	margin: 0;
+	word-break: break-word;
+}
+
+.editar_Datos p{
+	color: var(--color_Gris);
+	margin: 2px 0 10px;
+}
+
+.editar_Insignias{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.editar_Insignias span{
+	background: var(--color_Fondo);
+	border-radius: 999px;
+	color: var(--color_Violeta_Noche);
+	font-size: .82rem;
+	font-weight: 600;
+	padding: 4px 12px;
+}
+
+.editar_Insignias .bi-star-fill{
+	color: #F2C94C;
+}
+
+.editar_Caja{
+	background: #FFFFFF;
+	border-radius: 22px;
+	box-shadow: 0 10px 30px rgba(64, 43, 71, .06);
+	height: 100%;
+	padding: 26px 28px;
+}
+
+.editar_Titulo{
+	color: var(--color_Violeta_Noche);
+	font-size: 1.4rem;
+	margin-bottom: 4px;
+}
+
+.editar_Ayuda{
+	color: var(--color_Gris);
+	font-size: .9rem;
+	margin-bottom: 20px;
+}
+
+.editar_Contador{
+	color: var(--color_Gris);
+	display: flex;
+	font-size: .78rem;
+	justify-content: space-between;
+	margin-top: 4px;
+}
+
+.editar_Archivos{
+	min-height: 1.2em;
+}
+
+.editar_Botones{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 18px;
+}
+
+.editar_Lista{
+	list-style: none;
+	margin: 14px 0 20px;
+	padding: 0;
+}
+
+.editar_Lista li{
+	border-bottom: 1px solid #EEE9F6;
+	display: flex;
+	gap: 14px;
+	padding: 12px 0;
+}
+
+.editar_Lista li:last-child{
+	border-bottom: 0;
+}
+
+.editar_Lista i{
+	color: var(--color_Lila);
+	font-size: 1.2rem;
+}
+
+.editar_Lista strong{
+	display: block;
+	font-size: .9rem;
+}
+
+.editar_Lista span{
+	color: var(--color_Gris);
+	font-size: .88rem;
+}
+
+@media (max-width: 576px){
+	.editar_Fila{
+		justify-content: center;
+		padding: 0 18px 22px;
+		text-align: center;
+	}
+
+	.editar_Insignias{
+		justify-content: center;
+	}
+
+	.editar_Caja{
+		padding: 22px 18px;
+	}
+}
+
+/* Saray: errores de la tarjeta en el mismo campo (sin ventanas) */
+.campo_Vidrio.is-invalid{
+	border-color: #FF6B7A !important;
+	box-shadow: 0 0 0 3px rgba(255, 107, 122, .2) !important;
+}
+
+.caja_Oscura .invalid-feedback{
+	color: #FF9AA5;
+	font-size: .8rem;
+}
+
+/* Saray: en Mis entradas el ticket es más angosto, más bajo y alineado con el título */
+.lista_Entradas{
+	gap: 18px;
+}
+
+.lista_Entradas .ticket_Papel{
+	box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+	margin: 0;
+	max-width: 620px;
+}
+
+.lista_Entradas .papel_Cuerpo{
+	padding: 18px 22px;
+}
+
+.lista_Entradas .papel_Titulo{
+	font-size: 1.5rem;
+	margin: 4px 0 10px;
+}
+
+.lista_Entradas .papel_Datos{
+	gap: 6px 18px;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	margin-bottom: 10px;
+}
+
+.lista_Entradas .papel_Talon{
+	padding: 14px;
+}
+
+
+/* =========================================================
+   Saray: barra simple (atrás · marca · tres barras) y menú lateral
+   ========================================================= */
+.barra_Simple{
+	padding: 10px 0;
+}
+
+.barra_Simple .navbar-brand{
+	color: #FFFFFF;
+	font-size: 1.25rem;
+	margin: 0 0 0 4px;
+	text-decoration: none;
+}
+
+.boton_Barra{
+	align-items: center;
+	background: rgba(255, 255, 255, .1);
+	border: 1px solid rgba(255, 229, 241, .25);
+	border-radius: 12px;
+	color: #FFFFFF;
+	display: inline-flex;
+	font-size: 1.35rem;
+	height: 42px;
+	justify-content: center;
+	transition: background .15s;
+	width: 42px;
+}
+
+.boton_Barra:hover{
+	background: rgba(255, 255, 255, .22);
+	color: #FFFFFF;
+}
+
+.punto_Aviso{
+	background: #F042FF;
+	border: 2px solid #FFFFFF;
+	border-radius: 50%;
+	height: 12px;
+	position: absolute;
+	right: -3px;
+	top: -3px;
+	width: 12px;
+}
+
+.menu_Lateral{
+	--bs-offcanvas-width: 300px;
+	border: 0 !important;
+	border-radius: 24px 0 0 24px;
+}
+
+.menu_Lateral .offcanvas-header{
+	padding: 22px 22px 8px;
+}
+
+.menu_Marca{
+	align-items: center;
+	color: var(--color_Violeta_Noche);
+	display: flex;
+	font-family: var(--letra_Marca);
+	font-size: 1.2rem;
+	gap: 8px;
+	text-decoration: none;
+}
+
+.menu_Marca img{
+	height: 30px;
+}
+
+.menu_Usuario_Caja{
+	align-items: center;
+	background: var(--color_Fondo);
+	border-radius: 16px;
+	display: flex;
+	gap: 12px;
+	margin-bottom: 18px;
+	padding: 12px;
+}
+
+.menu_Usuario_Caja strong{
+	color: var(--color_Violeta_Noche);
+	display: block;
+	max-width: 170px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.menu_Usuario_Caja small{
+	color: var(--color_Gris);
+}
+
+.menu_Usuario_Caja .bi-star-fill{
+	color: #F2C94C;
+}
+
+.avatar_Menu.grande{
+	color: #FFFFFF;
+	flex: none;
+	font-size: 1.1rem;
+	height: 46px;
+	width: 46px;
+}
+
+.menu_Opciones{
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.menu_Opcion{
+	align-items: center;
+	background: transparent;
+	border: 0;
+	border-radius: 12px;
+	color: var(--color_Sombra);
+	display: flex;
+	gap: 14px;
+	padding: 11px 14px;
+	position: relative;
+	text-align: left;
+	text-decoration: none;
+	width: 100%;
+}
+
+.menu_Opcion i{
+	color: var(--color_Gris);
+	font-size: 1.1rem;
+}
+
+.menu_Opcion:hover{
+	background: var(--color_Fondo);
+	color: var(--color_Violeta_Noche);
+}
+
+.menu_Opcion.activa{
+	background: var(--color_Lila);
+	color: #FFFFFF;
+	font-weight: 600;
+}
+
+.menu_Opcion.activa i{
+	color: #FFFFFF;
+}
+
+.menu_Opcion .punto_Aviso{
+	border-color: transparent;
+	position: static;
+	margin-left: auto;
+}
+
+.menu_Opcion.salida{
+	border-top: 1px solid #EEE9F6;
+	border-radius: 0;
+	margin-top: 18px;
+	padding-top: 16px;
+}
+
+/* =========================================================
+   Saray: seguir personas (perfil, siguiendo y buscar)
+   ========================================================= */
+.boton_Seguir{
+	cursor: pointer;
+}
+
+.boton_Seguir.siguiendo{
+	background: #FFFFFF;
+	color: var(--color_Violeta_Noche);
+}
+
+.boton_Seguir.ocupado{
+	opacity: .6;
+	pointer-events: none;
+}
+
+.avatar_Persona{
+	align-items: center;
+	border-radius: 50%;
+	color: #FFFFFF;
+	display: inline-flex;
+	flex: none;
+	font-weight: 700;
+	height: 52px;
+	justify-content: center;
+	object-fit: cover;
+	width: 52px;
+}
+
+.lista_Personas{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+}
+
+.tarjeta_Persona{
+	align-items: center;
+	background: #FFFFFF;
+	border-radius: 18px;
+	box-shadow: 0 6px 18px rgba(64, 43, 71, .06);
+	color: var(--color_Violeta_Noche);
+	display: flex;
+	flex-direction: column;
+	font-size: .88rem;
+	font-weight: 600;
+	gap: 8px;
+	padding: 14px 10px;
+	text-align: center;
+	text-decoration: none;
+	width: 120px;
+}
+
+.tarjeta_Persona span{
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tarjeta_Persona:hover{
+	box-shadow: 0 8px 22px rgba(131, 80, 196, .2);
+}
+
+.galeria_Perfil{
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.foto_Perfil{
+	aspect-ratio: 1;
+	border-radius: 14px;
+	display: block;
+	overflow: hidden;
+	position: relative;
+}
+
+.foto_Perfil img{
+	height: 100%;
+	object-fit: cover;
+	transition: transform .3s;
+	width: 100%;
+}
+
+.foto_Perfil:hover img{
+	transform: scale(1.04);
+}
+
+.foto_Perfil span{
+	background: rgba(1, 0, 48, .6);
+	border-radius: 999px;
+	bottom: 8px;
+	color: #FFFFFF;
+	font-size: .78rem;
+	left: 8px;
+	padding: 2px 9px;
+	position: absolute;
+}
+
+.buscador_Personas{
+	max-width: 620px;
+	position: relative;
+}
+
+.buscador_Personas i{
+	color: var(--color_Gris);
+	left: 18px;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.buscador_Personas input{
+	border-radius: 999px;
+	padding: 14px 20px 14px 46px;
+}
+
+.subtitulo_Buscar{
+	color: var(--color_Violeta_Noche);
+	font-family: var(--letra_Titulos);
+	font-size: 1.15rem;
+	margin: 0;
+}
+
+.resultados_Personas{
+	display: grid;
+	gap: 10px;
+	max-width: 760px;
+}
+
+.resultado_Persona{
+	align-items: center;
+	background: #FFFFFF;
+	border-radius: 18px;
+	box-shadow: 0 6px 18px rgba(64, 43, 71, .05);
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	padding: 12px 16px;
+}
+
+.resultado_Datos{
+	align-items: center;
+	color: inherit;
+	display: flex;
+	gap: 14px;
+	min-width: 0;
+	text-decoration: none;
+}
+
+.resultado_Datos strong{
+	color: var(--color_Violeta_Noche);
+	display: block;
+}
+
+.resultado_Datos small{
+	color: var(--color_Gris);
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.resultado_Persona .btn{
+	border-radius: 999px;
+	flex: none;
+}
+
+/* =========================================================
+   Saray: murales (lista, galería, foto abierta y subir foto)
+   ========================================================= */
+.lista_Murales{
+	display: grid;
+	gap: 18px;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.tarjeta_Mural{
+	background: #FFFFFF;
+	border: 2px solid transparent;
+	border-radius: 20px;
+	box-shadow: 0 8px 22px rgba(64, 43, 71, .07);
+	overflow: hidden;
+}
+
+.tarjeta_Mural.mio{
+	border-color: var(--color_Lila);
+	box-shadow: 0 10px 26px rgba(131, 80, 196, .25);
+}
+
+.tarjeta_Mural.cerrado .tarjeta_Mural_Foto{
+	filter: grayscale(.5);
+}
+
+.tarjeta_Mural_Foto{
+	background: var(--color_Violeta_Noche) center / cover no-repeat;
+	height: 150px;
+	padding: 12px;
+	position: relative;
+}
+
+.etiqueta_Vivo,
+.etiqueta_Cerrado,
+.etiqueta_Mio{
+	align-items: center;
+	border-radius: 999px;
+	display: inline-flex;
+	font-size: .75rem;
+	font-weight: 700;
+	gap: 6px;
+	padding: 4px 10px;
+}
+
+.etiqueta_Vivo{
+	background: #FFFFFF;
+	color: #1E7F4F;
+}
+
+.etiqueta_Vivo .punto_Estado{
+	background: #2EBD6B;
+	border-radius: 50%;
+	display: inline-block;
+	height: 8px;
+	width: 8px;
+}
+
+.etiqueta_Cerrado{
+	background: rgba(1, 0, 48, .65);
+	color: #FFFFFF;
+}
+
+.etiqueta_Mio{
+	background: var(--color_Lila);
+	bottom: 12px;
+	color: #FFFFFF;
+	left: 12px;
+	position: absolute;
+}
+
+.etiqueta_Mio.suave{
+	background: rgba(1, 0, 48, .65);
+}
+
+.etiqueta_Mio .bi-star-fill{
+	color: #F2C94C;
+}
+
+.tarjeta_Mural_Cuerpo{
+	padding: 14px 16px 16px;
+}
+
+.tarjeta_Mural_Cuerpo h3{
+	color: var(--color_Violeta_Noche);
+	font-size: 1.25rem;
+	margin: 0;
+}
+
+.tarjeta_Mural_Cuerpo small{
+	color: var(--color_Gris);
+}
+
+.tarjeta_Mural_Datos{
+	color: var(--color_Gris);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: .85rem;
+	gap: 6px 14px;
+	margin: 10px 0 12px;
+}
+
+.tarjeta_Mural_Botones{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.tarjeta_Mural_Botones .btn{
+	border-radius: 999px;
+}
+
+.galeria_Encabezado{
+	align-items: flex-end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	justify-content: space-between;
+	margin-bottom: 18px;
+}
+
+.enlace_Volver{
+	background: none;
+	border: 0;
+	color: var(--color_Lila);
+	font-weight: 600;
+	margin-bottom: 6px;
+	padding: 0;
+}
+
+.aviso_Mural{
+	background: #FFFFFF;
+	border-left: 4px solid var(--color_Lila);
+	border-radius: 0 12px 12px 0;
+	color: var(--color_Violeta_Noche);
+	font-size: .9rem;
+	padding: 10px 14px;
+}
+
+/* cuadrícula tipo galería: algunas fotos ocupan dos espacios */
+.galeria_Mural{
+	display: grid;
+	gap: 10px;
+	grid-auto-flow: dense;
+	grid-auto-rows: 200px;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.foto_Mural{
+	background: var(--color_Violeta_Noche);
+	border: 0;
+	border-radius: 18px;
+	overflow: hidden;
+	padding: 0;
+	position: relative;
+}
+
+.foto_Mural.grande{
+	grid-column: span 2;
+	grid-row: span 2;
+}
+
+.foto_Mural img{
+	height: 100%;
+	object-fit: cover;
+	transition: transform .35s;
+	width: 100%;
+}
+
+.foto_Mural:hover img{
+	transform: scale(1.04);
+}
+
+.foto_Mural_Pie{
+	background: linear-gradient(transparent, rgba(1, 0, 48, .7));
+	bottom: 0;
+	color: #FFFFFF;
+	display: flex;
+	font-size: .82rem;
+	justify-content: space-between;
+	left: 0;
+	padding: 24px 12px 10px;
+	position: absolute;
+	right: 0;
+	text-align: left;
+}
+
+.foto_Mural_Pie span:first-child{
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (max-width: 576px){
+	.galeria_Mural{
+		grid-auto-rows: 150px;
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+/* foto abierta */
+.visor_Foto .modal-content{
+	background: #FFFFFF;
+	border: 0;
+	border-radius: 22px;
+	overflow: hidden;
+}
+
+.visor_Imagen{
+	align-items: center;
+	background: #010030;
+	display: flex;
+	justify-content: center;
+	max-height: 75vh;
+	position: relative;
+}
+
+.visor_Imagen img{
+	max-height: 75vh;
+	max-width: 100%;
+	object-fit: contain;
+}
+
+.visor_Flecha{
+	align-items: center;
+	background: rgba(255, 255, 255, .85);
+	border: 0;
+	border-radius: 50%;
+	color: var(--color_Violeta_Noche);
+	display: flex;
+	font-size: 1.2rem;
+	height: 42px;
+	justify-content: center;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 42px;
+}
+
+.visor_Flecha.izquierda{ left: 12px; }
+.visor_Flecha.derecha{ right: 12px; }
+
+.visor_Cerrar{
+	position: absolute;
+	right: 14px;
+	top: 14px;
+}
+
+.visor_Pie{
+	align-items: center;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	padding: 14px 18px;
+}
+
+.visor_Autor{
+	align-items: center;
+	color: var(--color_Violeta_Noche);
+	display: flex;
+	gap: 10px;
+	text-decoration: none;
+}
+
+.visor_Autor strong{
+	display: block;
+}
+
+.visor_Autor small{
+	color: var(--color_Gris);
+	display: block;
+	font-size: .78rem;
+}
+
+.visor_Autor .avatar_Menu{
+	color: #FFFFFF;
+	height: 40px;
+	width: 40px;
+}
+
+.visor_Autor:hover strong{
+	text-decoration: underline;
+}
+
+.boton_Like{
+	background: var(--color_Fondo);
+	border: 0;
+	border-radius: 999px;
+	color: var(--color_Violeta_Noche);
+	font-weight: 600;
+	padding: 8px 16px;
+}
+
+.boton_Like:hover:not(:disabled){
+	background: #FBE3EE;
+	color: #D6336C;
+}
+
+.boton_Like.activo{
+	background: #FBE3EE;
+	color: #D6336C;
+}
+
+.boton_Like:disabled{
+	cursor: default;
+}
+
+/* subir foto */
+.modal_Subir{
+	border: 0;
+	border-radius: 22px;
+}
+
+.zona_Foto{
+	align-items: center;
+	background: var(--color_Fondo) center / cover no-repeat;
+	border: 2px dashed #CFC4E6;
+	border-radius: 18px;
+	color: var(--color_Gris);
+	cursor: pointer;
+	display: flex;
+	height: 280px;
+	justify-content: center;
+	text-align: center;
+	width: 100%;
+}
+
+.zona_Foto i{
+	color: var(--color_Lila);
+	font-size: 2rem;
+}
+
+/* Saray: mapa de estadio para deportes (cancha en el centro) */
+.cancha{
+	fill: #2E7D4F;
+}
+
+.cancha_Linea{
+	fill: none;
+	stroke: rgba(255, 255, 255, .75);
+	stroke-width: 2;
+}
+
+.texto_Cancha{
+	fill: rgba(255, 255, 255, .9);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 4px;
+}
+
+/* Saray: evento reprogramado (se adelantó o se atrasó) */
+.etiqueta_Cambio{
+	background: #F2C94C;
+	border-radius: 6px;
+	bottom: 10px;
+	color: #262423;
+	font-size: .75rem;
+	font-weight: 700;
+	left: 10px;
+	padding: 3px 10px;
+	position: absolute;
+}
+
+.etiqueta_Cambio.en_Slide{
+	display: inline-block;
+	margin-bottom: 10px;
+	position: static;
+}
+
+.tarjeta_Cambio{
+	color: #B7791F;
+	font-size: .78rem;
+	text-decoration: line-through;
+}
+
+.aviso_Cambio{
+	background: rgba(242, 201, 76, .18);
+	border-radius: 8px;
+	color: #F2C94C;
+	display: inline-block;
+	font-size: .9rem;
+	margin-top: 6px;
+	padding: 4px 10px;
+}
+
+/* Saray: el QR lleva borde blanco (zona de silencio) para que la cámara lo lea mejor */
+.qr_Blanco{
+	background: #FFFFFF;
+	border-radius: 8px;
+	display: inline-block;
+	padding: 8px;
+}

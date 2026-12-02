@@ -1,86 +1,89 @@
 // =========================================================
-// Tickets Sadi - menú y pie de página comunes
-// El menú cambia según el rol de quien inició sesión (lo vuelve a dibujar sesion.js).
-// roles: null = se muestra a todos · 'sesion' = cualquiera con sesión · [lista] = solo esos roles
+// Tickets Sadi - barra superior, menú lateral y pie de página (área de clientes)
+// Barra: botón para volver atrás · marca · botón de tres barras que abre el menú lateral.
+// El menú cambia según el rol (lo vuelve a dibujar sesion.js cuando sabe quién entró).
+// roles: null = todos · 'sesion' = cualquiera con sesión · 'cliente' = solo clientes ·
+//        'gestor' = Administrador y Organizador
 // =========================================================
 
 const opciones_Menu = [
-	{ texto: 'Cartelera', url: 'cartelera.html', roles: null },
-	{ texto: 'Mis entradas', url: 'mis_Entradas.html', roles: 'sesion' },
-	{ texto: 'Mural', url: 'modulo_Mural.html', roles: 'sesion' },
-	{ texto: 'Check-in', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
-	{ texto: 'Administración', url: 'admin_Catalogo.html', roles: ['Administrador', 'Organizador'] },
-	{ texto: 'Reportes', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
-	{ texto: 'Acerca de', url: 'modulo_Acerca_De.html', roles: null }
+	{ texto: 'Cartelera', icono: 'bi-house', url: 'cartelera.html', roles: null },
+	{ texto: 'Mural', icono: 'bi-images', url: 'modulo_Mural.html', roles: 'cliente', aviso: true },
+	{ texto: 'Mis entradas', icono: 'bi-ticket-perforated', url: 'mis_Entradas.html', roles: 'cliente' },
+	{ texto: 'Buscar personas', icono: 'bi-search', url: 'buscar.html', roles: 'cliente' },
+	{ texto: 'Mi perfil', icono: 'bi-person', url: 'perfil.html', roles: 'cliente' },
+	{ texto: 'Mi cuenta', icono: 'bi-gear', url: 'modulo_Usuarios.html', roles: 'sesion' },
+	{ texto: 'Administración', icono: 'bi-speedometer2', url: 'admin_Catalogo.html', roles: 'gestor' },
+	{ texto: 'Acerca de', icono: 'bi-info-circle', url: 'modulo_Acerca_De.html', roles: null }
 ];
 
 function opcion_Visible(opcion, rol) {
+	const gestor = rol === 'Administrador' || rol === 'Organizador';
 	if (!opcion.roles) return true;
 	if (opcion.roles === 'sesion') return !!rol;
-	return opcion.roles.indexOf(rol) !== -1;
+	if (opcion.roles === 'cliente') return rol === 'Cliente';
+	if (opcion.roles === 'gestor') return gestor;
+	return false;
 }
 
-// usuario: null si no hay sesión, o el perfil { nombre, rol, foto_Url, ... }
+// volver atrás: si se llegó desde otra página del sitio se regresa a ella; si no, a la cartelera
+function volver_Atras() {
+	const del_Sitio = document.referrer && document.referrer.indexOf(location.origin) === 0;
+	if (del_Sitio && history.length > 1) history.back();
+	else document.location.href = 'cartelera.html';
+}
+
+// usuario: null si no hay sesión, o el perfil { nombre, rol, foto_Url, puntos, ... }
 function dibujar_Menu(usuario) {
 	const pagina_Actual = location.pathname.split('/').pop() || 'index.html';
 	const rol = usuario ? usuario.rol : null;
+	const en_Inicio = pagina_Actual === 'cartelera.html';
 
-	// Administrador y Organizador trabajan en el área administrativa: aquí solo ven la cartelera
-	const es_Gestor = rol === 'Administrador' || rol === 'Organizador';
-	let enlaces = '';
-	opciones_Menu.forEach(function (opcion) {
-		if (!opcion_Visible(opcion, rol)) return;
-		if (es_Gestor && opcion.url !== 'cartelera.html') return;
-		const activo = opcion.url === pagina_Actual ? ' active' : '';
-		enlaces += '<li class="nav-item"><a class="nav-link' + activo + '" href="' + opcion.url + '">' + opcion.texto + '</a></li>';
-	});
+	const opciones = opciones_Menu.filter(o => opcion_Visible(o, rol)).map(o =>
+		'<a class="menu_Opcion' + (o.url === pagina_Actual ? ' activa' : '') + '" href="' + o.url + '">' +
+			'<i class="bi ' + o.icono + '"></i><span>' + o.texto + '</span>' +
+			(o.aviso ? '<span class="punto_Aviso d-none" data-aviso-likes></span>' : '') + '</a>').join('');
 
-	let zona_Usuario;
+	let cabeza_Menu;
 	if (usuario) {
 		const nombre = document.createElement('span');
-		nombre.textContent = usuario.nombre;
+		nombre.textContent = usuario.nombre || '';
 		const avatar = usuario.foto_Url
-			? '<img class="avatar_Menu" src="' + encodeURI(usuario.foto_Url) + '" alt="">'
-			: '<span class="avatar_Menu avatar_Inicial">' + nombre.innerHTML.charAt(0).toUpperCase() + '</span>';
-		// menú desplegable del usuario: Mi perfil, Mis entradas, Salir
-		zona_Usuario =
-			'<div class="dropdown">' +
-				'<button class="boton_Usuario dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">' +
-					avatar + '<span class="nombre_Menu">' + nombre.innerHTML + '</span>' +
-				'</button>' +
-				'<ul class="dropdown-menu dropdown-menu-end menu_Usuario">' +
-					'<li class="px-3 py-2 small text-muted">' + rol + '</li>' +
-					(es_Gestor
-						? '<li><a class="dropdown-item" href="admin_Catalogo.html"><i class="bi bi-speedometer2"></i> Administración</a></li>' +
-						  '<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>'
-						: '<li><a class="dropdown-item" href="perfil.html"><i class="bi bi-person"></i> Mi perfil</a></li>' +
-						  '<li><a class="dropdown-item" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a></li>' +
-						  '<li><a class="dropdown-item" href="mis_Entradas.html"><i class="bi bi-ticket-perforated"></i> Mis entradas</a></li>') +
-					'<li><hr class="dropdown-divider"></li>' +
-					'<li><button class="dropdown-item" type="button" onclick="cerrar_Sesion()">Salir</button></li>' +
-				'</ul>' +
-			'</div>';
+			? '<img class="avatar_Menu grande" src="' + encodeURI(usuario.foto_Url) + '" alt="">'
+			: '<span class="avatar_Menu grande avatar_Inicial">' + nombre.innerHTML.charAt(0).toUpperCase() + '</span>';
+		cabeza_Menu = '<div class="menu_Usuario_Caja">' + avatar + '<div><strong>' + nombre.innerHTML + '</strong>' +
+			'<small>' + (rol === 'Cliente' ? '<i class="bi bi-star-fill"></i> ' + (usuario.puntos || 0).toLocaleString('es-CR') + ' puntos' : rol) + '</small></div></div>';
 	} else {
-		zona_Usuario = '<a class="btn btn-light btn-sm" href="modulo_Usuarios.html">Ingresar</a>';
+		cabeza_Menu = '<a class="btn btn-primary w-100 mb-2" href="modulo_Usuarios.html">Iniciar sesión</a>';
 	}
 
 	document.querySelector('#menu_Principal').innerHTML =
-		'<nav class="navbar navbar-expand-lg navbar-dark barra_Menu">' +
-		'<div class="container">' +
-		'<a class="navbar-brand fw-bold" href="cartelera.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
-		'<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lista_Menu" ' +
-		'aria-controls="lista_Menu" aria-expanded="false" aria-label="Abrir menú">' +
-		'<span class="navbar-toggler-icon"></span></button>' +
-		'<div class="collapse navbar-collapse" id="lista_Menu">' +
-		'<ul class="navbar-nav ms-auto me-lg-3">' + enlaces + '</ul>' +
-		(es_Gestor ? '<a class="btn btn-light btn-sm me-lg-3 my-2 my-lg-0" href="admin_Catalogo.html"><i class="bi bi-speedometer2"></i> Volver a administración</a>' : '') +
-		zona_Usuario +
-		'</div></div></nav>';
+		'<nav class="barra_Menu barra_Simple">' +
+			'<div class="container d-flex align-items-center gap-2">' +
+				(en_Inicio ? '' : '<button type="button" class="boton_Barra" onclick="volver_Atras()" aria-label="Volver atrás" title="Volver atrás"><i class="bi bi-arrow-left"></i></button>') +
+				'<a class="navbar-brand fw-bold" href="cartelera.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
+				'<button type="button" class="boton_Barra ms-auto position-relative" data-bs-toggle="offcanvas" data-bs-target="#menu_Lateral" aria-controls="menu_Lateral" aria-label="Abrir menú">' +
+					'<i class="bi bi-list"></i><span class="punto_Aviso d-none" data-aviso-likes></span></button>' +
+			'</div>' +
+		'</nav>' +
+		'<div class="offcanvas offcanvas-end menu_Lateral" tabindex="-1" id="menu_Lateral" aria-label="Menú">' +
+			'<div class="offcanvas-header">' +
+				'<a class="menu_Marca" href="cartelera.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
+				'<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar menú"></button>' +
+			'</div>' +
+			'<div class="offcanvas-body">' +
+				cabeza_Menu +
+				'<div class="menu_Opciones">' + opciones + '</div>' +
+				(usuario ? '<button class="menu_Opcion salida" type="button" onclick="cerrar_Sesion()"><i class="bi bi-box-arrow-left"></i><span>Salir</span></button>' : '') +
+			'</div>' +
+		'</div>';
 
 	document.querySelector('#pie_Pagina').innerHTML =
 		'<footer><div class="container">Tickets Sadi · ITI-621 Tecnologías y Sistemas Web III · UTN Sede del Pacífico' +
 		'<div class="aviso_Academico">Proyecto académico: los artistas se usan solo como ejemplo. Los eventos y las ventas son simulados.</div>' +
 		'</div></footer>';
+
+	if (usuario && rol === 'Cliente' && typeof revisar_Likes_Nuevos === 'function') revisar_Likes_Nuevos(usuario);
 }
 
 // letras de la marca y del texto (Google Fonts), una sola vez para todas las páginas

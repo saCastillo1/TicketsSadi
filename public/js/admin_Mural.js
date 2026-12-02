@@ -33,7 +33,16 @@ esperar_Usuario().then(function (perfil) {
 		lista_Publicaciones = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
 		mostrar_Todo();
 	}, mostrar_Error);
+
+	// autores de las fotos (correo y si la cuenta está deshabilitada)
+	db.collection('usuarios').onSnapshot(function (consulta) {
+		autores = {};
+		consulta.docs.forEach(doc => { autores[doc.id] = doc.data(); });
+		mostrar_Fotos();
+	});
 });
+
+var autores = {};
 
 // el contador se actualiza solo cada 30 segundos
 setInterval(mostrar_Todo, 30000);
@@ -152,12 +161,19 @@ function mostrar_Fotos() {
 			'<div class="admin_Foto_Imagen"><img src="' + escapar_Texto(p.foto_Url) + '" alt="" loading="lazy">' +
 				(p.oculta ? '<span class="admin_Estado gris">Oculta</span>' : '') + '</div>' +
 			'<figcaption>' +
-				'<div><strong>' + escapar_Texto(p.usuario_Nombre) + '</strong>' +
+				'<div><a class="admin_Autor" href="perfil.html?uid=' + encodeURIComponent(p.usuario_Id) + '" target="_blank" title="Ver su perfil"><strong>' + escapar_Texto(p.usuario_Nombre) + '</strong></a>' +
+				(autores[p.usuario_Id] && autores[p.usuario_Id].correo ? '<small>' + escapar_Texto(autores[p.usuario_Id].correo) + '</small>' : '') +
+				(autores[p.usuario_Id] && autores[p.usuario_Id].deshabilitado ? '<span class="admin_Estado rojo">Cuenta deshabilitada</span>' : '') +
 				'<small>' + (p.fecha ? formato_Fecha(p.fecha) : '') + '</small></div>' +
 				'<span class="admin_Foto_Likes"><i class="bi bi-heart-fill"></i> ' + (p.likes || 0) + '</span>' +
 			'</figcaption>' +
 			'<button type="button" class="boton_Admin secundario w-100" onclick="cambiar_Visibilidad(\'' + p.id + '\', ' + !p.oculta + ')">' +
 				(p.oculta ? '<i class="bi bi-eye"></i>Mostrar de nuevo' : '<i class="bi bi-eye-slash"></i>Ocultar foto') + '</button>' +
+			// solo el Administrador puede deshabilitar al autor (desde aquí, sin ir a Usuarios)
+			(perfil_Gestor.rol === 'Administrador' && p.usuario_Id !== perfil_Gestor.uid && autores[p.usuario_Id]
+				? '<button type="button" class="boton_Admin secundario peligro w-100 mt-2" onclick="alternar_Autor(\'' + p.usuario_Id + '\')">' +
+					(autores[p.usuario_Id].deshabilitado ? '<i class="bi bi-person-check"></i>Habilitar cuenta' : '<i class="bi bi-person-slash"></i>Deshabilitar cuenta') + '</button>'
+				: '') +
 		'</figure>';
 	}).join('');
 }
@@ -194,4 +210,21 @@ function cambiar_Visibilidad(publicacion_Id, ocultar) {
 	db.collection('publicaciones').doc(publicacion_Id).update({ oculta: ocultar })
 		.then(function () { mostrar_Notificacion(ocultar ? 'Foto oculta' : 'Foto visible', ocultar ? 'Ya no se ve en el mural.' : 'Se ve otra vez en el mural.', 'success'); })
 		.catch(function (error) { alert('No se pudo cambiar la foto: ' + error.message); });
+}
+
+// DESHABILITAR al autor de una foto (solo Administrador): no puede entrar, comprar ni publicar
+function alternar_Autor(uid) {
+	const u = autores[uid];
+	if (!u) return;
+	const apagar = !u.deshabilitado;
+	confirmar(apagar
+		? u.nombre + ' no podrá entrar a Tickets Sadi, comprar entradas ni publicar en los murales. Puedes ocultar también sus fotos.'
+		: u.nombre + ' podrá volver a entrar y usar su cuenta normalmente.',
+		{ titulo: apagar ? 'Deshabilitar cuenta' : 'Habilitar cuenta', boton: apagar ? 'Deshabilitar' : 'Habilitar', peligro: apagar })
+		.then(function (ok) {
+			if (!ok) return;
+			db.collection('usuarios').doc(uid).update({ deshabilitado: apagar })
+				.then(() => mostrar_Notificacion(apagar ? 'Cuenta deshabilitada' : 'Cuenta habilitada', u.nombre, 'success'))
+				.catch(error => alert('No se pudo cambiar la cuenta: ' + error.message));
+		});
 }

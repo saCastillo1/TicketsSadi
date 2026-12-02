@@ -28,12 +28,19 @@ function dibujar_Admin(perfil) {
 
 	document.querySelector('#admin_Lateral').innerHTML =
 		'<a class="admin_Marca" href="admin_Catalogo.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
-		'<div class="admin_Seccion_Menu">Administración</div>' +
+		// cada rol tiene su propia insignia y su propio color (ver admin.css: body.panel_Organizador)
+		(rol === 'Organizador'
+			? '<div class="admin_Insignia_Rol"><i class="bi bi-megaphone"></i><div><strong>Panel de organizador</strong><small>Tus eventos y tus ventas</small></div></div>'
+			: rol === 'Administrador'
+				? '<div class="admin_Insignia_Rol"><i class="bi bi-shield-lock"></i><div><strong>Administración</strong><small>Toda la plataforma</small></div></div>'
+				: '') +
 		opciones +
 		'<a class="admin_Opcion salida" href="cartelera.html"><i class="bi bi-box-arrow-up-right"></i>Ver sitio</a>' +
 		'<button class="admin_Opcion salida w-100 text-start" type="button" onclick="cerrar_Sesion()"><i class="bi bi-box-arrow-left"></i>Salir</button>';
 
 	if (!perfil) return;
+	document.body.classList.toggle('panel_Organizador', rol === 'Organizador');
+	document.body.classList.toggle('panel_Administrador', rol === 'Administrador');
 	const nombre_Corto = escapar_Texto((perfil.nombre || '').split(' ')[0]);
 	const avatar = perfil.foto_Url
 		? '<img class="admin_Avatar" src="' + encodeURI(perfil.foto_Url) + '" alt="">'

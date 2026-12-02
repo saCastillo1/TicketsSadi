@@ -31,6 +31,12 @@ firebase.auth().onAuthStateChanged(function (usuario) {
 		})
 		.then(function (doc) {
 			perfil_Actual = Object.assign({ uid: usuario.uid }, doc.data());
+			// cuenta deshabilitada por el Administrador: se cierra la sesión
+			if (perfil_Actual.deshabilitado) {
+				alert('Tu cuenta está deshabilitada. Si crees que es un error, escribe a Tickets Sadi.');
+				firebase.auth().signOut().then(function () { document.location.href = 'modulo_Usuarios.html'; });
+				return;
+			}
 			dibujar_Menu(perfil_Actual);
 			if (!rol_Permitido()) {
 				alert('No tiene permiso para ver esta página.');

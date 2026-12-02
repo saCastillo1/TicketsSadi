@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Mi perfil | Tickets Sadi</title>
+	<title>Perfil | Tickets Sadi</title>
 
 	<!-- Bootstrap 5 -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -30,27 +30,41 @@
 					<div class="perfil_Numeros">
 						<span><strong id="perfil_Eventos">0</strong> eventos</span>
 						<span><strong id="perfil_Seguidores">0</strong> seguidores</span>
+							<span><strong id="perfil_Siguiendo">0</strong> siguiendo</span>
 					</div>
 				</div>
-				<a class="boton_Seguir" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a>
+				<a class="boton_Seguir" id="btn_Accion_Perfil" href="modulo_Usuarios.html"><i class="bi bi-pencil"></i> Editar perfil</a>
 			</div>
 			<!-- puntos reales del usuario, abajo a la derecha -->
 			<div class="perfil_Puntos" title="Tus puntos"><i class="bi bi-star-fill"></i> <span id="perfil_Puntos">0</span> puntos</div>
 		</section>
 
-		<!-- colección de eventos -->
-		<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-			<h2 class="titulo_Coleccion">Colección</h2>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="chk_Ver_Ocultos">
-				<label class="form-check-label small" for="chk_Ver_Ocultos">Ver eventos ocultos</label>
+		<!-- colección de eventos comprados (se ve en todos los perfiles) -->
+		<div id="bloque_Coleccion">
+			<!-- colección de eventos -->
+			<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+				<h2 class="titulo_Coleccion">Colección</h2>
+				<div class="form-check form-switch">
+					<input class="form-check-input" type="checkbox" id="chk_Ver_Ocultos">
+					<label class="form-check-label small" for="chk_Ver_Ocultos">Ver eventos ocultos</label>
+				</div>
+			</div>
+			<p class="text-muted small" id="texto_Coleccion">Los eventos se agregan solos cuando compras una entrada. Puedes ocultar los que no quieras mostrar.</p>
+
+			<div id="lista_Coleccion" class="lista_Coleccion">
+				<p class="text-muted">Cargando tu colección…</p>
 			</div>
 		</div>
-		<p class="text-muted small">Los eventos se agregan solos cuando compras una entrada. Puedes ocultar los que no quieras mostrar.</p>
 
-		<div id="lista_Coleccion" class="lista_Coleccion">
-			<p class="text-muted">Cargando tu colección…</p>
-		</div>
+		<!-- personas que sigo (mi perfil) -->
+		<section id="bloque_Siguiendo" class="mt-5">
+			<div class="d-flex justify-content-between align-items-end mb-3">
+				<h2 class="titulo_Coleccion">Siguiendo</h2>
+				<a class="small" href="buscar.html"><i class="bi bi-search"></i> Buscar personas</a>
+			</div>
+			<div id="lista_Siguiendo" class="lista_Personas"></div>
+		</section>
+
 	</main>
 
 	<div id="pie_Pagina"></div>
