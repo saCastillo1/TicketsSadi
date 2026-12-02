@@ -58,7 +58,8 @@ function fecha_Corta(marca) {
 // CARRUSEL
 // =========================================================
 function dibujar_Carrusel() {
-	const destacados = lista_Eventos.filter(ev => ev.destacado && ev.imagen_Url);
+	// todos los destacados salen; si no tienen imagen, se usa la foto general del público
+	const destacados = lista_Eventos.filter(ev => ev.destacado);
 	const contenedor = document.querySelector('#carrusel_Destacados');
 	if (destacados.length === 0 || seccion_Elegida) {
 		contenedor.classList.add('d-none');
@@ -69,7 +70,7 @@ function dibujar_Carrusel() {
 	slides_Carrusel.innerHTML = destacados.map((ev, i) =>
 		'<div class="carousel-item' + (i === 0 ? ' active' : '') + '">' +
 			'<div class="slide_Destacado">' +
-				'<div class="slide_Foto" style="background-image:url(\'' + escapar_Texto(ev.imagen_Url) + '\')"></div>' +
+				'<div class="slide_Foto" style="background-image:url(\'' + escapar_Texto(ev.imagen_Url || 'img/fondo_Publico.jpg') + '\')"></div>' +
 				'<div class="slide_Texto">' +
 					'<span class="slide_Etiqueta">' + escapar_Texto(ev.categoria) + (ev.estado === 'Agotado' ? ' · Agotado' : '') + '</span>' +
 					'<h2 class="slide_Titulo">' + escapar_Texto(ev.nombre) + '</h2>' +
