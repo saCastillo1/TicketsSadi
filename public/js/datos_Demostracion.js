@@ -20,6 +20,19 @@ const zonas_Parque = [['VIP', 95000, 1500], ['Gramilla', 60000, 6000], ['Prefere
 const zonas_Futbol = [['Platea', 25000, 4000], ['Preferencial', 15000, 7000], ['General', 8000, 10000]];
 const zonas_Cancha = [['Platea', 18000, 1000], ['Preferencial', 12000, 1500], ['General', 6000, 2500]];
 const zonas_Teatro = [['Platea', 30000, 300], ['Preferencial', 20000, 350], ['General', 12000, 300]];
+// Saray: beneficios de demostración según la zona y el tipo de evento (como en la vida real:
+// el VIP de estadio es el paquete más completo; en fútbol la Platea incluye parqueo)
+function beneficios_Demo(categoria, zona, precio) {
+	if (categoria === 'Concierto' && zona === 'VIP') {
+		return precio >= 100000
+			? ['meet', 'anticipada', 'lounge', 'barra', 'merch', 'parqueo']
+			: ['anticipada', 'barra', 'merch'];
+	}
+	if (categoria === 'Concierto' && zona === 'Preferencial') return ['anticipada'];
+	if (categoria === 'Deporte' && zona === 'Platea') return ['parqueo', 'anticipada'];
+	return [];
+}
+
 const zonas_Familiar = [['Platea', 15000, 300], ['General', 8000, 600]];
 
 const demo_Eventos = [
@@ -73,7 +86,7 @@ function cargar_Demostracion(uid) {
 	const db = firebase.firestore();
 	const marca = firebase.firestore.FieldValue.serverTimestamp;
 
-	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get(), db.collection('reservas').get(), db.collection('compras').get()]).then(function (consultas) {
+	return Promise.all([db.collection('lugares').get(), db.collection('eventos').get(), db.collection('reservas').get(), db.collection('compras').get(), db.collection('tipos_entrada').get()]).then(function (consultas) {
 		const lugares_Por_Nombre = {};
 		consultas[0].forEach(doc => { lugares_Por_Nombre[doc.data().nombre] = { id: doc.id, nombre: doc.data().nombre }; });
 		const eventos_Existentes = {};
@@ -139,10 +152,24 @@ function cargar_Demostracion(uid) {
 					precio: z[1],
 					cupos: z[2],
 					puntos: Math.max(10, Math.round(z[1] / 500)),   // ej.: ₡35 000 = 70 puntos
+					beneficios: beneficios_Demo(ev.categoria, z[0], z[1]),
 					fecha_Creacion: marca()
 				});
 				creados.tipos++;
 			});
+		});
+
+		// zonas que ya existían sin beneficios: reciben los de demostración
+		const categoria_De = {};
+		consultas[1].forEach(doc => { categoria_De[doc.id] = doc.data().categoria; });
+		creados.beneficios = 0;
+		consultas[4].forEach(function (doc) {
+			const t = doc.data();
+			if (t.beneficios && t.beneficios.length) return;
+			const lista = beneficios_Demo(categoria_De[t.evento_Id], t.nombre, t.precio);
+			if (!lista.length) return;
+			lote.update(doc.ref, { beneficios: lista });
+			creados.beneficios++;
 		});
 
 		// colección pública de cada perfil: los eventos que cada cliente ya había comprado
