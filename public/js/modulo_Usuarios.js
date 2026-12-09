@@ -112,8 +112,64 @@ document.addEventListener('sesion_Lista', function (e) {
 // =========================================================
 // INICIAR SESIÓN Y REGISTRARSE
 // =========================================================
+// Saray: los errores se muestran en el mismo campo (borde rojo y explicación debajo), sin ventanas
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function error_Campo(id_Campo, id_Error, mensaje) {
+	const campo = id_Campo ? document.querySelector('#' + id_Campo) : null;
+	const caja = document.querySelector('#' + id_Error);
+	if (campo) campo.classList.toggle('is-invalid', !!mensaje);
+	caja.innerHTML = mensaje ? '<i class="bi bi-exclamation-circle"></i> ' + escapar_Texto(mensaje) : '';
+	return !mensaje;
+}
+
+function limpiar_Errores(form) {
+	form.querySelectorAll('.is-invalid').forEach(c => c.classList.remove('is-invalid'));
+	form.querySelectorAll('.error_Campo').forEach(c => { c.innerHTML = ''; });
+	document.querySelector('#err_Google').innerHTML = '';
+}
+
+// al escribir de nuevo en un campo se quita su error
+[['txt_Login_Correo', 'err_Login_Correo'], ['txt_Login_Clave', 'err_Login_Clave'],
+ ['txt_Registro_Nombre', 'err_Registro_Nombre'], ['txt_Registro_Correo', 'err_Registro_Correo'], ['txt_Registro_Clave', 'err_Registro_Clave']]
+	.forEach(function (par) {
+		document.querySelector('#' + par[0]).addEventListener('input', function () { error_Campo(par[0], par[1], ''); });
+	});
+
+function validar_Correo(id_Campo, id_Error) {
+	const correo = document.querySelector('#' + id_Campo).value.trim();
+	if (!correo) return error_Campo(id_Campo, id_Error, 'Escribe tu correo electrónico.');
+	if (!CORREO_VALIDO.test(correo)) return error_Campo(id_Campo, id_Error, 'El correo no es válido. Revisa que tenga @ y un dominio, por ejemplo tu@correo.com.');
+	return error_Campo(id_Campo, id_Error, '');
+}
+
+// pone el error de Firebase en el campo que corresponde
+function error_Firebase(error, modo) {
+	const msj = mensaje_Error(error);
+	const correo = modo === 'login' ? ['txt_Login_Correo', 'err_Login_Correo'] : ['txt_Registro_Correo', 'err_Registro_Correo'];
+	const clave = modo === 'login' ? ['txt_Login_Clave', 'err_Login_Clave'] : ['txt_Registro_Clave', 'err_Registro_Clave'];
+	switch (error.code) {
+		case 'auth/invalid-credential':
+		case 'auth/wrong-password':
+			document.querySelector('#' + correo[0]).classList.add('is-invalid');
+			return error_Campo(clave[0], clave[1], msj);
+		case 'auth/weak-password':
+			return error_Campo(clave[0], clave[1], msj);
+		case 'auth/user-not-found':
+		case 'auth/email-already-in-use':
+		case 'auth/invalid-email':
+			return error_Campo(correo[0], correo[1], msj);
+		default:
+			return error_Campo(null, modo === 'login' ? 'err_Login_General' : 'err_Registro_General', msj);
+	}
+}
+
 form_Login.addEventListener('submit', function (e) {
 	e.preventDefault();
+	limpiar_Errores(form_Login);
+	let valido = validar_Correo('txt_Login_Correo', 'err_Login_Correo');
+	if (!document.querySelector('#txt_Login_Clave').value) valido = error_Campo('txt_Login_Clave', 'err_Login_Clave', 'Escribe tu contraseña.') && valido;
+	if (!valido) { form_Login.querySelector('.is-invalid').focus(); return; }
 	const boton = document.querySelector('#btn_Login');
 	boton.disabled = true;
 	// "Recordarme": la sesión queda guardada en el navegador; si no, se cierra al cerrar la pestaña
@@ -126,7 +182,7 @@ form_Login.addEventListener('submit', function (e) {
 			document.querySelector('#txt_Login_Clave').value
 		);
 	}).catch(function (error) {
-		alert('No se pudo iniciar sesión: ' + mensaje_Error(error));
+		error_Firebase(error, 'login');
 	}).finally(function () {
 		boton.disabled = false;
 	});
@@ -137,6 +193,13 @@ form_Registro.addEventListener('submit', function (e) {
 	e.preventDefault();
 	const boton = document.querySelector('#btn_Registro');
 	const nombre = document.querySelector('#txt_Registro_Nombre').value.trim();
+	limpiar_Errores(form_Registro);
+	let valido = error_Campo('txt_Registro_Nombre', 'err_Registro_Nombre', nombre ? '' : 'Escribe tu nombre completo.');
+	valido = validar_Correo('txt_Registro_Correo', 'err_Registro_Correo') && valido;
+	const clave = document.querySelector('#txt_Registro_Clave').value;
+	if (!clave) valido = error_Campo('txt_Registro_Clave', 'err_Registro_Clave', 'Crea una contraseña.') && valido;
+	else if (clave.length < 6) valido = error_Campo('txt_Registro_Clave', 'err_Registro_Clave', 'La contraseña debe tener al menos 6 caracteres (llevas ' + clave.length + ').') && valido;
+	if (!valido) { form_Registro.querySelector('.is-invalid').focus(); return; }
 	boton.disabled = true;
 	registrando = true;
 	auth.createUserWithEmailAndPassword(
@@ -162,7 +225,7 @@ form_Registro.addEventListener('submit', function (e) {
 		document.location.href = 'cartelera.html';
 	}).catch(function (error) {
 		registrando = false;
-		alert('No se pudo crear la cuenta: ' + mensaje_Error(error));
+		error_Firebase(error, 'registro');
 	}).finally(function () {
 		boton.disabled = false;
 	});
@@ -174,15 +237,17 @@ btn_Google.addEventListener('click', function () {
 			return asegurar_Perfil(resultado.user, resultado.user.displayName);
 		})
 		.catch(function (error) {
-			if (error.code !== 'auth/popup-closed-by-user') alert('No se pudo ingresar con Google: ' + mensaje_Error(error));
+			if (error.code !== 'auth/popup-closed-by-user') error_Campo(null, 'err_Google', 'No se pudo ingresar con Google: ' + mensaje_Error(error));
 		});
 });
 
 // ¿Olvidaste tu contraseña? Firebase envía un correo para cambiarla
 document.querySelector('#btn_Olvide').addEventListener('click', function () {
 	const correo = document.querySelector('#txt_Login_Correo').value.trim();
-	if (!correo) {
-		alert('Escriba su correo electrónico y vuelva a tocar "¿Olvidaste tu contraseña?".');
+	if (!correo || !CORREO_VALIDO.test(correo)) {
+		error_Campo('txt_Login_Correo', 'err_Login_Correo', correo
+			? 'El correo no es válido. Corrígelo y vuelve a tocar "¿Olvidaste tu contraseña?".'
+			: 'Escribe tu correo y vuelve a tocar "¿Olvidaste tu contraseña?".');
 		document.querySelector('#txt_Login_Correo').focus();
 		return;
 	}
@@ -191,17 +256,19 @@ document.querySelector('#btn_Olvide').addEventListener('click', function () {
 			mostrar_Notificacion('Revise su correo', 'Si existe una cuenta con ' + correo + ', le enviamos un enlace para cambiar la contraseña.', 'info');
 		})
 		.catch(function (error) {
-			alert('No se pudo enviar el correo: ' + mensaje_Error(error));
+			error_Campo('txt_Login_Correo', 'err_Login_Correo', 'No se pudo enviar el correo: ' + mensaje_Error(error));
 		});
 });
 
 // mensajes de Firebase en español para los errores más comunes
 function mensaje_Error(error) {
 	const mensajes = {
-		'auth/invalid-credential': 'Correo o contraseña incorrectos.',
-		'auth/wrong-password': 'Correo o contraseña incorrectos.',
+		'auth/invalid-credential': 'El correo o la contraseña no son correctos. Revísalos e intenta de nuevo.',
+		'auth/wrong-password': 'El correo o la contraseña no son correctos. Revísalos e intenta de nuevo.',
+		'auth/network-request-failed': 'No hay conexión a internet. Revisa tu conexión e intenta de nuevo.',
+		'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e intenta de nuevo.',
 		'auth/user-not-found': 'No existe una cuenta con ese correo.',
-		'auth/email-already-in-use': 'Ya existe una cuenta con ese correo.',
+		'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Inicia sesión o usa otro correo.',
 		'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
 		'auth/invalid-email': 'El correo no es válido.',
 		'auth/too-many-requests': 'Demasiados intentos. Espere un momento e intente de nuevo.'

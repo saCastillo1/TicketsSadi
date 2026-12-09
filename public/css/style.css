@@ -3257,3 +3257,26 @@ a.notificacion:hover{
 }
 .chip_Mis_Puntos.d-none{ display: none !important; }
 .chip_Mis_Puntos i{ color: #f042ff; }
+
+/* Saray: errores de inicio de sesión y registro, debajo de cada campo */
+.error_Campo{
+	color: #FF9AA5;
+	font-size: .82rem;
+	line-height: 1.35;
+	margin-top: 6px;
+}
+.error_Campo:empty{
+	display: none;
+}
+.error_Campo i{
+	margin-right: 2px;
+}
+#err_Login_General,
+#err_Registro_General,
+#err_Google{
+	background: rgba(255, 107, 122, .12);
+	border: 1px solid rgba(255, 107, 122, .45);
+	border-radius: 10px;
+	margin-top: 12px;
+	padding: 8px 12px;
+}
