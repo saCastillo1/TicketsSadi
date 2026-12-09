@@ -37,11 +37,16 @@ firebase.auth().onAuthStateChanged(function (usuario) {
 				firebase.auth().signOut().then(function () { document.location.href = 'modulo_Usuarios.html'; });
 				return;
 			}
+			// si cambió el correo (confirmado desde el enlace), el perfil se pone al día
+			if (usuario.email && perfil_Actual.correo !== usuario.email) {
+				perfil_Actual.correo = usuario.email;
+				firebase.firestore().collection('usuarios').doc(usuario.uid).update({ correo: usuario.email }).catch(function () {});
+			}
 			dibujar_Menu(perfil_Actual);
 			if (!rol_Permitido()) {
-				alert('No tiene permiso para ver esta página.');
-				// un Organizador que entra a una página solo del Administrador vuelve a su panel
-				document.location.href = es_Gestor_Actual() ? 'admin_Catalogo.html' : 'index.html';
+				// un Organizador que entra a una página solo del Administrador vuelve a su panel;
+				// un cliente ve la página de error 403 (sin permiso)
+				document.location.href = es_Gestor_Actual() ? 'admin_Catalogo.html' : 'error.html?tipo=403';
 				return;
 			}
 			// Administrador y Organizador trabajan en el área administrativa: no compran entradas

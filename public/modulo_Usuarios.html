@@ -137,8 +137,20 @@
 					</div>
 					<div class="mb-3">
 						<label class="form-label" for="txt_Correo">Correo</label>
-						<input type="email" class="form-control" id="txt_Correo" readonly>
-						<div class="form-text">El correo es tu forma de entrar y no se puede cambiar.</div>
+						<div class="d-flex gap-2">
+							<input type="email" class="form-control" id="txt_Correo" readonly>
+							<button type="button" class="btn btn-outline-secondary text-nowrap" id="btn_Cambiar_Correo">Cambiar</button>
+						</div>
+						<!-- Saray: estado del correo (verificado o no) y cambio con confirmación -->
+						<div class="estado_Correo" id="lbl_Estado_Correo"></div>
+						<div class="cambio_Correo d-none" id="bloque_Cambio_Correo">
+							<label class="form-label small mt-2" for="txt_Correo_Nuevo">Correo nuevo</label>
+							<div class="d-flex gap-2">
+								<input type="email" class="form-control" id="txt_Correo_Nuevo" placeholder="nuevo@correo.com">
+								<button type="button" class="btn btn-primary text-nowrap" id="btn_Enviar_Cambio">Enviar enlace</button>
+							</div>
+							<div class="form-text">Te enviamos un enlace al correo nuevo. El cambio se hace cuando lo confirmas desde ahí.</div>
+						</div>
 					</div>
 					<div class="editar_Archivos small text-muted" id="lbl_Archivos"></div>
 

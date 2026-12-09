@@ -67,6 +67,7 @@ function cargar_Evento() {
 		document.querySelector('#lbl_Detalle').innerHTML =
 			'<i class="bi bi-calendar3"></i> ' + formato_Fecha(evento.fecha_Evento) + '<br><i class="bi bi-geo-alt"></i> ' + escapar_Texto(evento.lugar_Nombre) +
 			(evento.descripcion ? '<br><span class="small">' + escapar_Texto(evento.descripcion) + '</span>' : '') +
+			(evento.estado === 'Cancelado' && evento.motivo_Cancelacion ? '<br><span class="aviso_Cancelado"><i class="bi bi-x-octagon"></i> Evento cancelado · ' + escapar_Texto(evento.motivo_Cancelacion) + '. ' + escapar_Texto(evento.detalle_Cancelacion || '') + ' ' + (evento.solucion_Cancelacion === 'Reembolso' ? 'Se reembolsará el dinero.' : 'Se anunciará una nueva fecha.') + '</span>' : '') +
 			(cambio_De_Fecha(evento) ? '<br><span class="aviso_Cambio"><i class="bi bi-clock-history"></i> ' + cambio_De_Fecha(evento).texto + ': antes era el ' + escapar_Texto(cambio_De_Fecha(evento).antes) + '</span>' : '');
 		pintar_Mapa();
 	});
@@ -82,7 +83,7 @@ function cargar_Evento() {
 
 // se puede comprar si el evento está Próximo y la fecha no ha pasado
 function venta_Abierta() {
-	return evento && evento.estado === 'Próximo' && aprobacion_De(evento) === 'Aprobado' && evento.fecha_Evento && evento.fecha_Evento.toDate() > new Date();
+	return evento && evento.estado === 'Próximo' && aprobacion_De(evento) === 'Aprobado' && evento.publicado !== false && evento.fecha_Evento && evento.fecha_Evento.toDate() > new Date();
 }
 
 // =========================================================

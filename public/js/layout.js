@@ -86,6 +86,12 @@ function dibujar_Menu(usuario) {
 		'</div></footer>';
 
 	if (usuario && rol === 'Cliente' && typeof revisar_Likes_Nuevos === 'function') revisar_Likes_Nuevos(usuario);
+	// recién registrada: aviso de que se envió el enlace para verificar el correo
+	let aviso_Verificacion = null;
+	try { aviso_Verificacion = sessionStorage.getItem('aviso_Verificacion'); sessionStorage.removeItem('aviso_Verificacion'); } catch (e) { /* sin almacenamiento */ }
+	if (usuario && aviso_Verificacion && typeof mostrar_Notificacion === 'function') {
+		mostrar_Notificacion('¡Bienvenida a Tickets Sadi!', 'Te enviamos un enlace a ' + (usuario.correo || 'tu correo') + ' para verificarlo. Puedes usar la app mientras tanto.', 'info');
+	}
 	// notificaciones (punto rojo) y, para clientes, premios del mural y logros pendientes
 	if (usuario && typeof escuchar_Notificaciones === 'function') {
 		escuchar_Notificaciones(usuario.uid);
@@ -119,3 +125,56 @@ cargar_Letras();
 
 // primer dibujo sin usuario; sesion.js lo vuelve a dibujar cuando sabe quién entró
 dibujar_Menu(null);
+
+// =========================================================
+// Saray: pantalla de carga y aviso sin conexión (en todas las páginas, también en el panel)
+// - Mientras Firebase revisa la sesión se ve un indicador; así nadie piensa que falta algo.
+// - Si tarda mucho, ofrece reintentar. Si se va el internet, aparece un aviso arriba.
+// =========================================================
+(function () {
+	const estilo = document.createElement('style');
+	estilo.textContent =
+		'#pantalla_Carga{align-items:center;background:rgba(1,0,48,.92);color:#fff;display:flex;flex-direction:column;gap:14px;inset:0;' +
+		'justify-content:center;position:fixed;transition:opacity .3s;z-index:3000;font-family:Inter,system-ui,sans-serif}' +
+		'#pantalla_Carga.oculta{opacity:0;pointer-events:none}' +
+		'.giro_Carga{animation:giro .8s linear infinite;border:4px solid rgba(255,255,255,.2);border-radius:50%;border-top-color:#F042FF;height:46px;width:46px}' +
+		'@keyframes giro{to{transform:rotate(360deg)}}' +
+		'#pantalla_Carga a,#pantalla_Carga button{background:none;border:1px solid rgba(255,229,241,.4);border-radius:999px;color:#fff;padding:8px 18px;text-decoration:none}' +
+		'#aviso_Sin_Conexion{background:#E5484D;color:#fff;font:600 .9rem Inter,system-ui,sans-serif;left:0;padding:8px 14px;position:fixed;right:0;text-align:center;top:0;z-index:3001}';
+	document.head.appendChild(estilo);
+
+	const carga = document.createElement('div');
+	carga.id = 'pantalla_Carga';
+	carga.innerHTML = '<div class="giro_Carga"></div><div id="texto_Carga">Cargando…</div><div id="acciones_Carga"></div>';
+	document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(carga); });
+
+	function quitar_Carga() {
+		carga.classList.add('oculta');
+		setTimeout(function () { carga.remove(); }, 400);
+	}
+	document.addEventListener('sesion_Lista', quitar_Carga);
+
+	// si tarda demasiado: reintentar o ver qué pasa
+	setTimeout(function () {
+		if (!document.body.contains(carga) || carga.classList.contains('oculta')) return;
+		const pagina = location.pathname.split('/').pop() || 'cartelera.html';
+		document.querySelector('#texto_Carga').textContent = 'Está tardando más de lo normal…';
+		document.querySelector('#acciones_Carga').innerHTML =
+			'<button type="button" onclick="location.reload()">Reintentar</button> ' +
+			'<a href="error.html?tipo=' + (navigator.onLine ? 'datos' : 'sin_conexion') + '&volver=' + encodeURIComponent(pagina) + '">¿Qué pasa?</a>';
+	}, 12000);
+
+	function aviso_Conexion() {
+		let aviso = document.querySelector('#aviso_Sin_Conexion');
+		if (navigator.onLine) { if (aviso) aviso.remove(); return; }
+		if (!aviso) {
+			aviso = document.createElement('div');
+			aviso.id = 'aviso_Sin_Conexion';
+			aviso.innerHTML = '<i class="bi bi-wifi-off"></i> Sin conexión a internet: algunas cosas no se van a cargar hasta que vuelva.';
+			document.body.appendChild(aviso);
+		}
+	}
+	window.addEventListener('offline', aviso_Conexion);
+	window.addEventListener('online', aviso_Conexion);
+	document.addEventListener('DOMContentLoaded', aviso_Conexion);
+})();

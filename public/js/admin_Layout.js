@@ -29,7 +29,9 @@ function dibujar_Admin(perfil) {
 		.join('');
 
 	document.querySelector('#admin_Lateral').innerHTML =
-		'<a class="admin_Marca" href="admin_Catalogo.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
+		'<div class="admin_Fila_Marca"><a class="admin_Marca" href="admin_Catalogo.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
+		// en el celular el menú se abre con este botón
+		'<button type="button" class="admin_Boton_Menu" aria-label="Abrir menú" onclick="this.closest(\'.admin_Lateral\').classList.toggle(\'abierto\')"><i class="bi bi-list"></i><span class="admin_Contador contador d-none" data-aviso-notificaciones></span></button></div>' +
 		// cada rol tiene su propia insignia y su propio color (ver admin.css: body.panel_Organizador)
 		(rol === 'Organizador'
 			? '<div class="admin_Insignia_Rol"><i class="bi bi-megaphone"></i><div><strong>Panel de organizador</strong><small>Tus eventos y tus ventas</small></div></div>'

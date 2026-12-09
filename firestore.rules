@@ -208,7 +208,9 @@ service cloud.firestore {
                d.estado == 'Activa' &&
                d.fecha_Compra == request.time &&
                // Saray: solo se venden entradas de eventos aprobados por el Administrador
-               get(/databases/$(database)/documents/eventos/$(d.evento_Id)).data.get('aprobacion', 'Aprobado') == 'Aprobado';
+               get(/databases/$(database)/documents/eventos/$(d.evento_Id)).data.get('aprobacion', 'Aprobado') == 'Aprobado' &&
+               // y publicado por su organizador (los eventos viejos no tienen el campo = publicados)
+               get(/databases/$(database)/documents/eventos/$(d.evento_Id)).data.get('publicado', true) == true;
       }
     }
 
@@ -263,7 +265,9 @@ service cloud.firestore {
         // el dueño edita su perfil, o sus puntos al comprar/canjear (transacción de la compra);
         // nunca su propio rol
         (sesion_Iniciada() && usuario_Id == request.auth.uid &&
-         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos', 'likes_Vistos', 'coleccion_Eventos']) &&
+         solo_Cambia(['nombre', 'biografia', 'foto_Url', 'banner_Url', 'puntos', 'eventos_Ocultos', 'likes_Vistos', 'coleccion_Eventos', 'correo']) &&
+         // el correo solo se pone al día con el de su cuenta (después de confirmar el cambio)
+         (request.resource.data.get('correo', '') == resource.data.get('correo', '') || request.resource.data.correo == request.auth.token.email) &&
          request.resource.data.get('coleccion_Eventos', []) is list &&
          request.resource.data.get('likes_Vistos', 0) is int && request.resource.data.get('likes_Vistos', 0) >= 0 &&
          request.resource.data.get('eventos_Ocultos', []) is list &&
@@ -289,6 +293,22 @@ service cloud.firestore {
                        request.resource.data.mensaje is string && request.resource.data.mensaje.size() <= 400 &&
                        request.resource.data.leida == false &&
                        request.resource.data.fecha == request.time;
+    }
+
+    // ------------------------- REPORTES DE FOTOS (Saray) -------------------------
+    // El Organizador (o el Administrador) reporta una foto con un motivo; solo el Administrador decide
+    // (ignorar, eliminar la foto o sancionar al autor).
+    match /reportes/{reporte_Id} {
+      allow read: if es_Gestor();
+      allow create: if es_Gestor() &&
+                       request.resource.data.reportado_Por == request.auth.uid &&
+                       request.resource.data.publicacion_Id is string &&
+                       request.resource.data.motivo is string && request.resource.data.motivo.size() > 0 &&
+                       request.resource.data.estado == 'Pendiente' &&
+                       request.resource.data.fecha == request.time;
+      allow update: if es_Administrador() && solo_Cambia(['estado', 'resolucion', 'fecha_Resolucion']) &&
+                       request.resource.data.estado in ['Ignorado', 'Resuelto'];
+      allow delete: if false;
     }
 
     // ------------------------- LOGROS (Saray) -------------------------
@@ -368,6 +388,8 @@ service cloud.firestore {
                        request.resource.data.likes == 0 &&
                        request.resource.data.fecha == request.time &&
                        compra_Con_Check_In(request.resource.data.compra_Id, request.resource.data.evento_Id) &&
+                       // sin sanción vigente del Administrador
+                       get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('sancion_Hasta', request.time) <= request.time &&
                        mural_Abierto(request.resource.data.evento_Id) ||
                        // Saray: fotos de prueba que el Administrador pone a nombre de usuarios reales (demo: true)
                        (es_Administrador() && request.resource.data.get('demo', false) == true &&
@@ -385,6 +407,11 @@ service cloud.firestore {
          request.resource.data.likes == resource.data.likes + 1 &&
          !exists(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)) &&
          existsAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid))) ||
+        // quitar el like: −1, solo si ese like existía y se borra en el mismo lote
+        (sesion_Iniciada() && solo_Cambia(['likes']) &&
+         request.resource.data.likes == resource.data.likes - 1 &&
+         exists(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid)) &&
+         !existsAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)/likes/$(request.auth.uid))) ||
         // moderación: el Organizador del evento o un Administrador oculta o vuelve a mostrar la foto
         (solo_Cambia(['oculta']) && request.resource.data.oculta is bool &&
          puede_Gestionar_Evento(get(/databases/$(database)/documents/eventos/$(resource.data.evento_Id)).data));
@@ -414,7 +441,11 @@ service cloud.firestore {
                          request.resource.data.usuario_Id == request.auth.uid &&
                          getAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes ==
                            get(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes + 1;
-        allow update, delete: if false;
+        // Saray: quitar mi like (por si fue sin querer): la foto baja 1 like en el mismo lote
+        allow delete: if sesion_Iniciada() && like_Uid == request.auth.uid &&
+                         getAfter(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes ==
+                           get(/databases/$(database)/documents/publicaciones/$(publicacion_Id)).data.likes - 1;
+        allow update: if false;
       }
     }
 

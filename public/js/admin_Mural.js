@@ -72,6 +72,7 @@ function mostrar_Todo() {
 	mostrar_Murales();
 	mostrar_Fotos();
 	mostrar_Reporte();
+	if (lista_Reportes.length) mostrar_Reportes();
 }
 
 function mostrar_Murales() {
@@ -168,13 +169,17 @@ function mostrar_Fotos() {
 				'<small>' + (p.fecha ? formato_Fecha(p.fecha) : '') + '</small></div>' +
 				'<span class="admin_Foto_Likes"><i class="bi bi-heart-fill"></i> ' + (p.likes || 0) + '</span>' +
 			'</figcaption>' +
-			'<button type="button" class="boton_Admin secundario w-100" onclick="cambiar_Visibilidad(\'' + p.id + '\', ' + !p.oculta + ')">' +
-				(p.oculta ? '<i class="bi bi-eye"></i>Mostrar de nuevo' : '<i class="bi bi-eye-slash"></i>Ocultar foto') + '</button>' +
-			// solo el Administrador puede deshabilitar al autor (desde aquí, sin ir a Usuarios)
-			(perfil_Gestor.rol === 'Administrador' && p.usuario_Id !== perfil_Gestor.uid && autores[p.usuario_Id]
-				? '<button type="button" class="boton_Admin secundario peligro w-100 mt-2" onclick="alternar_Autor(\'' + p.usuario_Id + '\')">' +
-					(autores[p.usuario_Id].deshabilitado ? '<i class="bi bi-person-check"></i>Habilitar cuenta' : '<i class="bi bi-person-slash"></i>Deshabilitar cuenta') + '</button>'
-				: '') +
+			// el Organizador solo reporta; el Administrador oculta, elimina o sanciona
+			(perfil_Gestor.rol === 'Administrador'
+				? '<button type="button" class="boton_Admin secundario w-100" onclick="cambiar_Visibilidad(\'' + p.id + '\', ' + !p.oculta + ')">' +
+					(p.oculta ? '<i class="bi bi-eye"></i>Mostrar de nuevo' : '<i class="bi bi-eye-slash"></i>Ocultar foto') + '</button>' +
+				  '<div class="d-flex gap-2 mt-2">' +
+					'<button type="button" class="boton_Admin secundario peligro flex-fill" onclick="eliminar_Foto(\'' + p.id + '\', null)"><i class="bi bi-trash3"></i>Eliminar</button>' +
+					(p.usuario_Id !== perfil_Gestor.uid
+						? '<button type="button" class="boton_Admin secundario peligro flex-fill" onclick="abrir_Sancion(\'' + p.usuario_Id + '\', null)"><i class="bi bi-slash-circle"></i>Sancionar</button>'
+						: '') +
+				  '</div>'
+				: '<button type="button" class="boton_Admin secundario w-100" onclick="abrir_Reporte(\'' + p.id + '\')"><i class="bi bi-flag"></i>Reportar foto</button>') +
 		'</figure>';
 	}).join('');
 }
@@ -332,4 +337,158 @@ document.querySelector('#btn_PDF_Mural').addEventListener('click', function () {
 		filas_Reporte.map(f => [f.mural, f.usuario, f.fotos, f.likes, f.premios.map(p => p.puesto + '.º').join(' ') || '-', f.puntos, f.victorias]),
 		'reporte_mural.pdf',
 		(cbo_Reporte_Mural.value ? 'Mural: ' + cbo_Reporte_Mural.selectedOptions[0].text : 'Todos los murales') + ' · ' + document.querySelector('#lbl_Resumen_Mural').textContent);
+});
+
+// =========================================================
+// REPORTES Y SANCIONES (Saray)
+// Organizador: "Reportar foto" con motivo → llega a los Administradores (notificación y lista).
+// Administrador: en cada reporte decide Ignorar, Eliminar la foto o Sancionar al autor;
+// también puede eliminar o sancionar directamente desde cualquier foto.
+// Sanciones: no publicar por 7 o 30 días (usuarios.sancion_Hasta) o deshabilitar la cuenta.
+// =========================================================
+var lista_Reportes = [];
+var reporte_Foto = null;          // foto que se está reportando
+var sancion_Uid = null, sancion_Reporte = null;
+const modal_Reporte = new bootstrap.Modal(document.querySelector('#modal_Reporte'));
+const modal_Sancion = new bootstrap.Modal(document.querySelector('#modal_Sancion'));
+
+esperar_Usuario().then(function (perfil) {
+	if (perfil.rol !== 'Administrador') return;
+	document.querySelector('#bloque_Reportes').classList.remove('d-none');
+	db.collection('reportes').where('estado', '==', 'Pendiente').onSnapshot(function (consulta) {
+		lista_Reportes = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
+		mostrar_Reportes();
+	}, function () { /* sin permiso */ });
+});
+
+function mostrar_Reportes() {
+	const caja = document.querySelector('#lista_Reportes');
+	document.querySelector('#num_Reportes').textContent = lista_Reportes.length;
+	if (!lista_Reportes.length) {
+		caja.innerHTML = '<p class="admin_Vacio"><i class="bi bi-check2-circle"></i> No hay reportes por revisar.</p>';
+		return;
+	}
+	caja.innerHTML = lista_Reportes.map(function (r) {
+		const foto = lista_Publicaciones.find(p => p.id === r.publicacion_Id);
+		return '<article class="admin_Solicitud">' +
+			(foto ? '<img class="admin_Reporte_Foto" src="' + escapar_Texto(foto.foto_Url) + '" alt="">' : '<div class="admin_Solicitud_Fecha icono"><i class="bi bi-image"></i></div>') +
+			'<div class="admin_Solicitud_Datos">' +
+				'<h3>' + escapar_Texto(r.motivo) + '</h3>' +
+				'<p><i class="bi bi-person"></i> Foto de <strong>' + escapar_Texto(r.autor_Nombre || '') + '</strong> en ' + escapar_Texto(r.evento_Nombre || '') +
+					' · reportó ' + escapar_Texto(r.reportado_Nombre || '') + '</p>' +
+				(r.detalle ? '<p class="admin_Solicitud_Nota">"' + escapar_Texto(r.detalle) + '"</p>' : '') +
+				(foto ? '' : '<p class="text-muted">La foto ya no existe.</p>') +
+			'</div>' +
+			'<div class="admin_Solicitud_Botones">' +
+				'<button type="button" class="boton_Admin secundario" onclick="resolver_Reporte(\'' + r.id + '\', \'Ignorado\', \'Reporte ignorado\')"><i class="bi bi-x-lg"></i>Ignorar</button>' +
+				(foto ? '<button type="button" class="boton_Admin secundario peligro" onclick="eliminar_Foto(\'' + foto.id + '\', \'' + r.id + '\')"><i class="bi bi-trash3"></i>Eliminar foto</button>' : '') +
+				'<button type="button" class="boton_Admin peligro_Lleno" onclick="abrir_Sancion(\'' + r.autor_Uid + '\', \'' + r.id + '\')"><i class="bi bi-slash-circle"></i>Sancionar</button>' +
+			'</div>' +
+		'</article>';
+	}).join('');
+}
+
+function resolver_Reporte(reporte_Id, estado, resolucion) {
+	if (!reporte_Id) return Promise.resolve();
+	return db.collection('reportes').doc(reporte_Id).update({
+		estado: estado, resolucion: resolucion, fecha_Resolucion: firebase.firestore.FieldValue.serverTimestamp()
+	}).catch(error => alert('No se pudo actualizar el reporte: ' + error.message));
+}
+
+// ---------------- Organizador: reportar ----------------
+function abrir_Reporte(publicacion_Id) {
+	reporte_Foto = lista_Publicaciones.find(p => p.id === publicacion_Id);
+	if (!reporte_Foto) return;
+	document.querySelector('#form_Reporte').reset();
+	modal_Reporte.show();
+}
+
+document.querySelector('#form_Reporte').addEventListener('submit', function (e) {
+	e.preventDefault();
+	const motivo = document.querySelector('#cbo_Motivo_Reporte').value;
+	if (!motivo || !reporte_Foto) return;
+	const boton = document.querySelector('#btn_Enviar_Reporte');
+	boton.disabled = true;
+	const p = reporte_Foto;
+	db.collection('reportes').add({
+		publicacion_Id: p.id, evento_Id: p.evento_Id, evento_Nombre: p.evento_Nombre,
+		autor_Uid: p.usuario_Id, autor_Nombre: p.usuario_Nombre,
+		motivo: motivo, detalle: document.querySelector('#txt_Detalle_Reporte').value.trim(),
+		reportado_Por: perfil_Gestor.uid, reportado_Nombre: perfil_Gestor.nombre,
+		estado: 'Pendiente', fecha: firebase.firestore.FieldValue.serverTimestamp()
+	}).then(function () {
+		// aviso a todos los Administradores
+		return db.collection('usuarios').where('rol', '==', 'Administrador').get().then(function (admins) {
+			const lote = db.batch();
+			admins.docs.forEach(d => lote.set(d.ref.collection('notificaciones').doc(),
+				datos_Notificacion('Nueva foto reportada', perfil_Gestor.nombre + ' reportó una foto de ' + p.usuario_Nombre + ' en ' + p.evento_Nombre + ': ' + motivo + '.', 'bi-flag', 'admin_Mural.html')));
+			return lote.commit();
+		});
+	}).then(function () {
+		modal_Reporte.hide();
+		mostrar_Notificacion('Reporte enviado', 'El Administrador lo revisará.', 'success');
+	}).catch(error => alert('No se pudo reportar: ' + error.message))
+		.finally(function () { boton.disabled = false; });
+});
+
+// ---------------- Administrador: eliminar foto ----------------
+function eliminar_Foto(publicacion_Id, reporte_Id) {
+	const p = lista_Publicaciones.find(x => x.id === publicacion_Id);
+	if (!p) return;
+	confirmar('Se eliminará la foto de ' + p.usuario_Nombre + ' en "' + p.evento_Nombre + '" y se le avisará.', { titulo: 'Eliminar foto', boton: 'Eliminar', peligro: true })
+		.then(function (ok) {
+			if (!ok) return;
+			const lote = db.batch();
+			lote.delete(db.collection('publicaciones').doc(publicacion_Id));
+			lote.set(db.collection('usuarios').doc(p.usuario_Id).collection('notificaciones').doc(),
+				datos_Notificacion('Tu foto fue retirada', 'Retiramos tu foto del mural de ' + p.evento_Nombre + ' porque no cumple las normas de la comunidad.', 'bi-exclamation-triangle'));
+			lote.commit()
+				.then(() => resolver_Reporte(reporte_Id, 'Resuelto', 'Foto eliminada'))
+				.then(() => mostrar_Notificacion('Foto eliminada', p.usuario_Nombre + ' · ' + p.evento_Nombre, 'success'))
+				.catch(error => alert('No se pudo eliminar: ' + error.message));
+		});
+}
+
+// ---------------- Administrador: sancionar ----------------
+function abrir_Sancion(uid, reporte_Id) {
+	const u = autores[uid];
+	if (!u) return;
+	sancion_Uid = uid;
+	sancion_Reporte = reporte_Id;
+	document.querySelector('#form_Sancion').reset();
+	document.querySelector('#lbl_Sancion').innerHTML = '<strong>' + escapar_Texto(u.nombre) + '</strong> · ' + escapar_Texto(u.correo || '') +
+		(u.sancion_Hasta && u.sancion_Hasta.toDate() > new Date() ? '<br><small>Ya tiene una sanción hasta el ' + formato_Fecha(u.sancion_Hasta) + '.</small>' : '');
+	modal_Sancion.show();
+}
+
+document.querySelector('#form_Sancion').addEventListener('submit', function (e) {
+	e.preventDefault();
+	const u = autores[sancion_Uid];
+	const tipo = document.querySelector('input[name="tipo_Sancion"]:checked').value;
+	const motivo = document.querySelector('#txt_Motivo_Sancion').value.trim();
+	if (!u || !motivo) return;
+	const boton = document.querySelector('#btn_Aplicar_Sancion');
+	boton.disabled = true;
+
+	let cambios, texto;
+	if (tipo === 'cuenta') {
+		cambios = { deshabilitado: true };
+		texto = 'Tu cuenta fue deshabilitada. Motivo: ' + motivo;
+	} else {
+		const hasta = new Date(Date.now() + Number(tipo) * 86400000);
+		cambios = { sancion_Hasta: firebase.firestore.Timestamp.fromDate(hasta), sancion_Motivo: motivo };
+		texto = 'No podrás publicar fotos en los murales hasta el ' + hasta.toLocaleDateString('es-CR', { day: 'numeric', month: 'long' }) + '. Motivo: ' + motivo;
+	}
+	const lote = db.batch();
+	lote.update(db.collection('usuarios').doc(sancion_Uid), cambios);
+	lote.set(db.collection('usuarios').doc(sancion_Uid).collection('notificaciones').doc(),
+		datos_Notificacion('Recibiste una sanción', texto.slice(0, 400), 'bi-slash-circle'));
+	lote.commit()
+		.then(() => resolver_Reporte(sancion_Reporte, 'Resuelto', tipo === 'cuenta' ? 'Cuenta deshabilitada' : 'Sin publicar ' + tipo + ' días'))
+		.then(function () {
+			modal_Sancion.hide();
+			mostrar_Notificacion('Sanción aplicada', u.nombre, 'success');
+		})
+		.catch(error => alert('No se pudo sancionar: ' + error.message))
+		.finally(function () { boton.disabled = false; });
 });

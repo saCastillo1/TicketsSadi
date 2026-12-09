@@ -464,25 +464,141 @@ body.area_Admin{
 	border-radius: 12px;
 }
 
+.admin_Fila_Marca{
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+}
+
+.admin_Boton_Menu{
+	align-items: center;
+	background: var(--admin_Oscuro);
+	border: 0;
+	border-radius: 12px;
+	color: #FFFFFF;
+	display: none;
+	font-size: 1.4rem;
+	height: 44px;
+	justify-content: center;
+	position: relative;
+	width: 44px;
+}
+
+.admin_Boton_Menu .admin_Contador{
+	position: absolute;
+	right: -6px;
+	top: -6px;
+}
+
+/* ---------------- celular: menú plegable arriba, todo en una columna ---------------- */
 @media (max-width: 900px){
 	.admin_Marco{
+		gap: 14px;
 		grid-template-columns: 1fr;
-		padding: 16px;
+		padding: 12px;
 	}
 
 	.admin_Lateral{
-		flex-direction: row;
-		flex-wrap: wrap;
-		position: static;
+		background: var(--admin_Panel);
+		border-radius: 18px;
+		padding: 10px 12px;
+		position: sticky;
+		top: 8px;
+		z-index: 20;
 	}
 
 	.admin_Marca{
-		margin: 0 12px 0 0;
-		width: 100%;
+		margin: 0;
+	}
+
+	.admin_Boton_Menu{
+		display: flex;
+	}
+
+	/* las opciones solo se ven al abrir el menú */
+	.admin_Lateral > *:not(.admin_Fila_Marca){
+		display: none;
+	}
+
+	.admin_Lateral.abierto > *:not(.admin_Fila_Marca){
+		display: flex;
+	}
+
+	.admin_Lateral.abierto .admin_Insignia_Rol{
+		margin-top: 12px;
 	}
 
 	.admin_Seccion_Menu{
+		display: none !important;
+	}
+
+	.admin_Encabezado{
+		margin-bottom: 14px;
+	}
+
+	.admin_Saludo h1{
+		font-size: 1.35rem;
+	}
+
+	.admin_Usuario .admin_Rol{
 		display: none;
+	}
+
+	.admin_Indicadores{
+		gap: 10px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.admin_Indicador{
+		padding: 12px 14px;
+	}
+
+	.admin_Indicador strong{
+		font-size: 1.3rem;
+	}
+
+	.admin_Barra_Herramientas{
+		border-radius: 18px;
+		padding: 12px;
+	}
+
+	.admin_Controles{
+		width: 100%;
+	}
+
+	.admin_Controles > *,
+	.admin_Buscador input{
+		flex: 1 1 140px;
+		width: 100% !important;
+	}
+
+	.admin_Pestanas{
+		border-radius: 16px;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.admin_Pestana{
+		white-space: nowrap;
+	}
+
+	.admin_Tabla_Caja{
+		border-radius: 16px;
+		padding: 6px;
+	}
+
+	.admin_Tabla{
+		font-size: .82rem;
+	}
+
+	.admin_Tabla td,
+	.admin_Tabla thead th{
+		padding: 10px 8px;
+	}
+
+	.admin_Solicitud{
+		gap: 10px;
+		grid-template-columns: 1fr;
 	}
 }
 
@@ -1344,4 +1460,31 @@ body.panel_Administrador .admin_Encabezado{
 
 .lista_Beneficios.admin i{
 	margin-right: 4px;
+}
+
+.admin_Reporte_Foto{
+	border-radius: 14px;
+	height: 70px;
+	object-fit: cover;
+	width: 70px;
+}
+
+.admin_Acciones .publicar{
+	color: var(--admin_Acento);
+}
+
+/* que el contenido nunca sea más ancho que la pantalla (las tablas se desplazan dentro de su caja) */
+.admin_Marco > main{
+	min-width: 0;
+}
+
+@media (max-width: 900px){
+	.admin_Solicitud_Botones{
+		justify-content: flex-start;
+	}
+
+	.admin_Solicitud_Botones .boton_Admin{
+		flex: 1 1 auto;
+		justify-content: center;
+	}
 }
