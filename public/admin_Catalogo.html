@@ -67,6 +67,7 @@
 			</div>
 
 			<p class="text-end mt-3 d-none" id="bloque_Demostracion">
+				<button type="button" class="boton_Admin secundario" id="btn_Preparar_Pruebas"><i class="bi bi-magic"></i>Preparar pruebas</button>
 				<button type="button" class="boton_Admin secundario" id="btn_Cargar_Demostracion"><i class="bi bi-database-add"></i>Cargar datos de demostración</button>
 			</p>
 		</main>
@@ -133,6 +134,35 @@
 		</div>
 	</div>
 
+	<!-- preparar pruebas: evento con mural abierto, fotos de usuarios reales y puntos (solo Administrador) -->
+	<div class="modal fade admin_Modal" id="modal_Pruebas" tabindex="-1" aria-labelledby="titulo_Pruebas" aria-hidden="true">
+		<div class="modal-dialog">
+			<form class="modal-content" id="form_Pruebas">
+				<div class="modal-header">
+					<h5 class="modal-title fw-semibold" id="titulo_Pruebas">Preparar pruebas</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+				</div>
+				<div class="modal-body">
+					<ul class="small text-muted ps-3">
+						<li>Crea <strong>"Noche de prueba: mural en vivo"</strong>, que empieza en 10 minutos en un lugar libre hoy, con VIP (con beneficios) y General.</li>
+						<li>El <strong>mural queda abierto desde ya</strong> hasta mañana.</li>
+						<li>Clientes reales quedan con su entrada usada (check-in) y con fotos en el mural, con likes distintos para que haya podio.</li>
+						<li id="lbl_Participantes"></li>
+					</ul>
+					<label class="form-label" for="cbo_Cliente_Puntos">Cliente que recibe los puntos</label>
+					<select class="form-select mb-3" id="cbo_Cliente_Puntos"></select>
+					<label class="form-label" for="txt_Puntos_Prueba">Puntos (reemplaza los que tiene)</label>
+					<input type="number" class="form-control" id="txt_Puntos_Prueba" min="0" step="100" value="3000">
+					<div class="form-text">3 000 puntos alcanzan para canjear entradas y probar el descuento máximo (500 puntos = 25 %).</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="boton_Admin secundario" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="boton_Admin" id="btn_Confirmar_Pruebas">Preparar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="js/layout.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -143,6 +173,7 @@
 	<script defer src="js/sesion.js"></script>
 	<script defer src="js/admin_Layout.js"></script>
 	<script defer src="js/datos_Demostracion.js"></script>
+	<script defer src="js/datos_Pruebas.js"></script>
 	<script defer src="js/admin_Eventos.js"></script>
 </body>
 </html>
