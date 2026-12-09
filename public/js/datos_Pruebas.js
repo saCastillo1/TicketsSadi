@@ -97,9 +97,9 @@ function armar_Lote(db, marca, lugar, clave, inicio, cierre_Mural, uid_Puntos, p
 
 	const ref_VIP = db.collection('tipos_entrada').doc();
 	const ref_General = db.collection('tipos_entrada').doc();
-	lote.set(ref_VIP, { evento_Id: ref_Evento.id, evento_Nombre: nombre, nombre: 'VIP', precio: 50000, cupos: 100, puntos: 100,
+	lote.set(ref_VIP, { evento_Id: ref_Evento.id, evento_Nombre: nombre, nombre: 'VIP', precio: 50000, cupos: 100, puntos: puntos_Canje(50000),
 		beneficios: ['meet', 'backstage', 'anticipada', 'barra', 'merch'], fecha_Creacion: marca() });
-	lote.set(ref_General, { evento_Id: ref_Evento.id, evento_Nombre: nombre, nombre: 'General', precio: 15000, cupos: 500, puntos: 30,
+	lote.set(ref_General, { evento_Id: ref_Evento.id, evento_Nombre: nombre, nombre: 'General', precio: 15000, cupos: 500, puntos: puntos_Canje(15000),
 		beneficios: [], fecha_Creacion: marca() });
 
 	// hasta 6 clientes reales: cada uno con su entrada usada (check-in) y fotos en el mural

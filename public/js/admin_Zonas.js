@@ -12,7 +12,6 @@
 var db = firebase.apps[0].firestore();
 
 const NOMBRES_ZONAS = ['VIP', 'Gramilla', 'Platea', 'Preferencial', 'General'];
-const COLONES_POR_PUNTO = 500;
 
 const cbo_Evento = document.querySelector('#cbo_Evento');
 const txt_Precio_Desde = document.querySelector('#txt_Precio_Desde');
@@ -181,7 +180,7 @@ function mostrar_Evento(ev) {
 		const pct = total ? Math.round(venta.cantidad * 100 / total) : 0;
 		return '<div class="admin_Zona' + (en_Rango(t.precio) ? '' : ' fuera_Filtro') + '">' +
 			'<div class="admin_Zona_Cabeza"><div><strong>' + nombre + '</strong>' +
-				'<small>' + t.puntos.toLocaleString('es-CR') + ' puntos para canjear</small></div>' +
+				'<small>' + puntos_Canje(t.precio).toLocaleString('es-CR') + ' puntos para canjear</small></div>' +
 				'<span class="admin_Zona_Precio">' + formato_Colones(t.precio) + '</span></div>' +
 			'<div class="admin_Ocupacion"><div class="riel"><div class="relleno' + (t.cupos <= 0 ? ' lleno' : '') + '" style="width:' + pct + '%"></div></div>' +
 				'<small>' + venta.cantidad.toLocaleString('es-CR') + ' vendidas de ' + total.toLocaleString('es-CR') + ' · ' +
@@ -214,7 +213,7 @@ function mostrar_Tabla() {
 		'<td class="text-nowrap">' + formato_Colones(t.precio) + '</td>' +
 		'<td>' + vendidas_De(t.id).cantidad.toLocaleString('es-CR') + '</td>' +
 		'<td>' + (t.cupos > 0 ? t.cupos.toLocaleString('es-CR') : '<span class="admin_Estado rojo">Agotada</span>') + '</td>' +
-		'<td>' + t.puntos.toLocaleString('es-CR') + '</td>' +
+		'<td>' + puntos_Canje(t.precio).toLocaleString('es-CR') + '</td>' +
 		'<td class="admin_Acciones"><button type="button" title="Ver el evento" onclick="ver_Evento(\'' + t.evento_Id + '\')"><i class="bi bi-arrow-right"></i></button></td></tr>').join('');
 }
 
@@ -225,7 +224,7 @@ function ver_Evento(id) {
 
 // ---------------- formulario ----------------
 function puntos_Sugeridos(precio) {
-	return Math.max(1, Math.round((precio || 0) / COLONES_POR_PUNTO));
+	return puntos_Canje(precio);   // regla de la app (utilidades.js), el organizador no la cambia
 }
 
 function mostrar_Capacidad_Formulario() {
@@ -240,9 +239,8 @@ function mostrar_Capacidad_Formulario() {
 }
 
 txt_Precio.addEventListener('input', function () {
-	if (!puntos_Editados) txt_Puntos.value = puntos_Sugeridos(parseInt(txt_Precio.value, 10));
+	txt_Puntos.value = puntos_Sugeridos(parseInt(txt_Precio.value, 10));
 });
-txt_Puntos.addEventListener('input', function () { puntos_Editados = true; });
 
 function abrir_Formulario(zona, tipo) {
 	const ev = evento_Elegido();
@@ -253,7 +251,7 @@ function abrir_Formulario(zona, tipo) {
 	txt_Id.value = tipo ? tipo.id : '';
 	txt_Precio.value = tipo ? tipo.precio : '';
 	txt_Total.value = tipo ? total_De(tipo) : '';
-	txt_Puntos.value = tipo ? tipo.puntos : '';
+	txt_Puntos.value = tipo ? puntos_Sugeridos(tipo.precio) : '';
 	puntos_Editados = !!tipo;
 	// casillas de beneficios (marcadas las que ya tiene la zona)
 	const elegidos = tipo ? (tipo.beneficios || []) : [];
@@ -279,7 +277,7 @@ form_Zona.addEventListener('submit', function (e) {
 	const ev = evento_Elegido();
 	const precio = Number(txt_Precio.value);
 	const total = Number(txt_Total.value);
-	const puntos = Number(txt_Puntos.value);
+	const puntos = puntos_Sugeridos(Number(txt_Precio.value));   // siempre según el precio
 	const id = txt_Id.value;
 	const nombre = cbo_Zona.value;
 
@@ -340,7 +338,7 @@ document.querySelector('#btn_Reporte_PDF').addEventListener('click', function ()
 	exportar_PDF(ev ? 'Zonas de ' + ev.nombre : 'Zonas y precios',
 		['Evento', 'Zona', 'Precio', 'Vendidas', 'Quedan', 'Puntos', 'Ingresos'],
 		zonas.map(t => [ids[t.evento_Id] ? ids[t.evento_Id].nombre : t.evento_Nombre, t.nombre, formato_Colones(t.precio, true),
-			vendidas_De(t.id).cantidad, t.cupos, t.puntos, formato_Colones(vendidas_De(t.id).dinero, true)]),
+			vendidas_De(t.id).cantidad, t.cupos, puntos_Canje(t.precio), formato_Colones(vendidas_De(t.id).dinero, true)]),
 		'reporte_zonas.pdf',
 		(ev ? ev.lugar_Nombre + ' · ' + formato_Fecha(ev.fecha_Evento) : 'Todos los eventos') + (rango ? ' · Precio ' + rango : '') + ' · Zonas: ' + zonas.length);
 });
