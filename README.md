@@ -427,3 +427,4 @@ En resumen, Firebase permitió tener login, datos y sitio publicado en pocas sem
 
 - Fotos de los artistas y de teatro: aportadas por el equipo, usadas solo como ejemplo en un proyecto académico (los eventos y las ventas son simulados).
 - Fotos libres de [Unsplash](https://unsplash.com/license): fútbol (campo y afición), baloncesto, micrófono de comedia, carpa de circo y marionetas (`public/img/eventos/`).
+- Foto de la pantalla de inicio (`public/img/fondo_Concierto.jpg`): concierto con luces y confeti, de [Aditya Chinchure en Unsplash](https://unsplash.com/es/fotos/group-of-people-in-front-of-stage-ZhQCZjr9fHo).
