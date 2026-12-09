@@ -39,6 +39,7 @@ esperar_Usuario().then(function (perfil) {
 		autores = {};
 		consulta.docs.forEach(doc => { autores[doc.id] = doc.data(); });
 		mostrar_Fotos();
+		mostrar_Reporte();   // correo y saldo de puntos del reporte (Diana)
 	});
 });
 
@@ -221,6 +222,8 @@ function cambiar_Visibilidad(publicacion_Id, ocultar) {
 // =========================================================
 // REPORTE DEL MURAL (sin fotos): por cada mural y usuario, cuántas fotos subió,
 // cuántos likes recibió, qué premios ganó y cuántas victorias lleva en total.
+// (Diana) También el correo y el saldo actual de puntos, para revisar y revertir
+// puntos si el sistema se equivoca.
 // Sale de "publicaciones" y "premios". El Administrador puede revertir un premio
 // mal entregado (se borra y se le restan los puntos al usuario).
 // =========================================================
@@ -266,6 +269,8 @@ function mostrar_Reporte() {
 		const suyos = premios.filter(p => p.evento_Id === g.evento_Id && p.usuario_Id === g.usuario_Id).sort((a, b) => a.puesto - b.puesto);
 		return Object.assign(g, {
 			mural: propios[g.evento_Id].nombre,
+			correo: (autores[g.usuario_Id] && autores[g.usuario_Id].correo) || '',
+			saldo: autores[g.usuario_Id] ? (autores[g.usuario_Id].puntos || 0) : null,
 			premios: suyos,
 			puntos: suyos.reduce((s, p) => s + p.puntos, 0),
 			victorias: victorias_De(g.usuario_Id)
@@ -280,17 +285,19 @@ function mostrar_Reporte() {
 
 	const tabla = document.querySelector('#tabla_Reporte_Mural');
 	if (!filas_Reporte.length) {
-		tabla.innerHTML = '<tr><td colspan="8" class="admin_Vacio">Todavía no hay participación en los murales.</td></tr>';
+		tabla.innerHTML = '<tr><td colspan="10" class="admin_Vacio">Todavía no hay participación en los murales.</td></tr>';
 		return;
 	}
 	const es_Admin = perfil_Gestor.rol === 'Administrador';
 	tabla.innerHTML = filas_Reporte.map(f =>
 		'<tr><td>' + escapar_Texto(f.mural) + '</td>' +
 		'<td><a class="admin_Autor" href="perfil.html?uid=' + encodeURIComponent(f.usuario_Id) + '" target="_blank"><strong>' + escapar_Texto(f.usuario) + '</strong></a></td>' +
+		'<td><small>' + (f.correo ? escapar_Texto(f.correo) : '—') + '</small></td>' +
 		'<td>' + f.fotos + '</td>' +
 		'<td>' + f.likes.toLocaleString('es-CR') + '</td>' +
 		'<td>' + (f.premios.length ? f.premios.map(p => '<span class="admin_Estado ' + (p.puesto === 1 ? 'ambar' : 'gris') + '">' + p.puesto + '.º</span>').join(' ') : '<small class="text-muted">—</small>') + '</td>' +
 		'<td>' + (f.puntos ? '+' + f.puntos.toLocaleString('es-CR') : '0') + '</td>' +
+		'<td>' + (f.saldo == null ? '—' : f.saldo.toLocaleString('es-CR')) + '</td>' +
 		'<td>' + f.victorias + (f.victorias >= VICTORIAS_PARA_REGALO ? ' <span class="admin_Estado verde" title="Le corresponde kit de merch o upgrade VIP">Regalo</span>' : '') + '</td>' +
 		'<td class="admin_Acciones">' + (es_Admin ? f.premios.map(p =>
 			'<button type="button" class="borrar" title="Revertir premio del ' + p.puesto + '.º lugar" onclick="revertir_Premio(\'' + p.id + '\')"><i class="bi bi-arrow-counterclockwise"></i></button>').join('') : '') + '</td></tr>').join('');
@@ -316,8 +323,8 @@ function revertir_Premio(premio_Id) {
 
 document.querySelector('#btn_PDF_Mural').addEventListener('click', function () {
 	exportar_PDF('Reporte del mural',
-		['Mural', 'Usuario', 'Fotos', 'Likes', 'Premios', 'Puntos', 'Victorias'],
-		filas_Reporte.map(f => [f.mural, f.usuario, f.fotos, f.likes, f.premios.map(p => p.puesto + '.º').join(' ') || '-', f.puntos, f.victorias]),
+		['Mural', 'Usuario', 'Correo', 'Fotos', 'Likes', 'Premios', 'Puntos ganados', 'Saldo actual', 'Victorias'],
+		filas_Reporte.map(f => [f.mural, f.usuario, f.correo || '-', f.fotos, f.likes, f.premios.map(p => p.puesto + '.º').join(' ') || '-', f.puntos, f.saldo == null ? '-' : f.saldo, f.victorias]),
 		'reporte_mural.pdf',
 		(cbo_Reporte_Mural.value ? 'Mural: ' + cbo_Reporte_Mural.selectedOptions[0].text : 'Todos los murales') + ' · ' + document.querySelector('#lbl_Resumen_Mural').textContent);
 });
