@@ -363,7 +363,7 @@ function mostrar_Reportes() {
 				(foto ? '' : '<p class="text-muted">La foto ya no existe.</p>') +
 			'</div>' +
 			'<div class="admin_Solicitud_Botones">' +
-				'<button type="button" class="boton_Admin secundario" onclick="resolver_Reporte(\'' + r.id + '\', \'Ignorado\', \'Reporte ignorado\')"><i class="bi bi-x-lg"></i>Ignorar</button>' +
+				'<button type="button" class="boton_Admin secundario" onclick="ignorar_Reporte(\'' + r.id + '\', \'' + r.publicacion_Id + '\')" title="La foto vuelve a verse en el mural"><i class="bi bi-x-lg"></i>Ignorar</button>' +
 				(foto ? '<button type="button" class="boton_Admin secundario peligro" onclick="eliminar_Foto(\'' + foto.id + '\', \'' + r.id + '\')"><i class="bi bi-trash3"></i>Eliminar foto</button>' : '') +
 				'<button type="button" class="boton_Admin peligro_Lleno" onclick="abrir_Sancion(\'' + r.autor_Uid + '\', \'' + r.id + '\')"><i class="bi bi-slash-circle"></i>Sancionar</button>' +
 			'</div>' +
@@ -376,6 +376,16 @@ function resolver_Reporte(reporte_Id, estado, resolucion) {
 	return db.collection('reportes').doc(reporte_Id).update({
 		estado: estado, resolucion: resolucion, fecha_Resolucion: firebase.firestore.FieldValue.serverTimestamp()
 	}).catch(error => alert('No se pudo actualizar el reporte: ' + error.message));
+}
+
+// IGNORAR: el reporte no procede, la foto vuelve a verse en el mural
+function ignorar_Reporte(reporte_Id, publicacion_Id) {
+	const foto = lista_Publicaciones.find(p => p.id === publicacion_Id);
+	const mostrar = foto ? db.collection('publicaciones').doc(publicacion_Id).update({ oculta: false }) : Promise.resolve();
+	mostrar
+		.then(() => resolver_Reporte(reporte_Id, 'Ignorado', 'Reporte ignorado'))
+		.then(() => mostrar_Notificacion('Reporte ignorado', 'La foto se ve otra vez en el mural.', 'success'))
+		.catch(error => alert('No se pudo ignorar el reporte: ' + error.message));
 }
 
 // ---------------- Organizador: reportar ----------------
@@ -400,6 +410,9 @@ document.querySelector('#form_Reporte').addEventListener('submit', function (e) 
 		reportado_Por: perfil_Gestor.uid, reportado_Nombre: perfil_Gestor.nombre,
 		estado: 'Pendiente', fecha: firebase.firestore.FieldValue.serverTimestamp()
 	}).then(function () {
+		// la foto reportada se oculta del mural mientras el Administrador decide
+		return db.collection('publicaciones').doc(p.id).update({ oculta: true });
+	}).then(function () {
 		// aviso a todos los Administradores
 		return db.collection('usuarios').where('rol', '==', 'Administrador').get().then(function (admins) {
 			const lote = db.batch();
@@ -409,7 +422,7 @@ document.querySelector('#form_Reporte').addEventListener('submit', function (e) 
 		});
 	}).then(function () {
 		modal_Reporte.hide();
-		mostrar_Notificacion('Reporte enviado', 'El Administrador lo revisará.', 'success');
+		mostrar_Notificacion('Reporte enviado', 'La foto se ocultó del mural mientras el Administrador lo revisa.', 'success');
 	}).catch(error => alert('No se pudo reportar: ' + error.message))
 		.finally(function () { boton.disabled = false; });
 });
