@@ -187,6 +187,7 @@ function mostrar_Evento(ev) {
 				'<small>' + venta.cantidad.toLocaleString('es-CR') + ' vendidas de ' + total.toLocaleString('es-CR') + ' · ' +
 				(t.cupos > 0 ? 'quedan ' + t.cupos.toLocaleString('es-CR') : '<span class="text-danger">agotada</span>') +
 				' · ' + formato_Colones(venta.dinero) + '</small></div>' +
+			html_Beneficios(t.beneficios, 'lista_Beneficios admin') +
 			(pasado ? '' : '<div class="admin_Zona_Botones">' +
 				'<button type="button" class="boton_Admin secundario" onclick="editar_Zona(\'' + t.id + '\')"><i class="bi bi-pencil"></i>Editar</button>' +
 				'<button type="button" class="boton_Admin secundario peligro" onclick="quitar_Zona(\'' + t.id + '\')"><i class="bi bi-trash3"></i>Quitar</button></div>') +
@@ -254,6 +255,11 @@ function abrir_Formulario(zona, tipo) {
 	txt_Total.value = tipo ? total_De(tipo) : '';
 	txt_Puntos.value = tipo ? tipo.puntos : '';
 	puntos_Editados = !!tipo;
+	// casillas de beneficios (marcadas las que ya tiene la zona)
+	const elegidos = tipo ? (tipo.beneficios || []) : [];
+	document.querySelector('#lista_Beneficios').innerHTML = BENEFICIOS_ZONA.map(b =>
+		'<label class="admin_Beneficio"><input type="checkbox" value="' + b.id + '"' + (elegidos.indexOf(b.id) !== -1 ? ' checked' : '') + '>' +
+		'<i class="bi ' + b.icono + '"></i>' + b.texto + '</label>').join('');
 	document.querySelector('#titulo_Formulario').textContent = (tipo ? 'Editar zona ' : 'Agregar zona ') + zona + ' · ' + ev.nombre;
 	mostrar_Capacidad_Formulario();
 	modal_Zona.show();
@@ -293,7 +299,8 @@ form_Zona.addEventListener('submit', function (e) {
 		return;
 	}
 
-	const datos = { evento_Id: ev.id, evento_Nombre: ev.nombre, nombre: nombre, precio: precio, cupos: total - vendidas, puntos: puntos };
+	const beneficios = [...document.querySelectorAll('#lista_Beneficios input:checked')].map(c => c.value);
+	const datos = { evento_Id: ev.id, evento_Nombre: ev.nombre, nombre: nombre, precio: precio, cupos: total - vendidas, puntos: puntos, beneficios: beneficios };
 	btn_Guardar.disabled = true;
 	const guardado = id
 		? db.collection('tipos_entrada').doc(id).update(datos)

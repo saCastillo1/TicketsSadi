@@ -35,14 +35,71 @@
 			</button>
 		</div>
 
-		<!-- BUSCADOR -->
-		<div class="buscador_Cartelera mb-4">
+		<!-- BUSCADOR y botón de puntos -->
+		<div class="buscador_Cartelera mb-4 d-flex gap-2 align-items-center">
 			<input type="search" class="form-control" id="txt_Buscar" placeholder="Buscar artista, evento o lugar…" aria-label="Buscar eventos">
+			<button type="button" class="boton_Puntos" data-bs-toggle="modal" data-bs-target="#modal_Puntos"><i class="bi bi-stars"></i><span>Puntos y premios</span></button>
 		</div>
 
 		<!-- SECCIONES por categoría (las arma cartelera.js) -->
 		<div id="secciones_Cartelera"></div>
 	</main>
+
+	<!-- ventana flotante: cómo funcionan los puntos y los premios -->
+	<div class="modal fade ventana_Puntos" id="modal_Puntos" tabindex="-1" aria-labelledby="titulo_Puntos" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+			<div class="modal-content">
+				<div class="ventana_Cabeza">
+					<div>
+						<span class="ventana_Etiqueta"><i class="bi bi-stars"></i> Tickets Sadi</span>
+						<h2 id="titulo_Puntos">Puntos y premios</h2>
+						<p>Cada concierto suma. Así funcionan.</p>
+					</div>
+					<button type="button" class="boton_Cerrar_Ventana" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+				</div>
+				<div class="modal-body ventana_Cuerpo">
+					<section>
+						<h3><i class="bi bi-plus-circle"></i> Cómo ganas puntos</h3>
+						<ul class="ventana_Lista">
+							<li><strong>1 punto por cada ₡1 000</strong> que pagas con tarjeta.<span>Ej.: una entrada de ₡35 000 te da 35 puntos.</span></li>
+							<li><strong>+10 puntos</strong> al hacer check-in en la entrada del evento.</li>
+							<li><strong>Premios del mural</strong> y <strong>logros</strong> (abajo).</li>
+						</ul>
+					</section>
+
+					<section>
+						<h3><i class="bi bi-bag-check"></i> Cómo los usas</h3>
+						<ul class="ventana_Lista">
+							<li><strong>Canjear la entrada completa.</strong> Cada zona dice cuántos puntos cuesta.<span>Ej.: General de un concierto (₡35 000) = 70 puntos · VIP (₡120 000) = 240 puntos · General de fútbol (₡8 000) = 16 puntos.</span></li>
+							<li><strong>Descuento al pagar:</strong> cada <strong>100 puntos = 5 %</strong> de descuento, hasta un <strong>25 %</strong> (500 puntos) por compra.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h3><i class="bi bi-trophy"></i> Premios del mural</h3>
+						<p class="ventana_Texto">Cuando el mural de un evento se cierra, las <strong>3 fotos con más likes</strong> ganan. Si empatan, gana la que se subió primero.</p>
+						<div class="ventana_Podio">
+							<div><span>1.º</span><strong>500</strong><small>puntos</small></div>
+							<div><span>2.º</span><strong>300</strong><small>puntos</small></div>
+							<div><span>3.º</span><strong>150</strong><small>puntos</small></div>
+						</div>
+						<p class="ventana_Texto">Al llegar a <strong>5 victorias</strong> (en 5 murales distintos) ganas un <strong>kit de merch</strong> o un <strong>upgrade a VIP</strong> en tu próximo evento. Los likes por sí solos no dan puntos: solo cuentan para el podio.</p>
+					</section>
+
+					<section>
+						<h3><i class="bi bi-award"></i> Logros</h3>
+						<ul class="ventana_Lista">
+							<li><strong>Primera compra:</strong> +50 puntos.</li>
+							<li><strong>Asististe a 5 eventos</strong> (con check-in): +200 puntos.</li>
+							<li><strong>Tu foto llegó a 20 likes:</strong> una insignia para presumir.</li>
+						</ul>
+						<p class="ventana_Texto">Te avisamos de cada premio y logro en <strong>Notificaciones</strong>, en el menú <i class="bi bi-list"></i>.</p>
+					</section>
+				</div>
+			</div>
+		</div>
+	</div>
+
 
 	<div id="pie_Pagina"></div>
 

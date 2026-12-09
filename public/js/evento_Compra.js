@@ -138,7 +138,8 @@ function mostrar_Zona() {
 	detalle.innerHTML =
 		'<div class="zona_Elegida_Nombre">' + escapar_Texto(zona_Elegida.nombre) + '</div>' +
 		'<div>' + formato_Colones(zona_Elegida.precio) + ' por entrada</div>' +
-		'<div class="small">Quedan ' + zona_Elegida.cupos.toLocaleString('es-CR') + ' entradas</div>';
+		'<div class="small">Quedan ' + zona_Elegida.cupos.toLocaleString('es-CR') + ' entradas</div>' +
+		(beneficios_De(zona_Elegida.beneficios).length ? '<div class="titulo_Beneficios">Incluye</div>' + html_Beneficios(zona_Elegida.beneficios) : '');
 	document.querySelector('#lbl_Cantidad').textContent = cantidad;
 	document.querySelector('#lbl_Total').textContent = formato_Colones(zona_Elegida.precio * cantidad);
 	document.querySelector('#lbl_Puntos_Zona').textContent =
@@ -379,6 +380,7 @@ function registrar_Compra(metodo) {
 				lugar_Nombre: evento.lugar_Nombre,
 				tipo_Id: zona_Elegida.id,
 				tipo_Nombre: tipo.nombre,
+				beneficios: tipo.beneficios || [],   // quedan en la compra (ticket y correo)
 				cantidad: cantidad,
 				precio_Unitario: tipo.precio,
 				total: total,

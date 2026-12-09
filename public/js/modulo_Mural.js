@@ -7,7 +7,7 @@
 //       · eliminar mi foto (eliminar).
 // Consultas: por evento (cada mural) y ordenar por recientes / más gustadas / mis fotos.
 // Solo sube fotos quien hizo check-in en ese evento (las reglas lo verifican); máximo 5 por evento.
-// Cada like suma 1 punto al autor (las reglas verifican que sea un like nuevo).
+// Los likes no dan puntos: las 3 fotos con más likes ganan premios cuando el mural se cierra.
 // =========================================================
 var db = firebase.apps[0].firestore();
 
@@ -279,7 +279,8 @@ document.querySelector('#visor_Eliminar').addEventListener('click', function () 
 });
 
 // =========================================================
-// LIKE: en una transacción se crea el like, se suma 1 a la foto y 1 punto al autor.
+// LIKE: en una transacción se crea el like y se suma 1 a la foto.
+// Los likes no dan puntos: solo cuentan para el podio del mural (premios al cerrarse).
 // =========================================================
 function dar_Like(id, boton) {
 	const ref_Publicacion = db.collection('publicaciones').doc(id);
@@ -293,10 +294,6 @@ function dar_Like(id, boton) {
 			if (p.usuario_Id === usuario.uid) throw new Error('No puedes darle like a tu propia foto.');
 			transaccion.set(ref_Like, { usuario_Id: usuario.uid, fecha: firebase.firestore.FieldValue.serverTimestamp() });
 			transaccion.update(ref_Publicacion, { likes: (p.likes || 0) + 1 });
-			transaccion.update(db.collection('usuarios').doc(p.usuario_Id), {
-				puntos: firebase.firestore.FieldValue.increment(1),
-				ultimo_Like: id
-			});
 		});
 	}).then(function () {
 		mis_Likes[id] = true;   // se pinta de una vez, sin esperar al índice
