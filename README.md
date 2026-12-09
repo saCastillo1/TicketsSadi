@@ -8,6 +8,11 @@ Profesor: Jorge Ruiz
 Autoras: Diana Gómez y Saray Castillo
 
 
+## Enlaces del proyecto
+
+- **Repositorio del código (GitHub):** https://github.com/saCastillo1/TicketsSadi
+- **Página web publicada (Firebase Hosting):** https://tickets-sadi.web.app
+
 ## Descripción
 
 Plataforma web para vender entradas de conciertos, festivales y partidos. Cada evento tiene un **mural de recuerdos** donde solo los asistentes que hicieron check-in con su código QR pueden publicar fotos. Los usuarios ganan **puntos** por comprar, asistir y por las fotos con más likes, y los canjean por nuevas entradas.
