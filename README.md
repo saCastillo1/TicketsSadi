@@ -2,6 +2,7 @@
 
 **Plataforma de boletería social para eventos de gran escala**
 
+Universidad Técnica Nacional, Sede del Pacífico  
 Proyecto final: ITI-621 Tecnologías y Sistemas Web III 
 Profesor: Jorge Ruiz
 Autoras: Diana y Saray Castillo
@@ -10,6 +11,14 @@ Autoras: Diana y Saray Castillo
 ## Descripción
 
 Plataforma web para vender entradas de conciertos, festivales y partidos. Cada evento tiene un **mural de recuerdos** donde solo los asistentes que hicieron check-in con su código QR pueden publicar fotos. Los usuarios ganan **puntos** por comprar, asistir y por las fotos con más likes, y los canjean por nuevas entradas.
+
+## Objetivos
+
+Los objetivos del proyecto son:
+
+1. Implementar la venta y el canje de entradas con un ticket QR único que se valida en el ingreso al evento.
+2. Administrar los datos base de la plataforma (lugares, eventos y tipos de entrada) mediante mantenimientos con CRUD, consultas y reportes PDF.
+3. Fomentar la participación de los asistentes con un mural de fotos y un sistema de puntos canjeables.
 
 ## Módulos base
 
@@ -373,6 +382,40 @@ sequenceDiagram
 5. **Check-in**: copiar el código del ticket (o escanear el QR con la cámara de otro dispositivo) y validarlo. El ticket pasa a *Usada*; si se valida otra vez, sale error.
 6. **Reportes**: revisar las tres tablas y exportar los PDF. En Lugares, Eventos y Tipos de entrada probar el botón *Reporte PDF*.
 7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like: sube el contador y el autor gana 1 punto.
+
+## Conclusiones
+
+### Logro de los objetivos
+
+| Objetivo | Resultado |
+| --- | --- |
+| 1. Venta y canje con ticket QR | Logrado. La compra con tarjeta simulada y el canje con puntos descuentan cupos y puntos en una transacción, generan el QR y el check-in lo marca como Usada. |
+| 2. Mantenimientos con CRUD, consultas y reportes | Logrado. Lugares, Eventos, Tipos de entrada y Publicaciones del mural tienen CRUD, consultas y reportes PDF. |
+| 3. Mural y puntos | Logrado. Puntos por compra, asistencia y canje, y mural de fotos con likes para quienes hicieron check-in. |
+
+### Qué quedó pendiente
+
+- Las notificaciones son avisos dentro de la página, no notificaciones push con Firebase Cloud Messaging.
+- Las imágenes se guardan en Supabase Storage porque Firebase Storage pide el plan de pago.
+- El pago es simulado; no hay pasarela de pago real.
+- Si un lugar cambia de nombre, los eventos ya creados conservan el nombre anterior.
+
+### Cómo darle continuidad
+
+1. Integrar una pasarela de pago real (por ejemplo, SINPE Móvil o tarjeta).
+2. Activar Firebase Cloud Messaging para avisos push antes del evento.
+3. Pasar las imágenes a Firebase Storage si se contrata el plan Blaze.
+4. Agregar asientos numerados en el mapa de zonas del estadio y la arena.
+5. Crear una app móvil para el check-in con la cámara.
+
+### Firebase comparado con una base de datos relacional
+
+|  | Google Firebase | MySQL con servidor propio |
+| --- | --- | --- |
+| Ventajas | Login, base de datos y hosting listos sin montar servidor. Datos en tiempo real con onSnapshot. Publicar es un solo comando (firebase deploy). Plan gratuito suficiente para el proyecto. | Consultas con JOIN, sumas y agrupaciones directas en SQL. Integridad referencial con llaves foráneas. No depende de un proveedor. |
+| Desventajas | Sin JOIN: hay que copiar datos (lugar\_Nombre en eventos) y validar a mano que no se borre un lugar con eventos. Consultas limitadas. Storage y algunas funciones piden plan de pago. | Hay que instalar y mantener el servidor y el backend. El tiempo real y el login se programan aparte. Publicar el sitio cuesta más pasos. |
+
+En resumen, Firebase permitió tener login, datos y sitio publicado en pocas semanas. A cambio, la falta de relaciones obligó a validar reglas que una base relacional resuelve sola.
 
 ## Créditos de imágenes
 
