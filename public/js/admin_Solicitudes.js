@@ -188,7 +188,11 @@ function aprobar_Evento(id) {
 		motivo_Rechazo: '',
 		fecha_Respuesta: firebase.firestore.FieldValue.serverTimestamp()
 	})
-		.then(() => mostrar_Notificacion('Evento aprobado', ev.nombre + ' ya está en la cartelera.', 'success'))
+		.then(function () {
+			mostrar_Notificacion('Evento aprobado', ev.nombre + ' ya está en la cartelera.', 'success');
+			// aviso al organizador
+			if (ev.creador_Uid) crear_Notificacion(ev.creador_Uid, '¡Tu evento fue aprobado!', '"' + ev.nombre + '" ya está publicado en la cartelera y a la venta.', 'bi-check-circle', 'admin_Catalogo.html').catch(function () {});
+		})
 		.catch(error => alert('No se pudo aprobar: ' + error.message));
 	});
 }
@@ -206,7 +210,10 @@ function aprobar_Lugar(id) {
 	lote.set(ref_Lugar, { nombre: s.nombre, provincia: s.provincia, direccion: s.direccion, capacidad: s.capacidad, fecha_Creacion: marca });
 	lote.update(db.collection('solicitudes_Lugar').doc(id), { estado: 'Aprobada', lugar_Id: ref_Lugar.id, fecha_Respuesta: marca });
 	lote.commit()
-		.then(() => mostrar_Notificacion('Lugar aprobado', s.nombre + ' ya está disponible para los eventos.', 'success'))
+		.then(function () {
+			mostrar_Notificacion('Lugar aprobado', s.nombre + ' ya está disponible para los eventos.', 'success');
+			if (s.organizador_Uid) crear_Notificacion(s.organizador_Uid, 'Tu lugar fue aprobado', '"' + s.nombre + '" ya está disponible para tus eventos.', 'bi-geo-alt', 'admin_Lugares.html').catch(function () {});
+		})
 		.catch(error => alert('No se pudo aprobar: ' + error.message));
 	});
 }
@@ -237,8 +244,14 @@ document.querySelector('#form_Rechazo').addEventListener('submit', function (e) 
 		lote.update(db.collection('eventos').doc(ev.id), { aprobacion: 'Rechazado', motivo_Rechazo: motivo, fecha_Respuesta: marca });
 		// se libera el lugar ese día
 		lote.delete(db.collection('reservas').doc(clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate())));
+		// aviso al organizador
+		if (ev.creador_Uid) lote.set(db.collection('usuarios').doc(ev.creador_Uid).collection('notificaciones').doc(),
+			datos_Notificacion('Tu evento no fue aprobado', '"' + ev.nombre + '": ' + motivo, 'bi-x-circle', 'admin_Solicitudes.html'));
 	} else {
+		const s = lista_Solicitudes.find(x => x.id === rechazo_Actual.id);
 		lote.update(db.collection('solicitudes_Lugar').doc(rechazo_Actual.id), { estado: 'Rechazada', motivo_Rechazo: motivo, fecha_Respuesta: marca });
+		if (s && s.organizador_Uid) lote.set(db.collection('usuarios').doc(s.organizador_Uid).collection('notificaciones').doc(),
+			datos_Notificacion('Tu solicitud de lugar no fue aprobada', '"' + s.nombre + '": ' + motivo, 'bi-x-circle', 'admin_Solicitudes.html'));
 	}
 
 	lote.commit()

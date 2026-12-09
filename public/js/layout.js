@@ -11,6 +11,7 @@ const opciones_Menu = [
 	{ texto: 'Mural', icono: 'bi-images', url: 'modulo_Mural.html', roles: 'cliente', aviso: true },
 	{ texto: 'Mis entradas', icono: 'bi-ticket-perforated', url: 'mis_Entradas.html', roles: 'cliente' },
 	{ texto: 'Buscar personas', icono: 'bi-search', url: 'buscar.html', roles: 'cliente' },
+	{ texto: 'Notificaciones', icono: 'bi-bell', url: 'notificaciones.html', roles: 'sesion', aviso_Notificaciones: true },
 	{ texto: 'Mi perfil', icono: 'bi-person', url: 'perfil.html', roles: 'cliente' },
 	{ texto: 'Mi cuenta', icono: 'bi-gear', url: 'modulo_Usuarios.html', roles: 'sesion' },
 	{ texto: 'Administración', icono: 'bi-speedometer2', url: 'admin_Catalogo.html', roles: 'gestor' },
@@ -42,7 +43,8 @@ function dibujar_Menu(usuario) {
 	const opciones = opciones_Menu.filter(o => opcion_Visible(o, rol)).map(o =>
 		'<a class="menu_Opcion' + (o.url === pagina_Actual ? ' activa' : '') + '" href="' + o.url + '">' +
 			'<i class="bi ' + o.icono + '"></i><span>' + o.texto + '</span>' +
-			(o.aviso ? '<span class="punto_Aviso d-none" data-aviso-likes></span>' : '') + '</a>').join('');
+			(o.aviso ? '<span class="punto_Aviso d-none" data-aviso-likes></span>' : '') +
+			(o.aviso_Notificaciones ? '<span class="contador_Aviso contador d-none" data-aviso-notificaciones></span>' : '') + '</a>').join('');
 
 	let cabeza_Menu;
 	if (usuario) {
@@ -63,7 +65,7 @@ function dibujar_Menu(usuario) {
 				(en_Inicio ? '' : '<button type="button" class="boton_Barra" onclick="volver_Atras()" aria-label="Volver atrás" title="Volver atrás"><i class="bi bi-arrow-left"></i></button>') +
 				'<a class="navbar-brand fw-bold" href="cartelera.html"><img src="img/logo.svg" alt="">Tickets Sadi</a>' +
 				'<button type="button" class="boton_Barra ms-auto position-relative" data-bs-toggle="offcanvas" data-bs-target="#menu_Lateral" aria-controls="menu_Lateral" aria-label="Abrir menú">' +
-					'<i class="bi bi-list"></i><span class="punto_Aviso d-none" data-aviso-likes></span></button>' +
+					'<i class="bi bi-list"></i><span class="punto_Aviso d-none" data-aviso-likes></span><span class="punto_Aviso rojo d-none" data-aviso-notificaciones></span></button>' +
 			'</div>' +
 		'</nav>' +
 		'<div class="offcanvas offcanvas-end menu_Lateral" tabindex="-1" id="menu_Lateral" aria-label="Menú">' +
@@ -84,6 +86,11 @@ function dibujar_Menu(usuario) {
 		'</div></footer>';
 
 	if (usuario && rol === 'Cliente' && typeof revisar_Likes_Nuevos === 'function') revisar_Likes_Nuevos(usuario);
+	// notificaciones (punto rojo) y, para clientes, premios del mural y logros pendientes
+	if (usuario && typeof escuchar_Notificaciones === 'function') {
+		escuchar_Notificaciones(usuario.uid);
+		revisar_Premios_Y_Logros(usuario);
+	}
 }
 
 // letras de la marca y del texto (Google Fonts), una sola vez para todas las páginas

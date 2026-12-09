@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Notificaciones | Tickets Sadi</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="css/style.css">
+
+	<!-- Firebase (servido por Firebase Hosting) -->
+	<script defer src="/__/firebase/13.2.0/firebase-app-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-firestore-compat.js"></script>
+	<script defer src="/__/firebase/13.2.0/firebase-auth-compat.js"></script>
+	<script defer src="/__/firebase/init.js"></script>
+</head>
+<body data-roles="todos">
+	<div id="menu_Principal"></div>
+
+	<main class="container py-4 pagina_Notificaciones">
+		<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+			<div>
+				<h1 class="titulo_Coleccion mb-1">Notificaciones</h1>
+				<p class="text-muted mb-0">Premios, logros y avisos de tus eventos.</p>
+			</div>
+			<button type="button" class="btn btn-outline-secondary btn-sm d-none" id="btn_Borrar_Leidas"><i class="bi bi-trash3"></i> Borrar las leídas</button>
+		</div>
+		<div id="lista_Notificaciones" class="lista_Notificaciones">
+			<p class="text-muted">Cargando…</p>
+		</div>
+	</main>
+
+	<div id="pie_Pagina"></div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="js/layout.js"></script>
+	<script defer src="js/utilidades.js"></script>
+	<script defer src="js/sesion.js"></script>
+	<script defer src="js/notificaciones.js"></script>
+</body>
+</html>

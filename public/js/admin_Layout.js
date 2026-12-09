@@ -10,6 +10,7 @@ const opciones_Admin = [
 	{ id: 'solicitudes', texto: 'Solicitudes', icono: 'bi-inbox', url: 'admin_Solicitudes.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'mural', texto: 'Mural', icono: 'bi-images', url: 'admin_Mural.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'checkin', texto: 'Check-in', icono: 'bi-qr-code-scan', url: 'checkin.html', roles: ['Administrador', 'Organizador'] },
+	{ id: 'notificaciones', texto: 'Notificaciones', icono: 'bi-bell', url: 'notificaciones.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'reportes', texto: 'Reportes', icono: 'bi-file-earmark-bar-graph', url: 'modulo_Reportes.html', roles: ['Administrador', 'Organizador'] },
 	{ id: 'usuarios', texto: 'Usuarios', icono: 'bi-people', url: 'admin_Usuarios.html', roles: ['Administrador'] }
 ];
@@ -22,8 +23,9 @@ function dibujar_Admin(perfil) {
 		.filter(o => o.roles.indexOf(rol) !== -1)
 		.map(o =>
 			'<a class="admin_Opcion' + (o.id === activa ? ' activa' : '') + '" href="' + o.url + '">' +
-				'<i class="bi ' + o.icono + '"></i>' + o.texto +
-				(o.id === 'solicitudes' ? '<span class="admin_Contador d-none" id="contador_Solicitudes"></span>' : '') + '</a>')
+				'<i class="bi ' + o.icono + '"></i>' + (o.id === 'mural' ? (rol === 'Organizador' ? 'Mis murales' : 'Murales activos') : o.texto) +
+				(o.id === 'solicitudes' ? '<span class="admin_Contador d-none" id="contador_Solicitudes"></span>' : '') +
+				(o.id === 'notificaciones' ? '<span class="admin_Contador contador d-none" data-aviso-notificaciones></span>' : '') + '</a>')
 		.join('');
 
 	document.querySelector('#admin_Lateral').innerHTML =

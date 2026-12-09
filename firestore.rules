@@ -276,6 +276,56 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ------------------------- NOTIFICACIONES (Saray) -------------------------
+    // usuarios/{uid}/notificaciones: avisos dentro de la app (premios, logros, solicitudes, cancelaciones).
+    // Las crea la propia persona (sus premios y logros) o un Organizador/Administrador (avisos de gestión).
+    match /usuarios/{usuario_Id}/notificaciones/{notificacion_Id} {
+      allow read, delete: if sesion_Iniciada() && usuario_Id == request.auth.uid;
+      allow update: if sesion_Iniciada() && usuario_Id == request.auth.uid && solo_Cambia(['leida']) &&
+                       request.resource.data.leida is bool;
+      allow create: if cuenta_Activa() && (usuario_Id == request.auth.uid || es_Gestor()) &&
+                       request.resource.data.keys().hasOnly(['tipo', 'titulo', 'mensaje', 'icono', 'enlace', 'leida', 'fecha']) &&
+                       request.resource.data.titulo is string && request.resource.data.titulo.size() <= 80 &&
+                       request.resource.data.mensaje is string && request.resource.data.mensaje.size() <= 400 &&
+                       request.resource.data.leida == false &&
+                       request.resource.data.fecha == request.time;
+    }
+
+    // ------------------------- LOGROS (Saray) -------------------------
+    // usuarios/{uid}/logros/{clave}: cada logro se gana una sola vez (el id es la clave del logro)
+    match /usuarios/{usuario_Id}/logros/{logro_Id} {
+      allow read: if sesion_Iniciada();
+      allow create: if cuenta_Activa() && usuario_Id == request.auth.uid &&
+                       logro_Id in ['primera_Compra', 'cinco_Eventos', 'foto_Popular', 'cinco_Victorias'] &&
+                       request.resource.data.fecha == request.time;
+      allow update, delete: if false;
+    }
+
+    // ------------------------- PREMIOS DEL MURAL (Saray) -------------------------
+    // premios/{eventoId_puesto}: cuando el mural se cierra, las 3 fotos con más likes ganan
+    // (1.º 500, 2.º 300, 3.º 150 puntos). El ganador lo reclama desde su sesión; el id fijo impide
+    // entregarlo dos veces. El Administrador puede revertirlo (borrarlo) desde el reporte del mural.
+    match /premios/{premio_Id} {
+      allow read: if sesion_Iniciada();
+      allow create: if cuenta_Activa() &&
+                       request.resource.data.usuario_Id == request.auth.uid &&
+                       request.resource.data.puesto in [1, 2, 3] &&
+                       premio_Id == request.resource.data.evento_Id + '_' + string(request.resource.data.puesto) &&
+                       ((request.resource.data.puesto == 1 && request.resource.data.puntos == 500) ||
+                        (request.resource.data.puesto == 2 && request.resource.data.puntos == 300) ||
+                        (request.resource.data.puesto == 3 && request.resource.data.puntos == 150)) &&
+                       mural_Cerrado_Para_Premios(request.resource.data.evento_Id) &&
+                       request.resource.data.fecha == request.time;
+      allow delete: if es_Administrador();
+      allow update: if false;
+
+      function mural_Cerrado_Para_Premios(evento_Id) {
+        let ev = get(/databases/$(database)/documents/eventos/$(evento_Id)).data;
+        return ev.get('mural_Cerrado', false) ||
+               request.time >= ev.get('mural_Cierre', ev.fecha_Evento + duration.value(24, 'h'));
+      }
+    }
+
     // ------------------------- SEGUIDORES (Saray) -------------------------
     // usuarios/{uid}/seguidores/{uid de quien sigue}: cada quien solo se agrega o se quita a sí mismo
     match /usuarios/{usuario_Id}/seguidores/{seguidor_Uid} {
