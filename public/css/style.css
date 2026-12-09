@@ -3197,3 +3197,19 @@ a.notificacion:hover{
 	font-weight: 700;
 	padding: 2px 9px;
 }
+
+.aviso_Cancelado{
+	background: rgba(229, 72, 77, .18);
+	border-radius: 8px;
+	color: #FF9AA5;
+	display: inline-block;
+	font-size: .9rem;
+	margin-top: 6px;
+	padding: 4px 10px;
+}
+
+/* Saray: estado del correo en Mi cuenta */
+.estado_Correo{
+	font-size: .85rem;
+	margin-top: 6px;
+}

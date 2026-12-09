@@ -185,13 +185,14 @@ function aprobar_Evento(id) {
 	if (!ok) return;
 	db.collection('eventos').doc(id).update({
 		aprobacion: 'Aprobado',
+		publicado: false,   // el organizador lo publica cuando termine los últimos detalles
 		motivo_Rechazo: '',
 		fecha_Respuesta: firebase.firestore.FieldValue.serverTimestamp()
 	})
 		.then(function () {
-			mostrar_Notificacion('Evento aprobado', ev.nombre + ' ya está en la cartelera.', 'success');
+			mostrar_Notificacion('Evento aprobado', ev.nombre + ': el organizador lo publicará cuando esté listo.', 'success');
 			// aviso al organizador
-			if (ev.creador_Uid) crear_Notificacion(ev.creador_Uid, '¡Tu evento fue aprobado!', '"' + ev.nombre + '" ya está publicado en la cartelera y a la venta.', 'bi-check-circle', 'admin_Catalogo.html').catch(function () {});
+			if (ev.creador_Uid) crear_Notificacion(ev.creador_Uid, '¡Tu evento fue aprobado!', '"' + ev.nombre + '" ya tiene su lugar confirmado. Revisa los últimos detalles y publícalo desde el Catálogo cuando esté listo.', 'bi-check-circle', 'admin_Catalogo.html').catch(function () {});
 		})
 		.catch(error => alert('No se pudo aprobar: ' + error.message));
 	});

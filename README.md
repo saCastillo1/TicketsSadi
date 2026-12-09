@@ -399,6 +399,9 @@ sequenceDiagram
 - Las imágenes se guardan en Supabase Storage porque Firebase Storage pide el plan de pago.
 - El pago es simulado; no hay pasarela de pago real.
 - Si un lugar cambia de nombre, los eventos ya creados conservan el nombre anterior.
+- **Correos de confirmación:** queríamos enviar un correo al comprar (con el QR, el desglose de la compra, los beneficios de la zona y los puntos ganados) y otro a todos los compradores cuando un evento se cancela (con el motivo y si habrá reembolso o nueva fecha). La lógica de la cancelación con motivo sí está, y los compradores reciben el aviso dentro de la app, pero el envío del correo no se hizo. La idea era usar EmailJS (envía correos desde la página sin servidor propio) y mostrar debajo del ticket un mensaje en verde si el correo está verificado o en rojo si no, sin quitar la opción de registrar correos de prueba.
+- **Premios totalmente automáticos:** el podio del mural se entrega cuando el ganador vuelve a entrar a la app. Para entregarlo justo al cerrarse el mural se necesitan Cloud Functions (plan de pago de Firebase).
+- **Usuarios inactivos:** no se eliminan cuentas por inactividad. En la vida real algunas plataformas lo hacen después de 2 o 3 años, avisando antes.
 
 ### Cómo darle continuidad
 
@@ -407,6 +410,9 @@ sequenceDiagram
 3. Pasar las imágenes a Firebase Storage si se contrata el plan Blaze.
 4. Agregar asientos numerados en el mapa de zonas del estadio y la arena.
 5. Crear una app móvil para el check-in con la cámara.
+6. Enviar los correos de compra y de cancelación con EmailJS (o con la extensión "Trigger Email" de Firebase), solo a correos verificados.
+7. Mover el cálculo de los premios del mural y de las sanciones a Cloud Functions, para que ocurran exactamente a la hora y no dependan de que alguien abra la app.
+8. Mostrar a cada usuario su última actividad y avisar antes de cerrar cuentas inactivas.
 
 ### Firebase comparado con una base de datos relacional
 

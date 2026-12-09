@@ -146,6 +146,8 @@ form_Registro.addEventListener('submit', function (e) {
 		// el nombre también queda en Authentication (displayName)
 		// sesion.js puede crear el perfil al mismo tiempo (sin nombre todavía),
 		// por eso después se asegura el nombre con un update
+		// enlace para verificar el correo (si es falso, simplemente nunca se verifica)
+		credencial.user.sendEmailVerification().catch(function () {});
 		return credencial.user.updateProfile({ displayName: nombre })
 			.then(function () { return asegurar_Perfil(credencial.user, nombre); })
 			.then(function () { return db.collection('usuarios').doc(credencial.user.uid).update({ nombre: nombre }); });
@@ -155,6 +157,8 @@ form_Registro.addEventListener('submit', function (e) {
 			mostrar_Perfil(perfil_Actual);
 			dibujar_Menu(perfil_Actual);
 		}
+		// en la cartelera se avisa que se envió el enlace de verificación
+		try { sessionStorage.setItem('aviso_Verificacion', '1'); } catch (e) { /* sin almacenamiento */ }
 		document.location.href = 'cartelera.html';
 	}).catch(function (error) {
 		registrando = false;
@@ -347,3 +351,60 @@ function subir_Imagen_Usuario(archivo, tipo) {
 		return bucket.getPublicUrl(ruta).data.publicUrl;
 	});
 }
+
+// =========================================================
+// CORREO: verificado o no, y cambio de correo (Saray)
+// Firebase manda los enlaces. Un correo falso nunca se verifica (se puede seguir usando la app).
+// El cambio solo se aplica cuando la persona lo confirma desde el correo nuevo.
+// =========================================================
+function pintar_Estado_Correo() {
+	const usuario = auth.currentUser;
+	const caja = document.querySelector('#lbl_Estado_Correo');
+	if (!usuario || !caja) return;
+	const con_Clave = usuario.providerData.some(p => p.providerId === 'password');
+	document.querySelector('#btn_Cambiar_Correo').classList.toggle('d-none', !con_Clave);   // con Google lo maneja Google
+	if (usuario.emailVerified) {
+		caja.innerHTML = '<span class="text-success"><i class="bi bi-patch-check-fill"></i> Correo verificado</span>';
+	} else {
+		caja.innerHTML = '<span class="text-warning"><i class="bi bi-exclamation-circle"></i> Correo sin verificar</span> ' +
+			'<button type="button" class="btn btn-link btn-sm p-0 ms-2" id="btn_Reenviar_Verificacion">Enviar enlace de verificación</button>';
+		document.querySelector('#btn_Reenviar_Verificacion').addEventListener('click', function () {
+			const boton = this;
+			boton.disabled = true;
+			usuario.sendEmailVerification()
+				.then(() => mostrar_Notificacion('Revisa tu correo', 'Te enviamos un enlace para verificar ' + usuario.email + '.', 'success'))
+				.catch(error => alert('No se pudo enviar: ' + mensaje_Error(error)))
+				.finally(() => { boton.disabled = false; });
+		});
+	}
+}
+
+document.addEventListener('sesion_Lista', function (e) { if (e.detail) pintar_Estado_Correo(); });
+
+document.querySelector('#btn_Cambiar_Correo').addEventListener('click', function () {
+	document.querySelector('#bloque_Cambio_Correo').classList.toggle('d-none');
+	document.querySelector('#txt_Correo_Nuevo').focus();
+});
+
+document.querySelector('#btn_Enviar_Cambio').addEventListener('click', function () {
+	const nuevo = document.querySelector('#txt_Correo_Nuevo').value.trim();
+	const campo = document.querySelector('#txt_Correo_Nuevo');
+	if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nuevo) || nuevo === auth.currentUser.email) {
+		campo.classList.add('is-invalid');
+		return;
+	}
+	campo.classList.remove('is-invalid');
+	const boton = this;
+	boton.disabled = true;
+	auth.currentUser.verifyBeforeUpdateEmail(nuevo)
+		.then(function () {
+			document.querySelector('#bloque_Cambio_Correo').classList.add('d-none');
+			mostrar_Notificacion('Revisa tu correo nuevo', 'Te enviamos un enlace a ' + nuevo + '. El cambio se hace cuando lo confirmes.', 'success');
+		})
+		.catch(function (error) {
+			alert(error.code === 'auth/requires-recent-login'
+				? 'Por seguridad, cierra sesión y vuelve a entrar antes de cambiar el correo.'
+				: 'No se pudo enviar: ' + mensaje_Error(error));
+		})
+		.finally(function () { boton.disabled = false; });
+});

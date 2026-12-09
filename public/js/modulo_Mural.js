@@ -107,8 +107,14 @@ function es_Mio(ev) {
 	return asistencias[ev.id] ? 1 : (con_Entrada[ev.id] ? 0.5 : 0);
 }
 
+// sanción del Administrador: no puede publicar hasta esa fecha
+function sancionado_Hasta() {
+	const s = perfil_Actual && perfil_Actual.sancion_Hasta;
+	return s && s.toDate() > new Date() ? s.toDate() : null;
+}
+
 function puede_Subir(ev) {
-	return !!asistencias[ev.id] && estado_Mural(ev).abierto;
+	return !!asistencias[ev.id] && estado_Mural(ev).abierto && !sancionado_Hasta();
 }
 
 function tarjeta_Mural(ev) {
@@ -179,7 +185,8 @@ function mostrar_Galeria() {
 	// por qué no puede subir (si no puede)
 	const aviso = document.querySelector('#aviso_Mural');
 	let texto = '';
-	if (!mural.abierto && mural.estado === 'Cerrado') texto = 'Este mural ya se cerró: solo se pueden ver las fotos.';
+	if (sancionado_Hasta()) texto = 'Tienes una sanción: no puedes subir fotos hasta el ' + sancionado_Hasta().toLocaleDateString('es-CR', { day: 'numeric', month: 'long' }) + '. Sí puedes ver las fotos y dar like.';
+	else if (!mural.abierto && mural.estado === 'Cerrado') texto = 'Este mural ya se cerró: solo se pueden ver las fotos.';
 	else if (!asistencias[ev.id] && con_Entrada[ev.id]) texto = 'Cuando hagas check-in en la entrada del evento podrás subir tus fotos.';
 	else if (!asistencias[ev.id]) texto = 'Solo quienes fueron a este evento pueden subir fotos. Tú puedes verlas y darles like.';
 	else if (mias >= MAXIMO_POR_EVENTO) texto = 'Ya subiste ' + MAXIMO_POR_EVENTO + ' fotos a este mural (es el máximo).';
@@ -235,8 +242,8 @@ function pintar_Visor() {
 	const ya = !!mis_Likes[p.id];
 	const like = document.querySelector('#visor_Like');
 	like.className = 'boton_Like' + (ya ? ' activo' : '');
-	like.disabled = mia || ya;
-	like.title = mia ? 'Es tu foto' : ya ? 'Ya te gusta' : 'Me gusta';
+	like.disabled = mia;
+	like.title = mia ? 'Es tu foto' : ya ? 'Toca otra vez para quitar tu like' : 'Me gusta';
 	like.innerHTML = '<i class="bi ' + (ya ? 'bi-heart-fill' : 'bi-heart') + '"></i> ' + (p.likes || 0) + ' ' + ((p.likes || 0) === 1 ? 'like' : 'likes');
 
 	const borrar = document.querySelector('#visor_Eliminar');
@@ -258,7 +265,8 @@ document.addEventListener('keydown', function (e) {
 
 document.querySelector('#visor_Like').addEventListener('click', function () {
 	const p = fotos_Galeria[indice_Visor];
-	if (p) dar_Like(p.id, this);
+	if (!p) return;
+	if (mis_Likes[p.id]) quitar_Like(p.id, this); else dar_Like(p.id, this);
 });
 
 // ELIMINAR mi foto: se pide confirmar con un segundo toque (sin ventanas)
@@ -377,5 +385,27 @@ function subir_Foto_Mural(archivo) {
 	return bucket.upload(ruta, archivo).then(function (respuesta) {
 		if (respuesta.error) throw new Error('Supabase: ' + respuesta.error.message);
 		return bucket.getPublicUrl(ruta).data.publicUrl;
+	});
+}
+
+// QUITAR el like (por si fue sin querer): se borra mi like y la foto baja 1, en una transacción
+function quitar_Like(id, boton) {
+	const ref_Publicacion = db.collection('publicaciones').doc(id);
+	const ref_Like = ref_Publicacion.collection('likes').doc(usuario.uid);
+	boton.disabled = true;
+	db.runTransaction(function (transaccion) {
+		return Promise.all([transaccion.get(ref_Publicacion), transaccion.get(ref_Like)]).then(function (docs) {
+			if (!docs[0].exists) throw new Error('La foto ya no existe.');
+			if (!docs[1].exists) return;   // ya no estaba
+			transaccion.delete(ref_Like);
+			transaccion.update(ref_Publicacion, { likes: Math.max(0, (docs[0].data().likes || 0) - 1) });
+		});
+	}).then(function () {
+		delete mis_Likes[id];
+		boton.disabled = false;
+		pintar_Visor();
+	}).catch(function (error) {
+		boton.disabled = false;
+		alert('No se pudo quitar el like: ' + error.message);
 	});
 }

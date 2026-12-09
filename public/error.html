@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Algo salió mal | Tickets Sadi</title>
+	<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Oswald:wght@400;500&family=Righteous&display=swap">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+	<!-- Saray: página de error con el estilo de la app (sin permiso, sin conexión, datos que no cargan, 404) -->
+	<style>
+		*{ box-sizing: border-box; }
+		body{
+			align-items: center;
+			background: #010030;
+			color: #FFFFFF;
+			display: flex;
+			font-family: 'Inter', system-ui, sans-serif;
+			justify-content: center;
+			margin: 0;
+			min-height: 100vh;
+			overflow: hidden;
+			padding: 24px;
+			position: relative;
+		}
+		/* luces de escenario, suaves */
+		body::before, body::after{
+			border-radius: 50%;
+			content: '';
+			filter: blur(90px);
+			opacity: .45;
+			position: absolute;
+			z-index: 0;
+		}
+		body::before{ background: #7226FF; height: 420px; left: -120px; top: -120px; width: 420px; }
+		body::after{ background: #F042FF; bottom: -160px; height: 380px; right: -120px; width: 380px; }
+		.tarjeta{
+			backdrop-filter: blur(14px);
+			background: rgba(255, 255, 255, .07);
+			border: 1px solid rgba(255, 229, 241, .2);
+			border-radius: 28px;
+			max-width: 520px;
+			padding: 40px 34px;
+			position: relative;
+			text-align: center;
+			width: 100%;
+			z-index: 1;
+		}
+		.marca{
+			align-items: center;
+			color: #FFFFFF;
+			display: flex;
+			justify-content: center;
+			font-family: 'Righteous', sans-serif;
+			font-size: 1.1rem;
+			gap: 8px;
+			text-decoration: none;
+		}
+		.marca img{ height: 28px; }
+		.icono{
+			align-items: center;
+			background: rgba(240, 66, 255, .16);
+			border-radius: 50%;
+			color: #FFB8FF;
+			display: inline-flex;
+			font-size: 2.2rem;
+			height: 84px;
+			justify-content: center;
+			margin: 26px 0 8px;
+			width: 84px;
+		}
+		.codigo{
+			color: rgba(255, 229, 241, .55);
+			font-family: 'Oswald', sans-serif;
+			font-size: .95rem;
+			letter-spacing: .3em;
+		}
+		h1{
+			font-family: 'Oswald', sans-serif;
+			font-size: 2.1rem;
+			font-weight: 500;
+			margin: 6px 0 10px;
+		}
+		p{
+			color: rgba(255, 255, 255, .75);
+			line-height: 1.6;
+			margin: 0 0 26px;
+		}
+		.botones{
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			justify-content: center;
+		}
+		.boton{
+			align-items: center;
+			border-radius: 999px;
+			cursor: pointer;
+			display: inline-flex;
+			font: inherit;
+			font-weight: 600;
+			gap: 8px;
+			padding: 12px 22px;
+			text-decoration: none;
+		}
+		.boton.principal{ background: linear-gradient(90deg, #7226FF, #F042FF); border: 0; color: #FFFFFF; }
+		.boton.secundario{ background: transparent; border: 1px solid rgba(255, 229, 241, .35); color: #FFFFFF; }
+		.boton:hover{ filter: brightness(1.1); }
+	</style>
+</head>
+<body>
+	<main class="tarjeta">
+		<a class="marca" href="/cartelera.html"><img src="/img/logo.svg" alt="">Tickets Sadi</a>
+		<div class="icono"><i class="bi bi-music-note-beamed" id="error_Icono"></i></div>
+		<div class="codigo" id="error_Codigo">ERROR</div>
+		<h1 id="error_Titulo">Algo salió mal</h1>
+		<p id="error_Mensaje">Tuvimos un problema al mostrar esta página.</p>
+		<div class="botones">
+			<button type="button" class="boton secundario" id="btn_Accion"><i class="bi bi-arrow-left"></i> Volver</button>
+			<a class="boton principal" href="/cartelera.html"><i class="bi bi-house"></i> Ir a la cartelera</a>
+		</div>
+	</main>
+
+	<script>
+		// tipos: 403 (sin permiso), sin_conexion, datos (no cargaron) y 404 (la página no existe)
+		const errores = {
+			'403': { codigo: 'ERROR 403', icono: 'bi-shield-lock', titulo: 'No tienes acceso a esta página',
+				mensaje: 'Esta sección es solo para el equipo de Tickets Sadi. Si crees que es un error, inicia sesión con otra cuenta.' },
+			'sin_conexion': { codigo: 'SIN CONEXIÓN', icono: 'bi-wifi-off', titulo: 'Se fue el internet',
+				mensaje: 'No pudimos conectarnos. Revisa tu Wi-Fi o tus datos y vuelve a intentarlo.', reintentar: true },
+			'datos': { codigo: 'ERROR AL CARGAR', icono: 'bi-cloud-slash', titulo: 'No pudimos cargar la información',
+				mensaje: 'El servidor no respondió como esperábamos. Espera un momento y vuelve a intentarlo.', reintentar: true },
+			'404': { codigo: 'ERROR 404', icono: 'bi-music-note-beamed', titulo: 'Esta página no está en la cartelera',
+				mensaje: 'La dirección que buscas no existe o se movió. Revisa el enlace o vuelve a la cartelera.' }
+		};
+		const parametros = new URLSearchParams(location.search);
+		const tipo = document.body.dataset.tipo || parametros.get('tipo') || 'datos';
+		const e = errores[tipo] || errores.datos;
+		document.title = e.titulo + ' | Tickets Sadi';
+		document.querySelector('#error_Icono').className = 'bi ' + e.icono;
+		document.querySelector('#error_Codigo').textContent = e.codigo;
+		document.querySelector('#error_Titulo').textContent = e.titulo;
+		document.querySelector('#error_Mensaje').textContent = e.mensaje;
+
+		// "Reintentar" vuelve a la página donde falló; si no, "Volver" va atrás
+		const volver = parametros.get('volver');
+		const boton = document.querySelector('#btn_Accion');
+		if (e.reintentar && volver && /^[A-Za-z0-9_]+\.html/.test(volver)) {
+			boton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Reintentar';
+			boton.addEventListener('click', () => { location.href = '/' + volver; });
+		} else {
+			boton.addEventListener('click', () => {
+				if (document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
+				else location.href = '/cartelera.html';
+			});
+		}
+	</script>
+</body>
+</html>

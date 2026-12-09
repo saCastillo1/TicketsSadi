@@ -27,7 +27,7 @@ const seccion_Elegida = new URLSearchParams(location.search).get('seccion');
 db.collection('eventos').orderBy('fecha_Evento').onSnapshot(function (consulta) {
 	const ahora = new Date();
 	lista_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()))
-		.filter(ev => (ev.estado === 'Próximo' || ev.estado === 'Agotado') && aprobacion_De(ev) === 'Aprobado' && ev.fecha_Evento && ev.fecha_Evento.toDate() > ahora);
+		.filter(ev => (ev.estado === 'Próximo' || ev.estado === 'Agotado') && aprobacion_De(ev) === 'Aprobado' && ev.publicado !== false && ev.fecha_Evento && ev.fecha_Evento.toDate() > ahora);
 	dibujar_Carrusel();
 	dibujar_Secciones();
 }, function (error) {

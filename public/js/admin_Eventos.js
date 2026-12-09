@@ -115,6 +115,7 @@ function es_Futuro(ev) {
 function estado_Visible(ev, oc) {
 	if (aprobacion_De(ev) === 'Pendiente') return { texto: 'Por aprobar', color: 'ambar' };
 	if (aprobacion_De(ev) === 'Rechazado') return { texto: 'Rechazado', color: 'rojo' };
+	if (ev.publicado === false && ev.estado !== 'Cancelado') return { texto: 'Listo para publicar', color: 'ambar' };
 	if (ev.estado === 'Cancelado') return { texto: 'Cancelado', color: 'gris' };
 	// ya empezó: "En vivo" durante las primeras horas, después "Finalizado"
 	if (!es_Futuro(ev) && Date.now() - ev.fecha_Evento.toMillis() < HORAS_EN_VIVO * 3600000) return { texto: 'En vivo', color: 'verde' };
@@ -180,6 +181,10 @@ function mostrar_Eventos() {
 			'<td class="admin_Acciones">' +
 				'<a href="evento.html?id=' + ev.id + '" target="_blank" title="Ver en la cartelera"><i class="bi bi-eye"></i></a>' +
 				'<a href="admin_Zonas.html?evento=' + ev.id + '" title="Zonas y precios"><i class="bi bi-ticket-perforated"></i></a>' +
+				// aprobado pero sin publicar: el organizador lo publica cuando termina los últimos detalles
+				(ev.publicado === false && aprobacion_De(ev) === 'Aprobado' && ev.estado !== 'Cancelado'
+					? '<button type="button" class="publicar" title="Publicar en la cartelera" onclick="publicar_Evento(\'' + ev.id + '\')"><i class="bi bi-rocket-takeoff"></i></button>'
+					: '') +
 				// la fecha solo se cambia antes de que empiece; cancelar también se puede mientras está en vivo
 				(es_Futuro(ev) && ev.estado !== 'Cancelado'
 					? '<button type="button" title="Cambiar fecha u hora" onclick="editar_Evento(\'' + ev.id + '\')"><i class="bi bi-pencil"></i></button>'
@@ -399,7 +404,9 @@ function editar_Evento(id) {
 
 // al editar se ocultan los datos fijos y se explica qué se puede cambiar
 function modo_Edicion(ev) {
-	document.querySelectorAll('#form_Evento .solo_Crear').forEach(c => c.classList.toggle('d-none', !!ev));
+	// sin publicar todavía: también se pueden cambiar la descripción y la imagen (últimos detalles)
+	document.querySelectorAll('#form_Evento .solo_Crear').forEach(c => c.classList.toggle('d-none',
+		!!ev && !(ev.publicado === false && c.classList.contains('antes_Publicar'))));
 	const aviso = document.querySelector('#lbl_Edicion');
 	aviso.classList.toggle('d-none', !ev);
 	if (!ev) return;
@@ -408,20 +415,72 @@ function modo_Edicion(ev) {
 		(ev.fecha_Original ? ' Fecha original: ' + formato_Fecha(ev.fecha_Original) + '.' : '') + '</small>';
 }
 
-// CANCELAR: el evento sale de la cartelera, no vende más entradas, desaparece de la colección
-// de los clientes (las entradas vendidas se reembolsan) y su lugar queda libre ese día.
+// CANCELAR (Organizador de su evento o Administrador): con motivo obligatorio.
+// El evento sale de la cartelera, ya no vende, su lugar queda libre ese día y
+// cada comprador recibe una notificación con el motivo y si habrá reembolso o nueva fecha.
+var cancelando_Id = null;
 function cancelar_Evento(id) {
 	const ev = lista_Eventos.find(x => x.id === id);
 	if (!ev) return;
+	cancelando_Id = id;
 	const vendidas = ocupacion_De(id).vendidas;
-	confirmar('"' + ev.nombre + '" se cancelará: sale de la cartelera, ya no se venden entradas y su lugar queda libre ese día.' +
-		(vendidas ? '\nTiene ' + vendidas.toLocaleString('es-CR') + ' entradas vendidas que se deben reembolsar.' : '') +
-		'\nNo se puede deshacer.', { titulo: 'Cancelar evento', boton: 'Cancelar evento', peligro: true }).then(function (ok) {
+	document.querySelector('#form_Cancelar').reset();
+	document.querySelector('#lbl_Cancelar_Evento').innerHTML = '<strong>' + escapar_Texto(ev.nombre) + '</strong> · ' + formato_Fecha(ev.fecha_Evento) +
+		'<br><small>' + (vendidas ? vendidas.toLocaleString('es-CR') + ' entradas vendidas: sus compradores recibirán el aviso.' : 'Todavía no tiene entradas vendidas.') + '</small>';
+	modal_Cancelar.show();
+}
+
+const modal_Cancelar = new bootstrap.Modal(document.querySelector('#modal_Cancelar'));
+document.querySelector('#form_Cancelar').addEventListener('submit', function (e) {
+	e.preventDefault();
+	const ev = lista_Eventos.find(x => x.id === cancelando_Id);
+	const motivo = document.querySelector('#cbo_Motivo_Cancelacion').value;
+	const detalle = document.querySelector('#txt_Detalle_Cancelacion').value.trim();
+	const solucion = document.querySelector('input[name="solucion_Cancelacion"]:checked').value;
+	if (!ev || !motivo || !detalle) { alert('Elige el motivo y escribe el mensaje para los compradores.'); return; }
+	const boton = document.querySelector('#btn_Confirmar_Cancelar');
+	boton.disabled = true;
+
+	const marca = firebase.firestore.FieldValue.serverTimestamp();
+	db.collection('eventos').doc(ev.id).update({
+		estado: 'Cancelado', destacado: false,
+		motivo_Cancelacion: motivo, detalle_Cancelacion: detalle, solucion_Cancelacion: solucion, fecha_Cancelacion: marca
+	})
+		.then(function () { return liberar_Reserva(ev); })
+		.then(function () {
+			// una notificación por comprador (sin repetir), en lotes de 400
+			const compradores = [...new Set(lista_Compras.filter(c => c.evento_Id === ev.id).map(c => c.cliente_Uid))];
+			const texto = ev.nombre + ' (' + formato_Fecha(ev.fecha_Evento) + ') se canceló. Motivo: ' + motivo + '. ' + detalle + ' ' +
+				(solucion === 'Reembolso' ? 'Se te reembolsará el dinero de tus entradas.' : 'El evento se reprogramará: te avisaremos la nueva fecha.');
+			const lotes = [];
+			for (let i = 0; i < compradores.length; i += 400) {
+				const lote = db.batch();
+				compradores.slice(i, i + 400).forEach(uid => lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(),
+					datos_Notificacion('Evento cancelado', texto.slice(0, 400), 'bi-x-octagon', 'mis_Entradas.html')));
+				lotes.push(lote.commit());
+			}
+			return Promise.all(lotes).then(() => compradores.length);
+		})
+		.then(function (avisados) {
+			modal_Cancelar.hide();
+			mostrar_Notificacion('Evento cancelado', ev.nombre + (avisados ? ' · se avisó a ' + avisados + ' comprador(es).' : ''), 'success');
+		})
+		.catch(function (error) { alert('No se pudo cancelar: ' + error.message); })
+		.finally(function () { boton.disabled = false; });
+});
+
+// PUBLICAR: el evento aprobado sale en la cartelera y empieza la venta
+function publicar_Evento(id) {
+	const ev = lista_Eventos.find(x => x.id === id);
+	if (!ev) return;
+	const zonas = lista_Tipos.filter(t => t.evento_Id === id).length;
+	confirmar('"' + ev.nombre + '" saldrá en la cartelera y empezará la venta de entradas.' +
+		(zonas ? '' : '\nOjo: todavía no tiene zonas con precio, así que nadie podrá comprar hasta que las agregues.'),
+		{ titulo: 'Publicar evento', boton: 'Publicar' }).then(function (ok) {
 		if (!ok) return;
-		db.collection('eventos').doc(id).update({ estado: 'Cancelado', destacado: false })
-			.then(function () { return liberar_Reserva(ev); })
-			.then(function () { mostrar_Notificacion('Evento cancelado', ev.nombre, 'success'); })
-			.catch(function (error) { alert('No se pudo cancelar: ' + error.message); });
+		db.collection('eventos').doc(id).update({ publicado: true, fecha_Publicacion: firebase.firestore.FieldValue.serverTimestamp() })
+			.then(() => mostrar_Notificacion('Evento publicado', ev.nombre + ' ya está en la cartelera.', 'success'))
+			.catch(error => alert('No se pudo publicar: ' + error.message));
 	});
 }
 
