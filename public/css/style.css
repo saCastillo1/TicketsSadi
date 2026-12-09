@@ -3071,3 +3071,129 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 .ventana_Podio small{
 	color: var(--color_Gris);
 }
+
+/* Saray: descuento con puntos en el pago */
+.opciones_Descuento{
+	display: grid;
+	gap: 6px;
+	grid-template-columns: repeat(6, 1fr);
+}
+
+.opcion_Descuento{
+	background: rgba(255, 255, 255, .06);
+	border: 1px solid rgba(255, 229, 241, .22);
+	border-radius: 12px;
+	color: #FFFFFF;
+	font-size: .82rem;
+	font-weight: 700;
+	line-height: 1.1;
+	padding: 8px 2px;
+}
+
+.opcion_Descuento small{
+	color: rgba(255, 255, 255, .65);
+	display: block;
+	font-size: .68rem;
+	font-weight: 500;
+	margin-top: 2px;
+}
+
+.opcion_Descuento.elegida{
+	background: var(--color_Lila);
+	border-color: #F042FF;
+}
+
+.opcion_Descuento:disabled{
+	opacity: .35;
+}
+
+@media (max-width: 576px){
+	.opciones_Descuento{ grid-template-columns: repeat(3, 1fr); }
+}
+
+/* =========================================================
+   Saray: notificaciones (punto rojo en el menú y página)
+   ========================================================= */
+.punto_Aviso.rojo{
+	background: #E5484D;
+}
+
+.contador_Aviso{
+	background: #E5484D;
+	border-radius: 999px;
+	color: #FFFFFF;
+	font-size: .72rem;
+	font-weight: 700;
+	margin-left: auto;
+	min-width: 22px;
+	padding: 2px 7px;
+	text-align: center;
+}
+
+.lista_Notificaciones{
+	display: grid;
+	gap: 10px;
+	max-width: 760px;
+}
+
+.notificacion{
+	align-items: flex-start;
+	background: #FFFFFF;
+	border-radius: 18px;
+	box-shadow: 0 6px 18px rgba(64, 43, 71, .05);
+	color: inherit;
+	display: flex;
+	gap: 14px;
+	padding: 14px 16px;
+	text-decoration: none;
+}
+
+a.notificacion:hover{
+	box-shadow: 0 8px 22px rgba(131, 80, 196, .18);
+	color: inherit;
+}
+
+.notificacion.nueva{
+	border-left: 4px solid var(--color_Lila);
+}
+
+.notificacion_Icono{
+	align-items: center;
+	background: var(--color_Fondo);
+	border-radius: 14px;
+	color: var(--color_Lila);
+	display: flex;
+	flex: none;
+	font-size: 1.3rem;
+	height: 46px;
+	justify-content: center;
+	width: 46px;
+}
+
+.notificacion_Texto{
+	flex: 1;
+	min-width: 0;
+}
+
+.notificacion_Texto strong{
+	color: var(--color_Violeta_Noche);
+}
+
+.notificacion_Texto p{
+	color: var(--color_Sombra);
+	font-size: .9rem;
+	margin: 2px 0;
+}
+
+.notificacion_Texto small{
+	color: var(--color_Gris);
+}
+
+.notificacion_Nueva{
+	background: var(--color_Lila);
+	border-radius: 999px;
+	color: #FFFFFF;
+	font-size: .7rem;
+	font-weight: 700;
+	padding: 2px 9px;
+}

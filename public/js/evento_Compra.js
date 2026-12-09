@@ -177,6 +177,41 @@ document.querySelector('#btn_Volver_Zona').addEventListener('click', function ()
 // =========================================================
 // PASO 2: PAGO (wallet o puntos)
 // =========================================================
+// =========================================================
+// DESCUENTO CON PUNTOS (Saray): cada 100 puntos = 5 % de descuento, hasta 25 % (500 puntos)
+// =========================================================
+const PUNTOS_POR_TRAMO = 100;
+const PORCENTAJE_POR_TRAMO = 5;
+const MAXIMO_TRAMOS = 5;
+var puntos_Descuento = 0;
+
+function calcular_Descuento(subtotal, puntos) {
+	const porcentaje = (puntos / PUNTOS_POR_TRAMO) * PORCENTAJE_POR_TRAMO;
+	const rebajo = Math.round(subtotal * porcentaje / 100);
+	return { porcentaje: porcentaje, rebajo: rebajo, total: subtotal - rebajo };
+}
+
+function pintar_Descuento() {
+	const caja = document.querySelector('#opciones_Descuento');
+	if (!caja) return;
+	if (puntos_Descuento > puntos_Usuario) puntos_Descuento = 0;
+	let html = '';
+	for (let tramo = 0; tramo <= MAXIMO_TRAMOS; tramo++) {
+		const puntos = tramo * PUNTOS_POR_TRAMO;
+		const alcanza = puntos <= puntos_Usuario;
+		html += '<button type="button" class="opcion_Descuento' + (puntos === puntos_Descuento ? ' elegida' : '') + '"' +
+			(alcanza ? '' : ' disabled title="No te alcanzan los puntos"') + ' onclick="elegir_Descuento(' + puntos + ')">' +
+			(puntos ? puntos + ' pts<small>−' + (tramo * PORCENTAJE_POR_TRAMO) + ' %</small>' : 'Sin<small>descuento</small>') + '</button>';
+	}
+	caja.innerHTML = html;
+	document.querySelector('#lbl_Descuento').textContent = 'Tienes ' + puntos_Usuario.toLocaleString('es-CR') + ' puntos. Cada 100 puntos = 5 % menos (máximo 25 %).';
+}
+
+function elegir_Descuento(puntos) {
+	puntos_Descuento = puntos;
+	actualizar_Resumen();
+}
+
 function metodo_Elegido() {
 	return document.querySelector('input[name="metodo"]:checked').value;
 }
@@ -300,14 +335,20 @@ function leer_Tarjeta_Nueva() {
 function actualizar_Resumen() {
 	const resumen = document.querySelector('#resumen_Pago');
 	if (!zona_Elegida || !evento) { resumen.textContent = ''; return; }
-	const total = zona_Elegida.precio * cantidad;
+	const subtotal = zona_Elegida.precio * cantidad;
+	const descuento = calcular_Descuento(subtotal, metodo_Elegido() === 'Tarjeta' ? puntos_Descuento : 0);
+	const total = descuento.total;
 	const puntos_Necesarios = zona_Elegida.puntos * cantidad;
+	pintar_Descuento();
 	resumen.innerHTML =
 		'<div class="text-white fw-semibold">' + escapar_Texto(evento.nombre) + '</div>' +
 		'<div>' + cantidad + ' × ' + escapar_Texto(zona_Elegida.nombre) + '</div>' +
 		(metodo_Elegido() === 'Puntos'
 			? '<div class="total_Compra">Canje: <strong>' + puntos_Necesarios.toLocaleString('es-CR') + ' puntos</strong></div>'
-			: '<div class="total_Compra">Total: <strong>' + formato_Colones(total) + '</strong></div><div class="small">Ganas ' + puntos_Ganados(total) + ' puntos</div>');
+			: (descuento.rebajo
+				? '<div class="small">Subtotal: ' + formato_Colones(subtotal) + '</div><div class="small text-success">Descuento ' + descuento.porcentaje + ' % (' + puntos_Descuento + ' puntos): −' + formato_Colones(descuento.rebajo) + '</div>'
+				: '') +
+			  '<div class="total_Compra">Total: <strong>' + formato_Colones(total) + '</strong></div><div class="small">Ganas ' + puntos_Ganados(total) + ' puntos</div>');
 
 	document.querySelector('#bloque_Puntos').innerHTML =
 		'Tienes <strong class="text-white">' + puntos_Usuario.toLocaleString('es-CR') + ' puntos</strong>. Este canje necesita ' +
@@ -336,6 +377,7 @@ document.querySelector('#btn_Pagar').addEventListener('click', function () {
 		.then(function () { return registrar_Compra(metodo); })
 		.then(function (compra) {
 			document.querySelector('#form_Tarjeta').reset();
+			puntos_Descuento = 0;
 			mostrar_Ticket(compra);
 			ir_Al_Paso(3);
 			mostrar_Notificacion('¡Compra realizada!', compra.cantidad + ' entrada(s) para ' + compra.evento_Nombre + '. ' +
@@ -362,13 +404,18 @@ function registrar_Compra(metodo) {
 				throw new Error(tipo.cupos > 0 ? 'Solo quedan ' + tipo.cupos + ' entradas en esta zona.' : 'Esta zona está agotada.');
 			}
 
-			let total = 0, usados = 0, ganados = 0;
+			let total = 0, usados = 0, ganados = 0, datos_Descuento = {};
 			if (metodo === 'Puntos') {
 				usados = tipo.puntos * cantidad;
 				if (puntos_Actuales < usados) throw new Error('Necesitas ' + usados + ' puntos y tienes ' + puntos_Actuales + '.');
 			} else {
-				total = tipo.precio * cantidad;
+				// con descuento: los puntos se descuentan y se cobra el total rebajado
+				if (puntos_Descuento > puntos_Actuales) throw new Error('No te alcanzan los puntos para ese descuento.');
+				const descuento = calcular_Descuento(tipo.precio * cantidad, puntos_Descuento);
+				total = descuento.total;
+				usados = puntos_Descuento;
 				ganados = puntos_Ganados(total);
+				datos_Descuento = { subtotal: tipo.precio * cantidad, descuento_Porcentaje: descuento.porcentaje, descuento_Monto: descuento.rebajo };
 			}
 
 			compra = {
@@ -387,6 +434,9 @@ function registrar_Compra(metodo) {
 				metodo_Pago: metodo,
 				puntos_Usados: usados,
 				puntos_Ganados: ganados,
+				subtotal: datos_Descuento.subtotal || total,
+				descuento_Porcentaje: datos_Descuento.descuento_Porcentaje || 0,
+				descuento_Monto: datos_Descuento.descuento_Monto || 0,
 				estado: 'Activa',
 				fecha_Compra: firebase.firestore.FieldValue.serverTimestamp()
 			};

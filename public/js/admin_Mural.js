@@ -71,6 +71,7 @@ function mostrar_Todo() {
 	if (!perfil_Gestor) return;
 	mostrar_Murales();
 	mostrar_Fotos();
+	mostrar_Reporte();
 }
 
 function mostrar_Murales() {
@@ -228,3 +229,107 @@ function alternar_Autor(uid) {
 				.catch(error => alert('No se pudo cambiar la cuenta: ' + error.message));
 		});
 }
+
+// =========================================================
+// REPORTE DEL MURAL (sin fotos): por cada mural y usuario, cuántas fotos subió,
+// cuántos likes recibió, qué premios ganó y cuántas victorias lleva en total.
+// Sale de "publicaciones" y "premios". El Administrador puede revertir un premio
+// mal entregado (se borra y se le restan los puntos al usuario).
+// =========================================================
+var lista_Premios = [];
+const cbo_Reporte_Mural = document.querySelector('#cbo_Reporte_Mural');
+var filas_Reporte = [];
+
+esperar_Usuario().then(function () {
+	db.collection('premios').onSnapshot(function (consulta) {
+		lista_Premios = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
+		mostrar_Reporte();
+	}, function () { /* sin permiso */ });
+});
+cbo_Reporte_Mural.addEventListener('change', mostrar_Reporte);
+
+function mostrar_Reporte() {
+	if (!perfil_Gestor) return;
+	const propios = {};
+	eventos_Propios().forEach(ev => { propios[ev.id] = ev; });
+	const fotos = lista_Publicaciones.filter(p => propios[p.evento_Id]);
+	const premios = lista_Premios.filter(p => propios[p.evento_Id]);
+
+	// opciones del filtro: murales que tienen fotos
+	const con_Fotos = [...new Set(fotos.map(p => p.evento_Id))].map(id => propios[id])
+		.sort((a, b) => b.fecha_Evento.toMillis() - a.fecha_Evento.toMillis());
+	const elegido = cbo_Reporte_Mural.value;
+	cbo_Reporte_Mural.innerHTML = '<option value="">Todos los murales</option>' +
+		con_Fotos.map(ev => '<option value="' + ev.id + '">' + escapar_Texto(ev.nombre) + ' · ' + estado_Mural(ev).estado + '</option>').join('');
+	cbo_Reporte_Mural.value = con_Fotos.some(ev => ev.id === elegido) ? elegido : '';
+
+	const filtro = cbo_Reporte_Mural.value;
+	const victorias_De = uid => new Set(lista_Premios.filter(p => p.usuario_Id === uid).map(p => p.evento_Id)).size;
+
+	// una fila por mural y usuario
+	const grupos = {};
+	fotos.filter(p => !filtro || p.evento_Id === filtro).forEach(function (p) {
+		const clave = p.evento_Id + '|' + p.usuario_Id;
+		const g = grupos[clave] || (grupos[clave] = { evento_Id: p.evento_Id, usuario_Id: p.usuario_Id, usuario: p.usuario_Nombre, fotos: 0, likes: 0 });
+		g.fotos++;
+		g.likes += p.likes || 0;
+	});
+	filas_Reporte = Object.values(grupos).map(function (g) {
+		const suyos = premios.filter(p => p.evento_Id === g.evento_Id && p.usuario_Id === g.usuario_Id).sort((a, b) => a.puesto - b.puesto);
+		return Object.assign(g, {
+			mural: propios[g.evento_Id].nombre,
+			premios: suyos,
+			puntos: suyos.reduce((s, p) => s + p.puntos, 0),
+			victorias: victorias_De(g.usuario_Id)
+		});
+	}).sort((a, b) => a.mural.localeCompare(b.mural) || b.puntos - a.puntos || b.likes - a.likes);
+
+	const total_Fotos = filas_Reporte.reduce((s, f) => s + f.fotos, 0);
+	const total_Likes = filas_Reporte.reduce((s, f) => s + f.likes, 0);
+	const total_Puntos = filas_Reporte.reduce((s, f) => s + f.puntos, 0);
+	document.querySelector('#lbl_Resumen_Mural').textContent = filas_Reporte.length + ' participación(es) · ' + total_Fotos +
+		' fotos · ' + total_Likes.toLocaleString('es-CR') + ' likes · ' + total_Puntos.toLocaleString('es-CR') + ' puntos entregados en premios.';
+
+	const tabla = document.querySelector('#tabla_Reporte_Mural');
+	if (!filas_Reporte.length) {
+		tabla.innerHTML = '<tr><td colspan="8" class="admin_Vacio">Todavía no hay participación en los murales.</td></tr>';
+		return;
+	}
+	const es_Admin = perfil_Gestor.rol === 'Administrador';
+	tabla.innerHTML = filas_Reporte.map(f =>
+		'<tr><td>' + escapar_Texto(f.mural) + '</td>' +
+		'<td><a class="admin_Autor" href="perfil.html?uid=' + encodeURIComponent(f.usuario_Id) + '" target="_blank"><strong>' + escapar_Texto(f.usuario) + '</strong></a></td>' +
+		'<td>' + f.fotos + '</td>' +
+		'<td>' + f.likes.toLocaleString('es-CR') + '</td>' +
+		'<td>' + (f.premios.length ? f.premios.map(p => '<span class="admin_Estado ' + (p.puesto === 1 ? 'ambar' : 'gris') + '">' + p.puesto + '.º</span>').join(' ') : '<small class="text-muted">—</small>') + '</td>' +
+		'<td>' + (f.puntos ? '+' + f.puntos.toLocaleString('es-CR') : '0') + '</td>' +
+		'<td>' + f.victorias + (f.victorias >= VICTORIAS_PARA_REGALO ? ' <span class="admin_Estado verde" title="Le corresponde kit de merch o upgrade VIP">Regalo</span>' : '') + '</td>' +
+		'<td class="admin_Acciones">' + (es_Admin ? f.premios.map(p =>
+			'<button type="button" class="borrar" title="Revertir premio del ' + p.puesto + '.º lugar" onclick="revertir_Premio(\'' + p.id + '\')"><i class="bi bi-arrow-counterclockwise"></i></button>').join('') : '') + '</td></tr>').join('');
+}
+
+// REVERTIR un premio (por si el sistema se equivocó): se borra y se restan los puntos
+function revertir_Premio(premio_Id) {
+	const p = lista_Premios.find(x => x.id === premio_Id);
+	if (!p) return;
+	confirmar('Se quitará el ' + p.puesto + '.º lugar de ' + p.usuario_Nombre + ' en "' + p.evento_Nombre + '" y se le restarán ' + p.puntos + ' puntos.',
+		{ titulo: 'Revertir premio', boton: 'Revertir', peligro: true }).then(function (ok) {
+		if (!ok) return;
+		const lote = db.batch();
+		lote.delete(db.collection('premios').doc(premio_Id));
+		lote.update(db.collection('usuarios').doc(p.usuario_Id), { puntos: firebase.firestore.FieldValue.increment(-p.puntos) });
+		lote.set(db.collection('usuarios').doc(p.usuario_Id).collection('notificaciones').doc(),
+			datos_Notificacion('Se corrigió un premio del mural', 'El premio del ' + p.puesto + '.º lugar en ' + p.evento_Nombre + ' fue revisado y se retiró (−' + p.puntos + ' puntos).', 'bi-info-circle'));
+		lote.commit()
+			.then(() => mostrar_Notificacion('Premio revertido', p.usuario_Nombre + ' · ' + p.evento_Nombre, 'success'))
+			.catch(error => alert('No se pudo revertir: ' + error.message));
+	});
+}
+
+document.querySelector('#btn_PDF_Mural').addEventListener('click', function () {
+	exportar_PDF('Reporte del mural',
+		['Mural', 'Usuario', 'Fotos', 'Likes', 'Premios', 'Puntos', 'Victorias'],
+		filas_Reporte.map(f => [f.mural, f.usuario, f.fotos, f.likes, f.premios.map(p => p.puesto + '.º').join(' ') || '-', f.puntos, f.victorias]),
+		'reporte_mural.pdf',
+		(cbo_Reporte_Mural.value ? 'Mural: ' + cbo_Reporte_Mural.selectedOptions[0].text : 'Todos los murales') + ' · ' + document.querySelector('#lbl_Resumen_Mural').textContent);
+});

@@ -60,11 +60,30 @@
 				</div>
 				<div class="admin_Fotos" id="lista_Fotos"></div>
 			</section>
+			<!-- REPORTE DEL MURAL: participación y premios por usuario (sin fotos) -->
+			<section class="mt-5">
+				<div class="admin_Barra_Herramientas">
+					<h2>Reporte del mural</h2>
+					<div class="admin_Controles">
+						<select class="form-select w-auto" id="cbo_Reporte_Mural" aria-label="Mural"></select>
+						<button type="button" class="boton_Admin secundario" id="btn_PDF_Mural"><i class="bi bi-file-earmark-pdf"></i>PDF</button>
+					</div>
+				</div>
+				<p class="small text-muted" id="lbl_Resumen_Mural"></p>
+				<div class="admin_Tabla_Caja">
+					<table class="admin_Tabla">
+						<thead><tr><th>Mural</th><th>Usuario</th><th>Fotos</th><th>Likes recibidos</th><th>Premios</th><th>Puntos ganados</th><th>Victorias totales</th><th></th></tr></thead>
+						<tbody id="tabla_Reporte_Mural"></tbody>
+					</table>
+				</div>
+			</section>
 		</main>
 	</div>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="js/layout.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 	<script defer src="js/utilidades.js"></script>
 	<script defer src="js/sesion.js"></script>
 	<script defer src="js/admin_Layout.js"></script>

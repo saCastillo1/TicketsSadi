@@ -137,7 +137,7 @@ function html_Ticket_Papel(c, estado_Texto, con_Descarga) {
 	const clase_Estado = estado_Texto === 'Usada' ? 'usada' : estado_Texto === 'Activa' ? 'activa' : 'realizado';
 	const pago = c.metodo_Pago === 'Puntos'
 		? 'Canje de ' + (c.puntos_Usados || 0).toLocaleString('es-CR') + ' puntos'
-		: 'Pagado ' + formato_Colones(c.total);
+		: 'Pagado ' + formato_Colones(c.total) + (c.descuento_Porcentaje ? ' (−' + c.descuento_Porcentaje + ' % con ' + (c.puntos_Usados || 0) + ' puntos)' : '');
 	const dato = (etiqueta, valor) => '<div class="papel_Dato"><small>' + etiqueta + '</small><span>' + valor + '</span></div>';
 	return '<article class="ticket_Papel' + (clase_Estado === 'usada' ? ' usada' : '') + '">' +
 		'<div class="papel_Cuerpo">' +
@@ -364,4 +364,134 @@ function html_Beneficios(lista, clase) {
 	if (!items.length) return '';
 	return '<ul class="' + (clase || 'lista_Beneficios') + '">' +
 		items.map(b => '<li><i class="bi ' + b.icono + '"></i>' + b.texto + '</li>').join('') + '</ul>';
+}
+
+// =========================================================
+// NOTIFICACIONES, PREMIOS DEL MURAL Y LOGROS (Saray)
+// - usuarios/{uid}/notificaciones: avisos dentro de la app (punto rojo en el menú).
+// - premios/{eventoId_puesto}: podio de cada mural cerrado (500 / 300 / 150 puntos).
+// - usuarios/{uid}/logros/{clave}: logros que se ganan una sola vez.
+// Sin servidor propio, el premio lo entrega la app del ganador la próxima vez que entra:
+// el id fijo del premio (y del logro) hace que nunca se entregue dos veces.
+// =========================================================
+const PUNTOS_PODIO = [500, 300, 150];
+const VICTORIAS_PARA_REGALO = 5;
+
+function datos_Notificacion(titulo, mensaje, icono, enlace) {
+	return {
+		titulo: titulo, mensaje: mensaje, icono: icono || 'bi-bell', enlace: enlace || '',
+		tipo: 'aviso', leida: false, fecha: firebase.firestore.FieldValue.serverTimestamp()
+	};
+}
+
+// crea una notificación para otra persona (la usan Organizador y Administrador)
+function crear_Notificacion(uid, titulo, mensaje, icono, enlace) {
+	return firebase.firestore().collection('usuarios').doc(uid).collection('notificaciones')
+		.add(datos_Notificacion(titulo, mensaje, icono, enlace));
+}
+
+// punto rojo en el menú cuando hay notificaciones sin leer
+var notificaciones_Escuchando = false;
+var notificaciones_Sin_Leer = 0;
+function escuchar_Notificaciones(uid) {
+	pintar_Aviso_Notificaciones();
+	if (notificaciones_Escuchando) return;
+	notificaciones_Escuchando = true;
+	firebase.firestore().collection('usuarios').doc(uid).collection('notificaciones').where('leida', '==', false)
+		.onSnapshot(function (consulta) {
+			notificaciones_Sin_Leer = consulta.size;
+			pintar_Aviso_Notificaciones();
+		}, function () { /* sin permiso: sin aviso */ });
+}
+
+function pintar_Aviso_Notificaciones() {
+	document.querySelectorAll('[data-aviso-notificaciones]').forEach(function (punto) {
+		punto.classList.toggle('d-none', !notificaciones_Sin_Leer);
+		if (punto.classList.contains('contador')) punto.textContent = notificaciones_Sin_Leer;
+	});
+}
+
+// ---------------- premios y logros del cliente (se revisan al entrar) ----------------
+var premios_Revisados = false;
+function revisar_Premios_Y_Logros(perfil) {
+	if (premios_Revisados || !perfil || perfil.rol !== 'Cliente') return;
+	premios_Revisados = true;
+	const db = firebase.firestore();
+	const uid = perfil.uid;
+
+	Promise.all([
+		db.collection('compras').where('cliente_Uid', '==', uid).get(),
+		db.collection('publicaciones').where('usuario_Id', '==', uid).get(),
+		db.collection('usuarios').doc(uid).collection('logros').get(),
+		db.collection('premios').where('usuario_Id', '==', uid).get()
+	]).then(function (r) {
+		const compras = r[0].docs.map(d => d.data());
+		const mis_Fotos = r[1].docs.map(d => Object.assign({ id: d.id }, d.data()));
+		const logros = new Set(r[2].docs.map(d => d.id));
+		const premios = r[3].docs.map(d => d.data());
+
+		// LOGROS
+		if (compras.length && !logros.has('primera_Compra')) {
+			ganar_Logro(uid, 'primera_Compra', 50, '¡Primera compra!', 'Ganaste 50 puntos por comprar tu primera entrada en Tickets Sadi.', 'bi-bag-check');
+		}
+		const asistidos = new Set(compras.filter(c => c.estado === 'Usada').map(c => c.evento_Id));
+		if (asistidos.size >= 5 && !logros.has('cinco_Eventos')) {
+			ganar_Logro(uid, 'cinco_Eventos', 200, '¡5 eventos!', 'Ganaste 200 puntos por asistir a 5 eventos. ¡Eres fan de verdad!', 'bi-award');
+		}
+		const popular = mis_Fotos.find(p => (p.likes || 0) >= 20 && !p.oculta);
+		if (popular && !logros.has('foto_Popular')) {
+			ganar_Logro(uid, 'foto_Popular', 0, 'Tu foto llegó a 20 likes', 'Tu foto en el mural de ' + popular.evento_Nombre + ' ya tiene ' + popular.likes + ' likes.', 'bi-heart-fill');
+		}
+
+		// PREMIOS: murales cerrados donde publiqué
+		const eventos_Ids = [...new Set(mis_Fotos.map(p => p.evento_Id))];
+		return Promise.all(eventos_Ids.map(id => db.collection('eventos').doc(id).get())).then(function (eventos) {
+			const cerrados = eventos.filter(d => d.exists && estado_Mural(d.data()).estado === 'Cerrado');
+			return Promise.all(cerrados.map(d => revisar_Podio(db, uid, Object.assign({ id: d.id }, d.data()), premios)));
+		}).then(function (ganados) {
+			const victorias = new Set(premios.map(p => p.evento_Id));
+			ganados.forEach(lista => lista.forEach(p => victorias.add(p.evento_Id)));
+			if (victorias.size >= VICTORIAS_PARA_REGALO && !logros.has('cinco_Victorias')) {
+				ganar_Logro(uid, 'cinco_Victorias', 0, '¡5 victorias en el mural!',
+					'Ganaste el podio en 5 murales. Te corresponde un kit de merch o un upgrade a VIP en tu próximo evento: el equipo de Tickets Sadi te contactará por correo.', 'bi-gift');
+			}
+		});
+	}).catch(function () { /* se intenta otra vez la próxima visita */ });
+}
+
+// calcula el podio de un mural cerrado y reclama los puestos que son míos
+function revisar_Podio(db, uid, ev, premios) {
+	return db.collection('publicaciones').where('evento_Id', '==', ev.id).get().then(function (consulta) {
+		const fecha_Ms = p => (p.fecha && p.fecha.toMillis ? p.fecha.toMillis() : 0);
+		const podio = consulta.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(p => !p.oculta)
+			.sort((a, b) => (b.likes || 0) - (a.likes || 0) || fecha_Ms(a) - fecha_Ms(b))   // empate: la más antigua
+			.slice(0, 3);
+		const ganados = [];
+		const tareas = podio.map(function (foto, i) {
+			const puesto = i + 1;
+			if (foto.usuario_Id !== uid || premios.some(p => p.evento_Id === ev.id && p.puesto === puesto)) return null;
+			const lote = db.batch();
+			lote.set(db.collection('premios').doc(ev.id + '_' + puesto), {
+				evento_Id: ev.id, evento_Nombre: ev.nombre, usuario_Id: uid, usuario_Nombre: foto.usuario_Nombre,
+				publicacion_Id: foto.id, likes: foto.likes || 0, puesto: puesto, puntos: PUNTOS_PODIO[i],
+				fecha: firebase.firestore.FieldValue.serverTimestamp()
+			});
+			lote.update(db.collection('usuarios').doc(uid), { puntos: firebase.firestore.FieldValue.increment(PUNTOS_PODIO[i]) });
+			lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(),
+				datos_Notificacion('¡Ganaste el ' + puesto + '.º lugar del mural!',
+					'Tu foto en ' + ev.nombre + ' fue de las más gustadas (' + (foto.likes || 0) + ' likes). Ganaste ' + PUNTOS_PODIO[i] + ' puntos.',
+					'bi-trophy', 'modulo_Mural.html?evento=' + ev.id));
+			return lote.commit().then(() => ganados.push({ evento_Id: ev.id, puesto: puesto })).catch(() => null);   // ya entregado
+		});
+		return Promise.all(tareas).then(() => ganados);
+	});
+}
+
+function ganar_Logro(uid, clave, puntos, titulo, mensaje, icono) {
+	const db = firebase.firestore();
+	const lote = db.batch();
+	lote.set(db.collection('usuarios').doc(uid).collection('logros').doc(clave), { puntos: puntos, fecha: firebase.firestore.FieldValue.serverTimestamp() });
+	if (puntos) lote.update(db.collection('usuarios').doc(uid), { puntos: firebase.firestore.FieldValue.increment(puntos) });
+	lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(), datos_Notificacion(titulo, mensaje, icono, 'perfil.html'));
+	return lote.commit().catch(function () { /* ya lo tenía */ });
 }
