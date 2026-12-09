@@ -94,6 +94,8 @@ function cargar_Demostracion(uid) {
 		consultas[2].forEach(doc => { reservadas[doc.id] = true; });
 
 		const lote = db.batch();
+		// Saray: estos cambios van uno por uno (no en el lote): si alguno falla, los demás sí se guardan
+		const cambios_Sueltos = [];
 		let creados = { lugares: 0, eventos: 0, tipos: 0, reservas: 0 };
 
 		function reservar(clave, evento_Id, lugar_Id) {
@@ -108,7 +110,12 @@ function cargar_Demostracion(uid) {
 			eventos_Existentes[ev.nombre] = true;
 			if (!ev.lugar_Id || !ev.fecha_Evento || ev.estado === 'Cancelado') return;
 			const clave = clave_Reserva(ev.lugar_Id, ev.fecha_Evento.toDate());
-			if (!reservadas[clave]) reservar(clave, doc.id, ev.lugar_Id);
+			if (reservadas[clave]) return;
+			reservadas[clave] = true;
+			cambios_Sueltos.push(function () {
+				return db.collection('reservas').doc(clave).set({ lugar_Id: ev.lugar_Id, evento_Id: doc.id, organizador_Uid: uid, fecha: marca() })
+					.then(function () { creados.reservas++; });
+			});
 		});
 
 		demo_Lugares.forEach(function (l) {
@@ -172,7 +179,7 @@ function cargar_Demostracion(uid) {
 				const lista = beneficios_Demo(categoria_De[t.evento_Id], t.nombre, t.precio);
 				if (lista.length) { cambios.beneficios = lista; creados.beneficios++; }
 			}
-			if (Object.keys(cambios).length) lote.update(doc.ref, cambios);
+			if (Object.keys(cambios).length) cambios_Sueltos.push(function () { return doc.ref.update(cambios); });
 		});
 
 		// colección pública de cada perfil: los eventos que cada cliente ya había comprado
@@ -183,9 +190,19 @@ function cargar_Demostracion(uid) {
 			(por_Cliente[c.cliente_Uid] = por_Cliente[c.cliente_Uid] || new Set()).add(c.evento_Id);
 		});
 		Object.keys(por_Cliente).forEach(function (uid) {
-			lote.update(db.collection('usuarios').doc(uid), { coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, [...por_Cliente[uid]]) });
+			const eventos_Cliente = [...por_Cliente[uid]];
+			cambios_Sueltos.push(function () {
+				return db.collection('usuarios').doc(uid).update({ coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, eventos_Cliente) });
+			});
 		});
 
-		return lote.commit().then(() => creados);
+		return lote.commit().then(function () {
+			// cuentas borradas o con datos viejos se saltan sin detener la carga
+			return Promise.allSettled(cambios_Sueltos.map(fn => fn()));
+		}).then(function (resultados) {
+			creados.saltados = resultados.filter(x => x.status === 'rejected').length;
+			resultados.filter(x => x.status === 'rejected').forEach(x => console.warn('Demostración: se saltó un cambio', x.reason));
+			return creados;
+		});
 	});
 }
