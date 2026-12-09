@@ -480,7 +480,7 @@ document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', fun
 	boton.disabled = true;
 	cargar_Demostracion(uid_Sesion())
 		.then(function (c) {
-			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas · ' + c.reservas + ' reservas de lugar.', 'success');
+			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas · ' + c.reservas + ' reservas de lugar · ' + c.beneficios + ' zonas con beneficios.', 'success');
 		})
 		.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
 		.finally(function () { boton.disabled = false; });
