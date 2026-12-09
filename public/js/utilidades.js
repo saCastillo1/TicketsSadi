@@ -430,10 +430,7 @@ function revisar_Premios_Y_Logros(perfil) {
 		const logros = new Set(r[2].docs.map(d => d.id));
 		const premios = r[3].docs.map(d => d.data());
 
-		// LOGROS
-		if (compras.length && !logros.has('primera_Compra')) {
-			ganar_Logro(uid, 'primera_Compra', 50, '¡Primera compra!', 'Ganaste 50 puntos por comprar tu primera entrada en Tickets Sadi.', 'bi-bag-check');
-		}
+		// LOGROS (el de primera compra se gana al terminar la compra, en evento_Compra.js)
 		const asistidos = new Set(compras.filter(c => c.estado === 'Usada').map(c => c.evento_Id));
 		if (asistidos.size >= 5 && !logros.has('cinco_Eventos')) {
 			ganar_Logro(uid, 'cinco_Eventos', 200, '¡5 eventos!', 'Ganaste 200 puntos por asistir a 5 eventos. ¡Eres fan de verdad!', 'bi-award');
@@ -487,13 +484,35 @@ function revisar_Podio(db, uid, ev, premios) {
 	});
 }
 
+// Saray: el logro queda guardado y los puntos NO se suman solos: llegan como una notificación
+// con el botón "Canjear". Al canjearla se suman (canjear_Logro). Los logros sin puntos solo avisan.
 function ganar_Logro(uid, clave, puntos, titulo, mensaje, icono) {
 	const db = firebase.firestore();
 	const lote = db.batch();
-	lote.set(db.collection('usuarios').doc(uid).collection('logros').doc(clave), { puntos: puntos, fecha: firebase.firestore.FieldValue.serverTimestamp() });
-	if (puntos) lote.update(db.collection('usuarios').doc(uid), { puntos: firebase.firestore.FieldValue.increment(puntos) });
-	lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(), datos_Notificacion(titulo, mensaje, icono, 'perfil.html'));
+	lote.set(db.collection('usuarios').doc(uid).collection('logros').doc(clave),
+		{ puntos: puntos, reclamado: !puntos, fecha: firebase.firestore.FieldValue.serverTimestamp() });
+	const aviso = datos_Notificacion(titulo, mensaje, icono, puntos ? '' : 'perfil.html');
+	if (puntos) Object.assign(aviso, { tipo: 'logro', logro_Clave: clave, puntos: puntos, canjeada: false });
+	lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(), aviso);
 	return lote.commit().catch(function () { /* ya lo tenía */ });
+}
+
+// canjea los puntos de un logro desde su notificación (una sola vez: las reglas lo validan)
+function canjear_Logro(uid, notificacion) {
+	const db = firebase.firestore();
+	const ref_Logro = db.collection('usuarios').doc(uid).collection('logros').doc(notificacion.logro_Clave);
+	const ref_Usuario = db.collection('usuarios').doc(uid);
+	return db.runTransaction(function (t) {
+		return Promise.all([t.get(ref_Logro), t.get(ref_Usuario)]).then(function (docs) {
+			const logro = docs[0];
+			if (!logro.exists || logro.data().reclamado) throw new Error('Este logro ya se canjeó.');
+			const puntos = logro.data().puntos || 0;
+			t.update(ref_Logro, { reclamado: true, fecha_Reclamo: firebase.firestore.FieldValue.serverTimestamp() });
+			t.update(ref_Usuario, { puntos: (docs[1].data().puntos || 0) + puntos });
+			t.update(notificacion.ref, { canjeada: true, leida: true });
+			return puntos;
+		});
+	});
 }
 
 // =========================================================

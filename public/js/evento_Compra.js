@@ -36,8 +36,10 @@ esperar_Usuario().then(function (u) {
 		return;
 	}
 	escuchar_Wallet();
+	document.querySelector('#chip_Mis_Puntos').classList.remove('d-none');
 	db.collection('usuarios').doc(u.uid).onSnapshot(function (doc) {
 		puntos_Usuario = doc.exists ? (doc.data().puntos || 0) : 0;
+		document.querySelector('#lbl_Mis_Puntos').textContent = puntos_Usuario.toLocaleString('es-CR');
 		actualizar_Resumen();
 	});
 });
@@ -383,6 +385,12 @@ document.querySelector('#btn_Pagar').addEventListener('click', function () {
 			ir_Al_Paso(3);
 			mostrar_Notificacion('¡Compra realizada!', compra.cantidad + ' entrada(s) para ' + compra.evento_Nombre + '. ' +
 				(metodo === 'Puntos' ? 'Canjeaste ' + compra.puntos_Usados + ' puntos.' : 'Ganaste ' + compra.puntos_Ganados + ' puntos.'), 'success');
+			// Saray: el logro de primera compra se gana aquí, cuando la compra ya quedó registrada
+			return db.collection('usuarios').doc(usuario.uid).collection('logros').doc('primera_Compra').get().then(function (doc) {
+				if (doc.exists) return;
+				return ganar_Logro(usuario.uid, 'primera_Compra', 50, '¡Primera compra!',
+					'Compraste tu primera entrada en Tickets Sadi. Canjea este logro para sumar 50 puntos.', 'bi-bag-check');
+			}).catch(function () { /* el logro no detiene la compra */ });
 		})
 		.catch(function (error) { alert('No se pudo completar la compra: ' + error.message); })
 		.finally(function () { boton.disabled = false; });
