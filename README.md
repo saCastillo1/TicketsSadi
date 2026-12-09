@@ -35,116 +35,189 @@ Los objetivos del proyecto son:
 
 ```
 TicketsSadi/
-├── firebase.json / .firebaserc        configuración de Firebase
-├── firestore.rules                    reglas de seguridad (permisos por rol)
+├── firebase.json / .firebaserc        configuración de Firebase (Hosting sin caché para html, js y css)
+├── firestore.rules                    reglas de seguridad (permisos por rol y validaciones)
+├── firestore.indexes.json             índices (likes y seguidores en collectionGroup)
 ├── README.md
 └── public/                            lo que se publica con Firebase Hosting
-    ├── css/style.css                  estilos
-    ├── js/layout.js                   menú y pie de página comunes
-    ├── js/utilidades.js               funciones compartidas (fechas, usuario, notificaciones, PDF)
-    ├── js/supabase_config.js          conexión a Supabase (imágenes de eventos)
-    ├── js/mantenimiento_Lugares.js
-    ├── js/mantenimiento_Eventos.js
-    ├── js/cartelera.js                cartelera: carrusel de destacados y secciones (Saray)
-    ├── js/evento_Compra.js            compra por zonas, wallet, canje y ticket QR (transacción de Diana)
-    ├── js/mis_Entradas.js             tickets del cliente con QR y descarga en PDF
-    ├── js/checkin.js                  check-in con cámara o código (lógica de Diana)
-    ├── js/reportes.js
-    ├── js/sesion.js                   sesión, roles y protección de páginas (Saray)
-    ├── js/modulo_Usuarios.js          registro, inicio de sesión, perfil y roles (Saray)
-    ├── js/mantenimiento_Tipos_Entrada.js
-    ├── js/modulo_Mural.js             publicaciones y likes (Saray)
-    ├── js/reporte_Tipos.js            reporte de tipos de entrada y cupos (Saray)
-    ├── mantenimiento_Tipos_Entrada.html
-    ├── modulo_Mural.html
+    ├── css/style.css                  estilos del sitio de clientes
+    ├── css/admin.css                  estilos del panel de administración
+    ├── js/utilidades.js               funciones compartidas (fechas, mural, reservas, puntos, logros, notificaciones, ticket)
+    ├── js/sesion.js                   sesión, roles, cuentas deshabilitadas y protección de páginas (Saray)
+    ├── js/layout.js                   barra, menú lateral, pantalla de carga y aviso sin conexión
+    ├── js/supabase_config.js          conexión a Supabase Storage (imágenes)
+    │
+    │   ÁREA DE CLIENTES
     ├── index.html                     inicio
-    ├── modulo_Usuarios.html
+    ├── modulo_Usuarios.html           registro, inicio de sesión y Mi cuenta (js/modulo_Usuarios.js)
+    ├── cartelera.html                 carrusel de destacados, secciones y "Puntos y premios" (js/cartelera.js)
+    ├── evento.html                    mapa de zonas, compra, canje, descuento y ticket QR (js/evento_Compra.js)
+    ├── mis_Entradas.html              tickets con QR y descarga en PDF (js/mis_Entradas.js)
+    ├── modulo_Mural.html              murales en vivo, fotos y likes (js/modulo_Mural.js)
+    ├── perfil.html                    perfil público, colección de eventos y Siguiendo (js/perfil.js)
+    ├── buscar.html                    buscar personas y seguirlas (js/buscar.js)
+    ├── notificaciones.html            avisos, premios y logros para canjear (js/notificaciones.js)
+    ├── modulo_Acerca_De.html          autoras, tecnologías y producto
+    ├── error.html / 404.html          páginas de error (403, sin conexión, datos que no cargaron, 404)
+    │
+    │   PANEL DE ADMINISTRACIÓN (Administrador y Organizador, js/admin_Layout.js)
+    ├── admin_Catalogo.html            eventos: CRUD, publicar, cambiar fecha, cancelar (js/admin_Eventos.js)
+    ├── admin_Zonas.html               zonas, precios, cupos y beneficios por evento (js/admin_Zonas.js)
+    ├── admin_Lugares.html             lugares y solicitudes de lugar nuevo (js/admin_Lugares.js)
+    ├── admin_Solicitudes.html         aprobar o rechazar eventos (js/admin_Solicitudes.js)
+    ├── admin_Ventas.html              ventas, comisión y reporte PDF (js/admin_Ventas.js)
+    ├── admin_Mural.html               murales, moderación, reportes, sanciones y reporte del mural (js/admin_Mural.js)
+    ├── checkin.html                   check-in con cámara, imagen o código (js/checkin.js)
+    ├── admin_Usuarios.html            roles y cuentas deshabilitadas (solo Administrador, js/admin_Usuarios.js)
+    ├── modulo_Reportes.html           reportes en PDF (js/reportes.js y js/reporte_Tipos.js)
+    │
+    │   MANTENIMIENTOS BASE (módulo 2 del enunciado)
     ├── modulo_Mantenimientos.html
-    ├── mantenimiento_Lugares.html
-    ├── mantenimiento_Eventos.html
-    ├── cartelera.html
-    ├── evento.html
-    ├── mis_Entradas.html
-    ├── checkin.html
-    ├── modulo_Reportes.html
-    └── modulo_Acerca_De.html
+    ├── mantenimiento_Lugares.html     (js/mantenimiento_Lugares.js, Diana)
+    ├── mantenimiento_Eventos.html     (js/mantenimiento_Eventos.js, Diana)
+    └── mantenimiento_Tipos_Entrada.html (js/mantenimiento_Tipos_Entrada.js, Saray)
 ```
 
 ## Tecnologías
 
-- HTML, CSS y JavaScript sin compilar, con Bootstrap 5.
-- Firebase Hosting y Cloud Firestore (SDK *compat*).
-- Supabase Storage para las imágenes de los eventos (bucket público `imagenes`).
-- Librerías por CDN: `qrcodejs` (generar el QR), `html5-qrcode` (leer el QR con la cámara), `jsPDF` + `jspdf-autotable` (reportes PDF).
+- HTML, CSS y JavaScript sin compilar, con Bootstrap 5 y Bootstrap Icons.
+- **Firebase Authentication**: correo y contraseña (con verificación del correo) y Google.
+- **Cloud Firestore** (SDK *compat* 13.2.0) con reglas por rol, transacciones y datos en tiempo real (`onSnapshot`).
+- **Firebase Hosting**: https://tickets-sadi.web.app
+- **Supabase Storage** para las imágenes de eventos, perfiles y murales (bucket público `imagenes`), porque Firebase Storage pide el plan de pago.
+- **Notificaciones dentro de la app** (`usuarios/{uid}/notificaciones`) con contador en tiempo real en el menú.
+- Librerías por CDN: `qrcodejs` (generar el QR), `html5-qrcode` (leer el QR con la cámara o una imagen), `jsPDF` + `jspdf-autotable` (reportes PDF).
 
 ## Roles y permisos
 
-Los roles se guardan en `usuarios/{uid}.rol` (módulo de Usuarios, Saray).
+Los roles se guardan en `usuarios/{uid}.rol`. El Administrador y el Organizador usan las **mismas pantallas del panel**, pero cada uno ve y puede hacer cosas distintas. El panel del Organizador es azul y turquesa, con la insignia "Panel de organizador"; el del Administrador es grafito y morado, con la insignia "Administración".
 
 | Acción | Administrador | Organizador | Cliente |
 |---|---|---|---|
-| Crear lugares y eventos | Sí | Sí (queda como `creador_Uid`) | No |
-| Modificar o eliminar un evento | Todos | Solo los que creó | No |
-| Comprar o canjear entradas | Sí | Sí | Sí |
-| Ver sus compras | Todas | Todas | Solo las suyas |
-| Hacer check-in | Todos los eventos | Solo sus eventos | No |
-| Cambiar roles de usuarios | Sí | No | No |
-| Tipos de entrada (crear, modificar, eliminar) | Sí | Sí | No |
-| Publicar en el mural | Si hizo check-in | Si hizo check-in | Si hizo check-in |
-| Eliminar publicaciones de otros (moderar) | Sí | Sí | No |
+| Crear eventos | Sí | Sí (quedan *Por aprobar*) | No |
+| Aprobar o rechazar eventos | Sí | No | No |
+| Publicar un evento aprobado | Sí | Sus eventos | No |
+| Cambiar fecha u hora, cancelar con motivo | Todos | Sus eventos | No |
+| Zonas, precios y beneficios | Todos | Sus eventos | No |
+| Crear lugares | Sí | Solo pedirlos (solicitud) | No |
+| Ver ventas | Todas | Las de sus eventos | Solo sus compras |
+| Comprar, canjear y usar descuento | No | No | Sí |
+| Hacer check-in | Todos los eventos | Sus eventos | No |
+| Mural: subir fotos y dar like | No | No | Si hizo check-in |
+| Mural: ocultar, eliminar y sancionar | Sí | Solo reportar (la foto se oculta) | No |
+| Cambiar roles y deshabilitar cuentas | Sí | No | No |
 
-Toda cuenta nueva es **Cliente**. El primer Administrador se asigna a mano en la consola de Firestore (`usuarios/{uid}.rol`); después, el Administrador cambia los roles desde el módulo de Usuarios.
+Toda cuenta nueva es **Cliente**. El primer Administrador se asigna a mano en la consola de Firestore (`usuarios/{uid}.rol`); después, el Administrador cambia los roles desde *Usuarios* en el panel.
 
-Las páginas privadas tienen el atributo `data-roles` en el `<body>` y `js/sesion.js` las protege: sin sesión mandan al inicio de sesión (y luego regresan a la página que se quería ver); con un rol sin permiso, al inicio. La regla temporal `abierto_Temporal()` quedó **desactivada**: ahora solo valen las reglas por rol.
+Las páginas privadas tienen el atributo `data-roles` en el `<body>` y `js/sesion.js` las protege:
+
+- Sin sesión, mandan al inicio de sesión y luego regresan a la página que se quería ver.
+- Con un rol sin permiso, muestran la página **403** (`error.html?tipo=403`). Los gestores van a su panel.
+- Si la cuenta está **deshabilitada**, se cierra la sesión.
+
+Las reglas de Firestore repiten estas validaciones del lado del servidor.
 
 ## Modelo de datos (Firestore)
 
-**lugares**: `nombre`, `provincia`, `direccion`, `capacidad` (entero), `fecha_Creacion`.
+**lugares** (solo el Administrador los crea): `nombre`, `provincia`, `direccion`, `capacidad` (entero), `fecha_Creacion`.
 
-**eventos**: `nombre`, `categoria`, `lugar_Id`, `lugar_Nombre`, `fecha_Evento` (timestamp), `descripcion`, `estado` (Próximo, Agotado, Finalizado, Cancelado), `imagen_Url` (URL pública de Supabase o vacío), `creador_Uid`, `fecha_Creacion`.
+**solicitudes_Lugar**: el Organizador pide un lugar nuevo y el Administrador lo aprueba (se crea el lugar) o lo rechaza. En ambos casos se le notifica.
 
-**tipos_entrada** (mantenimiento de Saray). Formato que usa el proceso de compra:
+**reservas** (id fijo `lugarId_año_mes_día`, en hora de Costa Rica): un lugar no puede tener dos eventos el mismo día. Como el id es fijo, si dos personas reservan a la vez, la segunda falla.
+
+**eventos**: `nombre`, `subtitulo`, `categoria`, `lugar_Id`, `lugar_Nombre`, `fecha_Evento`, `descripcion`, `imagen_Url`, `destacado`, `creador_Uid`, `fecha_Creacion`.
+
+- `aprobacion`: Pendiente, Aprobado o Rechazado (con `motivo_Rechazo`).
+- `publicado`: `false` hasta que el organizador lo publica.
+- `estado`: Próximo, Agotado, Finalizado o Cancelado.
+- Si se cancela: `motivo_Cancelacion`, `detalle_Cancelacion`, `solucion_Cancelacion` (Reembolso o Reprogramación) y `fecha_Cancelacion`.
+- Mural: `mural_Cerrado` y `mural_Cierre` (cerrar antes de tiempo o reabrir).
+
+En pantalla también se ven "En vivo" (las primeras 6 horas), "Listo para publicar", "Sin zonas" y "Se atrasó / Se adelantó".
+
+**tipos_entrada** (zonas):
 
 | Campo | Tipo | Ejemplo | Uso |
 |---|---|---|---|
 | `evento_Id` | texto | id del evento | a qué evento pertenece |
-| `nombre` | texto | `General`, `VIP` | |
-| `precio` | número | `15000` | precio en colones de una entrada |
-| `cupos` | entero | `100` | entradas disponibles; baja con cada compra |
-| `puntos` | entero | `30` | puntos que cuesta canjear una entrada |
+| `nombre` | texto | `General`, `Preferencial`, `VIP`, `Platea`, `Gramilla` | zona del mapa |
+| `precio` | entero | `35000` | precio en colones de una entrada |
+| `cupos` | entero | `500` | entradas disponibles; baja con cada compra |
+| `puntos` | entero | `200` | puntos para canjear una entrada: **precio ÷ 175** (lo calcula la app y lo validan las reglas) |
+| `beneficios` | lista | `["backstage", "merch"]` | lo que incluye la zona (máximo 10) |
+
+La suma de cupos no puede pasar la capacidad del lugar y una zona no se repite en el mismo evento. Tampoco se puede eliminar una zona con entradas vendidas.
 
 **compras** (cada compra es un ticket con su QR; el QR contiene el id del documento):
-`cliente_Uid`, `cliente_Nombre`, `evento_Id`, `evento_Nombre`, `evento_Fecha`, `lugar_Nombre`, `tipo_Id`, `tipo_Nombre`, `cantidad` (1 a 6), `precio_Unitario`, `total`, `metodo_Pago` (Tarjeta o Puntos), `puntos_Usados`, `puntos_Ganados`, `estado` (Activa o Usada), `fecha_Compra`, y al hacer check-in `fecha_Uso` y `usado_Por`.
 
-Además, el mantenimiento guarda `evento_Nombre` y `fecha_Creacion`. Valida que la misma zona no se repita en un evento y que la suma de cupos no supere la capacidad del lugar. No permite eliminar un tipo con entradas vendidas.
+- Cliente y evento: `cliente_Uid`, `cliente_Nombre`, `evento_Id`, `evento_Nombre`, `evento_Fecha`, `lugar_Nombre`.
+- Zona: `tipo_Id`, `tipo_Nombre`, `beneficios`.
+- Montos: `cantidad` (1 a 6), `precio_Unitario`, `subtotal`, `descuento_Porcentaje`, `descuento_Monto`, `total`.
+- Pago y puntos: `metodo_Pago` (Tarjeta o Puntos), `puntos_Usados`, `puntos_Ganados`.
+- Estado: `estado` (Activa o Usada), `fecha_Compra`, y al hacer check-in `fecha_Uso` y `usado_Por`.
 
-**usuarios** (id = uid de Authentication): `nombre`, `correo`, `rol` (Administrador, Organizador o Cliente), `puntos`, `foto_Url`, `banner_Url`, `biografia`, `fecha_Creacion` y `ultimo_Like` (lo usa la regla del like).
+**usuarios** (id = uid de Authentication):
 
-**publicaciones** (mural): `evento_Id`, `evento_Nombre`, `compra_Id` (la compra con check-in que permite publicar), `usuario_Id`, `usuario_Nombre`, `foto_Url` (Supabase), `texto`, `likes`, `fecha`. Subcolección `likes/{uid}`: un like por persona.
+- Datos: `nombre`, `correo`, `rol`, `puntos`, `foto_Url`, `banner_Url`, `biografia`, `fecha_Creacion`.
+- Colección pública del perfil: `coleccion_Eventos` (eventos comprados) y `eventos_Ocultos`.
+- `likes_Vistos`: para avisar de likes nuevos.
+- Moderación: `deshabilitado`, `sancion_Hasta` y `sancion_Motivo`.
+
+Subcolecciones de cada usuario:
+
+- `notificaciones`: título, mensaje, ícono, enlace y `leida`. Los logros con puntos traen además `logro_Clave`, `puntos` y `canjeada`.
+- `logros`: uno por clave (`primera_Compra`, `cinco_Eventos`, `foto_Popular`, `cinco_Victorias`), con `reclamado`.
+- `seguidores`: quién sigue a quién.
+- `metodos_Pago` (wallet): solo alias, marca, últimos 4 dígitos y vencimiento. Nunca el número completo ni el CVV.
+
+**publicaciones** (mural): `evento_Id`, `evento_Nombre`, `compra_Id` (la compra con check-in que permite publicar), `usuario_Id`, `usuario_Nombre`, `foto_Url`, `texto`, `likes`, `oculta`, `fecha`. Subcolección `likes/{uid}`: un like por persona, que se puede quitar.
+
+**reportes**: fotos que reporta el Organizador, con motivo. El Administrador las ignora, elimina la foto o sanciona al autor.
+
+**premios** (id fijo `eventoId_puesto`): el podio de cada mural cerrado. El id fijo impide entregar un premio dos veces.
 
 ### Puntos
 
+**Ganar puntos:**
 - Pagar con tarjeta: 1 punto por cada ₡1 000.
 - Check-in (asistir al evento): 10 puntos.
-- Canjear: se descuentan los `puntos` del tipo de entrada por cada entrada.
-- Like en el mural: 1 punto para el autor de la foto (no se puede dar like a la propia foto ni dos veces a la misma).
+- **Podio del mural:** cuando el mural se cierra, las 3 fotos con más likes ganan 500, 300 y 150 puntos. Si hay empate, gana la foto más antigua. El ganador lo recibe al entrar a la app.
+
+**Logros:** llegan como notificación con el botón **Canjear**, y los puntos se suman al tocarlo.
+- Primera compra: +50. Se gana al terminar la compra, no antes.
+- Asistir a 5 eventos: +200.
+- Foto con 20 likes: solo un aviso.
+- 5 victorias en el mural: kit de merch o upgrade a VIP.
+
+**Usar puntos:**
+- **Canjear** una entrada completa: precio ÷ 175 puntos. Por ejemplo, General ₡35 000 = 200 puntos y VIP ₡120 000 = 686 puntos. Así, una clienta que siempre compra General canjea una entrada cada 5 conciertos.
+- **Descuento:** cada 40 puntos = 5 % menos, hasta 25 % (200 puntos).
+
+Los likes **no** dan puntos y los puntos **no vencen**.
 
 ## Proceso principal (compra de entradas)
 
-1. El cliente elige un evento (solo los *Próximos* con fecha futura) y un tipo de entrada.
-2. Paga con tarjeta (simulado: cualquier número de 16 dígitos, no se guarda) o canjea puntos.
+1. El cliente elige en la cartelera un evento **aprobado y publicado**, y luego una zona en el mapa. Hay mapa de escenario para conciertos y de estadio con cancha para deportes. La pantalla muestra sus puntos en una esquina.
+2. Paga con tarjeta (simulada; puede guardarla en su wallet sin el número completo), con descuento de puntos, o canjea la entrada completa con puntos.
 3. En **una transacción** de Firestore se registra la compra, se descuentan los cupos y se suman o restan los puntos. Si dos personas compran a la vez, Firestore repite la transacción y nunca se venden cupos de más.
-4. Se muestra el ticket con el código QR y una notificación.
-5. En la entrada del evento, el organizador escanea el QR (o escribe el código) y el ticket pasa de *Activa* a *Usada*, también con transacción, para que no se use dos veces.
-6. En **Mis entradas** el cliente ve su historial y vuelve a abrir el QR. Al entrar, se le avisa de sus eventos de los próximos 7 días.
+4. Se muestra el ticket con el código QR, los beneficios de la zona y el descuento. Si es su primera compra, recibe el logro para canjear.
+5. En la entrada del evento, el organizador escanea el QR (con la cámara, una imagen o escribiendo el código) y el ticket pasa de *Activa* a *Usada*, también con transacción, para que no se use dos veces.
+6. En **Mis entradas** el cliente ve su historial y vuelve a abrir el QR o lo descarga en PDF.
+7. Con el check-in hecho, el cliente puede subir fotos al **mural** del evento, que se abre al empezar el evento y dura 24 horas.
+
+**Antes de vender:** el Organizador crea el evento y reserva el lugar ese día. El Administrador lo aprueba, el Organizador define las zonas y lo publica. Si después hay que **cancelarlo**, se indica el motivo y si habrá reembolso o reprogramación, y cada comprador recibe una notificación.
 
 ## Reportes
 
-- **Mantenimiento de Lugares y de Eventos**: botón *Reporte PDF* con lo que se ve en la tabla (respeta las consultas).
-- **Eventos por lugar y fecha** (`modulo_Reportes.html`): filtro por lugar y rango de fechas, agrupado por lugar. Exporta a PDF.
-- **Ventas y canjes por evento** (`modulo_Reportes.html`): entradas vendidas, ingresos, entradas canjeadas, puntos canjeados y check-ins por evento, con totales. Exporta a PDF.
-- **Tipos de entrada y cupos por evento** (`modulo_Reportes.html`, Saray): por tipo, entradas vendidas, disponibles y porcentaje vendido, con totales y filtro por evento. Exporta a PDF.
-- **Mantenimiento de Tipos de entrada** y **Mural**: botón *Reporte PDF* con lo que se ve (respeta las consultas).
+Todos se ven en pantalla y se exportan a PDF:
+
+- **Mantenimiento de Lugares, de Eventos y de Tipos de entrada**: botón *Reporte PDF* con lo que se ve en la tabla (respeta las consultas).
+- **Catálogo de eventos** (panel): con búsqueda, categoría y rango de fechas.
+- **Eventos por lugar y fecha** (`modulo_Reportes.html`): filtro por lugar y rango de fechas, agrupado por lugar.
+- **Ventas y canjes por evento** (`modulo_Reportes.html`): entradas vendidas, ingresos, entradas canjeadas, puntos canjeados y check-ins por evento, con totales.
+- **Tipos de entrada y cupos por evento** (`modulo_Reportes.html`, Saray): por zona, vendidas, disponibles y porcentaje vendido.
+- **Ventas** (panel): ingresos, comisión de la plataforma (10 %) y lo que le toca al organizador.
+- **Reporte del mural** (panel): por mural y usuario, fotos, likes recibidos, premios, puntos y victorias.
 
 ## Diagramas de secuencia (UML)
 
@@ -361,11 +434,13 @@ sequenceDiagram
     P->>F: add(publicaciones) con compra_Id
     F->>F: reglas: la compra es suya, del evento y está Usada
 
-    O->>P: ♥ like
+    O->>P: ♥ like (o quitar like)
     P->>F: runTransaction
-    F->>F: crea likes/{uid}, likes + 1, autor.puntos + 1
-    F->>F: reglas: like nuevo y no es su propia foto
+    F->>F: crea o borra likes/{uid}, likes ± 1 (los likes no dan puntos)
+    F->>F: reglas: un like por persona y no a su propia foto
     F-->>P: ok (tiempo real para todos)
+
+    Note over P,F: al cerrarse el mural (24 h), las 3 fotos con más likes<br/>ganan 500, 300 y 150 puntos (premios/{eventoId_puesto})
 
     C->>P: editar descripción / eliminar
     P->>F: update(texto) / delete
@@ -373,15 +448,15 @@ sequenceDiagram
 
 ## Cómo probar
 
-1. `firebase deploy` (sube la página, las reglas de `firestore.rules` y los índices).
-1. **Usuarios**: en Authentication deben estar activos *Correo electrónico/contraseña* y *Google*. Crear una cuenta en `modulo_Usuarios.html` y, en Firestore, cambiar su `rol` a `Administrador`. Con esa cuenta, desde el módulo de Usuarios, convertir otra cuenta en `Organizador`.
-1. **Tipos de entrada**: crear General y VIP para un evento. Probar que no deja superar la capacidad del lugar ni repetir la zona.
-2. **Eventos**: crear un evento *Próximo* con fecha futura y una foto. Ver la foto en Supabase > Storage > `imagenes` y el campo `imagen_Url` en Firestore.
-3. **Proceso principal**: elegir el evento (debe tener zonas creadas en *Zonas y precios*). Comprar con la tarjeta `4111 1111 1111 1111`: se descuentan cupos, se ganan puntos y aparece el QR.
-4. Con puntos suficientes, comprar con *Canjear puntos*.
-5. **Check-in**: copiar el código del ticket (o escanear el QR con la cámara de otro dispositivo) y validarlo. El ticket pasa a *Usada*; si se valida otra vez, sale error.
-6. **Reportes**: revisar las tres tablas y exportar los PDF. En Lugares, Eventos y Tipos de entrada probar el botón *Reporte PDF*.
-7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like (y quitarlo): sube y baja el contador. Los likes no dan puntos; al cerrar el mural, las 3 fotos con más likes ganan 500, 300 y 150 puntos.
+1. `firebase deploy` sube la página, las reglas de `firestore.rules` y los índices. Hay que publicar siempre desde `main` actualizado (`git pull` antes).
+2. **Usuarios**: en Authentication deben estar activos *Correo electrónico/contraseña* y *Google*. Crear una cuenta en `modulo_Usuarios.html` (los errores salen en rojo bajo cada campo) y, en Firestore, cambiar su `rol` a `Administrador`. Con esa cuenta, en *Usuarios* del panel, convertir otra cuenta en `Organizador`.
+3. **Evento**: como Organizador, crear un evento con fecha futura (queda *Por aprobar* y reserva el lugar ese día). Como Administrador, aprobarlo en *Solicitudes*. Como Organizador, agregar zonas en *Zonas y precios* (los puntos se calculan solos) y publicarlo con el cohete.
+4. **Compra**: como Cliente, elegir el evento y una zona, y pagar con la tarjeta `4111 1111 1111 1111`. Se descuentan cupos, se ganan puntos y aparece el QR. En *Notificaciones*, canjear el logro de primera compra (+50).
+5. Con puntos suficientes, comprar con *Canjear puntos* o usar el descuento (40 puntos = 5 %).
+6. **Check-in**: como Organizador, escanear el QR o escribir el código. El ticket pasa a *Usada*; si se valida otra vez, sale error.
+7. **Mural**: con el check-in hecho, publicar una foto. Con otra cuenta, darle like y quitarlo. Como Organizador, reportar una foto (se oculta); como Administrador, ignorar el reporte, eliminar la foto o sancionar.
+8. **Cancelar**: cancelar un evento con motivo; los compradores reciben la notificación.
+9. **Reportes**: exportar los PDF de `modulo_Reportes.html`, de los mantenimientos, de *Ventas* y del *Reporte del mural*.
 
 ## Conclusiones
 
@@ -391,7 +466,7 @@ sequenceDiagram
 | --- | --- |
 | 1. Venta y canje con ticket QR | Logrado. La compra con tarjeta simulada y el canje con puntos descuentan cupos y puntos en una transacción, generan el QR y el check-in lo marca como Usada. |
 | 2. Mantenimientos con CRUD, consultas y reportes | Logrado. Lugares, Eventos, Tipos de entrada y Publicaciones del mural tienen CRUD, consultas y reportes PDF. |
-| 3. Mural y puntos | Logrado. Puntos por compra, asistencia y canje, y mural de fotos con likes para quienes hicieron check-in. |
+| 3. Mural y puntos | Logrado. Puntos por compra, asistencia, podio del mural y logros canjeables; canje de entradas (precio ÷ 175) y descuento con puntos; mural de fotos con likes para quienes hicieron check-in, con moderación, reportes y sanciones. |
 
 ### Qué quedó pendiente
 
