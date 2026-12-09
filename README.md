@@ -5,8 +5,13 @@
 Universidad Técnica Nacional, Sede del Pacífico  
 Proyecto final: ITI-621 Tecnologías y Sistemas Web III 
 Profesor: Jorge Ruiz
-Autoras: Diana y Saray Castillo
+Autoras: Diana Gómez y Saray Castillo
 
+
+## Enlaces del proyecto
+
+- **Repositorio del código (GitHub):** https://github.com/saCastillo1/TicketsSadi
+- **Página web publicada (Firebase Hosting):** https://tickets-sadi.web.app
 
 ## Descripción
 
