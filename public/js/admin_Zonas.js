@@ -32,7 +32,6 @@ var lista_Lugares = [];
 var lista_Tipos = [];
 var lista_Compras = [];
 var evento_Inicial = new URLSearchParams(location.search).get('evento');
-var puntos_Editados = false;   // si la persona cambió los puntos, ya no se sugieren solos
 
 esperar_Usuario().then(function (perfil) {
 	if (!perfil) return;
@@ -252,7 +251,6 @@ function abrir_Formulario(zona, tipo) {
 	txt_Precio.value = tipo ? tipo.precio : '';
 	txt_Total.value = tipo ? total_De(tipo) : '';
 	txt_Puntos.value = tipo ? puntos_Sugeridos(tipo.precio) : '';
-	puntos_Editados = !!tipo;
 	// casillas de beneficios (marcadas las que ya tiene la zona)
 	const elegidos = tipo ? (tipo.beneficios || []) : [];
 	document.querySelector('#lista_Beneficios').innerHTML = BENEFICIOS_ZONA.map(b =>

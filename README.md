@@ -377,11 +377,11 @@ sequenceDiagram
 1. **Usuarios**: en Authentication deben estar activos *Correo electrónico/contraseña* y *Google*. Crear una cuenta en `modulo_Usuarios.html` y, en Firestore, cambiar su `rol` a `Administrador`. Con esa cuenta, desde el módulo de Usuarios, convertir otra cuenta en `Organizador`.
 1. **Tipos de entrada**: crear General y VIP para un evento. Probar que no deja superar la capacidad del lugar ni repetir la zona.
 2. **Eventos**: crear un evento *Próximo* con fecha futura y una foto. Ver la foto en Supabase > Storage > `imagenes` y el campo `imagen_Url` en Firestore.
-3. **Proceso principal**: elegir el evento. Si no tiene tipos de entrada, usar *Crear tipos de entrada de prueba*. Comprar con la tarjeta `4111 1111 1111 1111`: se descuentan cupos, se ganan puntos y aparece el QR.
+3. **Proceso principal**: elegir el evento (debe tener zonas creadas en *Zonas y precios*). Comprar con la tarjeta `4111 1111 1111 1111`: se descuentan cupos, se ganan puntos y aparece el QR.
 4. Con puntos suficientes, comprar con *Canjear puntos*.
 5. **Check-in**: copiar el código del ticket (o escanear el QR con la cámara de otro dispositivo) y validarlo. El ticket pasa a *Usada*; si se valida otra vez, sale error.
 6. **Reportes**: revisar las tres tablas y exportar los PDF. En Lugares, Eventos y Tipos de entrada probar el botón *Reporte PDF*.
-7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like: sube el contador y el autor gana 1 punto.
+7. **Mural**: con una compra ya validada en el check-in, publicar una foto. Con otra cuenta, darle like (y quitarlo): sube y baja el contador. Los likes no dan puntos; al cerrar el mural, las 3 fotos con más likes ganan 500, 300 y 150 puntos.
 
 ## Conclusiones
 

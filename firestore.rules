@@ -179,11 +179,7 @@ service cloud.firestore {
       // Saray: solo los clientes compran (Administrador y Organizador solo administran)
       allow create: if compra_Valida() &&
                        cuenta_Activa() && request.resource.data.cliente_Uid == request.auth.uid &&
-                       !es_Gestor() ||
-                       // Saray: datos de prueba (botón "Preparar pruebas" del Administrador), marcados con demo: true
-                       (es_Administrador() && request.resource.data.get('demo', false) == true &&
-                        request.resource.data.cliente_Uid is string && request.resource.data.evento_Id is string &&
-                        request.resource.data.cantidad is int && request.resource.data.estado in ['Activa', 'Usada']);
+                       !es_Gestor();
 
       // check-in: el ticket solo puede pasar de Activa a Usada
       allow update: if solo_Cambia(['estado', 'fecha_Uso', 'usado_Por']) &&
@@ -393,12 +389,7 @@ service cloud.firestore {
                        compra_Con_Check_In(request.resource.data.compra_Id, request.resource.data.evento_Id) &&
                        // sin sanción vigente del Administrador
                        get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get('sancion_Hasta', request.time) <= request.time &&
-                       mural_Abierto(request.resource.data.evento_Id) ||
-                       // Saray: fotos de prueba que el Administrador pone a nombre de usuarios reales (demo: true)
-                       (es_Administrador() && request.resource.data.get('demo', false) == true &&
-                        request.resource.data.usuario_Id is string && request.resource.data.evento_Id is string &&
-                        request.resource.data.foto_Url is string && request.resource.data.likes is int &&
-                        request.resource.data.likes >= 0);
+                       mural_Abierto(request.resource.data.evento_Id);
 
       allow update: if
         // el autor solo cambia la descripción
