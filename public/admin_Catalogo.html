@@ -82,16 +82,18 @@
 				</div>
 				<div class="modal-body">
 					<input type="hidden" id="txt_Id">
+					<!-- al editar: con entradas vendidas solo tiene sentido mover la fecha o la hora -->
+					<div class="admin_Aviso_Edicion d-none mb-3" id="lbl_Edicion"></div>
 					<div class="row g-3">
-						<div class="col-md-8">
+						<div class="col-md-8 solo_Crear">
 							<label class="form-label" for="txt_Nombre">Nombre del evento</label>
 							<input type="text" class="form-control" id="txt_Nombre" required>
 						</div>
-						<div class="col-md-4">
+						<div class="col-md-4 solo_Crear">
 							<label class="form-label" for="cbo_Categoria">Categoría</label>
 							<select class="form-select" id="cbo_Categoria" required></select>
 						</div>
-						<div class="col-md-6">
+						<div class="col-md-6 solo_Crear">
 							<label class="form-label" for="cbo_Lugar">Lugar</label>
 							<select class="form-select" id="cbo_Lugar" required></select>
 							<div class="form-text" id="lbl_Sin_Lugares"></div>
@@ -101,15 +103,16 @@
 							<input type="datetime-local" class="form-control" id="txt_Fecha" required>
 							<div class="form-text" id="lbl_Disponibilidad"></div>
 						</div>
-						<div class="col-12">
+						<div class="col-12 solo_Crear">
 							<label class="form-label" for="txt_Descripcion">Descripción</label>
 							<textarea class="form-control" id="txt_Descripcion" rows="3" required></textarea>
 						</div>
-						<div class="col-md-4">
+						<!-- solo al editar: un evento nuevo siempre empieza a la venta -->
+						<div class="col-md-4 d-none" id="bloque_Estado">
 							<label class="form-label" for="cbo_Estado">Estado</label>
 							<select class="form-select" id="cbo_Estado" required></select>
 						</div>
-						<div class="col-md-8">
+						<div class="col-md-8 solo_Crear">
 							<label class="form-label" for="txt_Imagen">Imagen</label>
 							<input type="file" class="form-control" id="txt_Imagen" accept="image/*">
 							<div class="form-text" id="lbl_Imagen">Opcional. Se guarda en Supabase Storage.</div>

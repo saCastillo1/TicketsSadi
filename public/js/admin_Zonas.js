@@ -157,6 +157,10 @@ function mostrar_Evento(ev) {
 		(pasado ? '<p class="admin_Nota_Pasado"><i class="bi bi-lock"></i> Este evento ya pasó: sus zonas solo se pueden consultar.</p>' : '');
 
 	// mapa
+	// deportes: estadio con cancha; los demás: escenario
+	const deporte = ev.categoria === 'Deporte';
+	document.querySelector('.mapa_Concierto').classList.toggle('d-none', deporte);
+	document.querySelector('.mapa_Estadio').classList.toggle('d-none', !deporte);
 	document.querySelectorAll('.mapa_Admin .zona').forEach(function (g) {
 		const t = zonas.find(z => z.nombre === g.dataset.zona);
 		g.classList.toggle('configurada', !!t && t.cupos > 0);

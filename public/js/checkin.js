@@ -95,7 +95,21 @@ btn_Camara.addEventListener('click', function () {
 		return;
 	}
 	btn_Camara.textContent = 'Cerrar la cámara';
-	lector_QR = new Html5QrcodeScanner('lector_QR', { fps: 10, qrbox: 220 }, false);
+	// cuadro de lectura grande (80 % del video), solo QR, y el detector nativo del navegador si existe;
+	// si la cámara no enfoca bien, también se puede subir una foto del QR
+	const tipos = typeof Html5QrcodeScanType !== 'undefined'
+		? [Html5QrcodeScanType.SCAN_TYPE_CAMERA, Html5QrcodeScanType.SCAN_TYPE_FILE] : undefined;
+	lector_QR = new Html5QrcodeScanner('lector_QR', {
+		fps: 15,
+		qrbox: function (ancho, alto) {
+			const lado = Math.floor(Math.min(ancho, alto) * 0.8);
+			return { width: lado, height: lado };
+		},
+		rememberLastUsedCamera: true,
+		supportedScanTypes: tipos,
+		formatsToSupport: typeof Html5QrcodeSupportedFormats !== 'undefined' ? [Html5QrcodeSupportedFormats.QR_CODE] : undefined,
+		experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+	}, false);
 	lector_QR.render(function (texto) {
 		lector_QR.clear();
 		lector_QR = null;

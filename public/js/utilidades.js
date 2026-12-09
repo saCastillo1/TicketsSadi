@@ -167,7 +167,10 @@ function dibujar_QR_Ticket(id, tamano) {
 	const caja = document.querySelector('#qr_' + id);
 	if (!caja || typeof QRCode !== 'function') return;
 	caja.innerHTML = '';
-	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#262423', colorLight: '#F4EEE3' });
+	// negro sobre blanco y corrección media: menos cuadritos y más contraste, más fácil de leer con cámara
+	new QRCode(caja, { text: id, width: tamano || 150, height: tamano || 150, colorDark: '#000000', colorLight: '#FFFFFF',
+		correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : undefined });
+	caja.classList.add('qr_Blanco');
 }
 // =========================================================
 // Mural de cada evento (Saray): abre a la hora del evento y se cierra solo
@@ -241,4 +244,97 @@ function reparto_Venta(total) {
 function eventos_Del_Gestor(eventos, perfil) {
 	if (!perfil || perfil.rol === 'Administrador') return eventos;
 	return eventos.filter(ev => ev.creador_Uid === perfil.uid);
+}
+
+// =========================================================
+// Seguir a otras personas (Saray)
+// usuarios/{uid}/seguidores/{uid de quien sigue} = { fecha, seguidor_Uid }
+// "seguidor_Uid" permite buscar a quién sigo con una consulta collectionGroup.
+// =========================================================
+function seguir_Usuario(uid) {
+	return firebase.firestore().collection('usuarios').doc(uid).collection('seguidores').doc(uid_Sesion()).set({
+		fecha: firebase.firestore.FieldValue.serverTimestamp(),
+		seguidor_Uid: uid_Sesion()
+	});
+}
+
+function dejar_De_Seguir(uid) {
+	return firebase.firestore().collection('usuarios').doc(uid).collection('seguidores').doc(uid_Sesion()).delete();
+}
+
+// avisa (en tiempo real) el conjunto de uids que sigue una persona
+function escuchar_Siguiendo(uid, avisar) {
+	return firebase.firestore().collectionGroup('seguidores').where('seguidor_Uid', '==', uid).onSnapshot(function (consulta) {
+		avisar(new Set(consulta.docs.map(doc => doc.ref.parent.parent.id)));
+	}, function () { avisar(new Set()); });
+}
+
+// avatar redondo con la foto o la inicial
+function html_Avatar(persona, clase) {
+	return persona && persona.foto_Url
+		? '<img class="' + clase + '" src="' + escapar_Texto(persona.foto_Url) + '" alt="">'
+		: '<span class="' + clase + ' avatar_Inicial">' + escapar_Texto(((persona && persona.nombre) || '?').charAt(0).toUpperCase()) + '</span>';
+}
+
+// =========================================================
+// Aviso de likes nuevos (Saray, componente Notification)
+// usuarios/{uid}.likes_Vistos guarda cuántos likes tenían mis fotos la última vez que
+// abrí los murales. Si ahora hay más, se avisa con una notificación y un punto en el menú.
+// =========================================================
+var likes_Escuchando = false;
+var likes_Totales = null;
+var likes_Marcar_Al_Cargar = false;
+
+function revisar_Likes_Nuevos(perfil) {
+	pintar_Aviso_Likes();
+	if (likes_Escuchando) return;
+	likes_Escuchando = true;
+	firebase.firestore().collection('publicaciones').where('usuario_Id', '==', perfil.uid).onSnapshot(function (consulta) {
+		likes_Totales = consulta.docs.reduce((suma, d) => suma + (d.data().likes || 0), 0);
+		const vistos = perfil_Actual ? perfil_Actual.likes_Vistos : undefined;
+		// la primera vez solo se guarda el número actual (no hay nada "nuevo" todavía)
+		if (vistos === undefined || likes_Marcar_Al_Cargar) {
+			marcar_Likes_Vistos();
+			return;
+		}
+		const nuevos = likes_Totales - vistos;
+		pintar_Aviso_Likes();
+		if (nuevos > 0) {
+			// una sola notificación por cada número nuevo de likes
+			let avisado = null;
+			try { avisado = sessionStorage.getItem('likes_Avisados'); } catch (e) { /* sin almacenamiento */ }
+			if (String(likes_Totales) !== avisado) {
+				mostrar_Notificacion('¡Les gustan tus fotos!', 'Recibiste ' + nuevos + ' like' + (nuevos === 1 ? '' : 's') + ' nuevo' + (nuevos === 1 ? '' : 's') + ' en el mural.', 'info');
+				try { sessionStorage.setItem('likes_Avisados', String(likes_Totales)); } catch (e) { /* sin almacenamiento */ }
+			}
+		}
+	}, function () { /* sin permiso: sin aviso */ });
+}
+
+function pintar_Aviso_Likes() {
+	const hay = likes_Totales !== null && perfil_Actual && perfil_Actual.likes_Vistos !== undefined &&
+		likes_Totales > perfil_Actual.likes_Vistos;
+	document.querySelectorAll('[data-aviso-likes]').forEach(punto => punto.classList.toggle('d-none', !hay));
+}
+
+// al abrir los murales, los likes quedan vistos
+function marcar_Likes_Vistos() {
+	if (likes_Totales === null || !perfil_Actual) { likes_Marcar_Al_Cargar = true; return; }
+	likes_Marcar_Al_Cargar = false;
+	if (perfil_Actual.likes_Vistos === likes_Totales) { pintar_Aviso_Likes(); return; }
+	perfil_Actual.likes_Vistos = likes_Totales;
+	pintar_Aviso_Likes();
+	firebase.firestore().collection('usuarios').doc(perfil_Actual.uid).update({ likes_Vistos: likes_Totales }).catch(function () {});
+}
+
+// Saray: si el evento se adelantó o atrasó, devuelve el aviso para los clientes (o null)
+function cambio_De_Fecha(evento) {
+	if (!evento.fecha_Original || !evento.fecha_Evento) return null;
+	const antes = evento.fecha_Original.toMillis();
+	const ahora = evento.fecha_Evento.toMillis();
+	if (antes === ahora) return null;
+	return {
+		texto: ahora > antes ? 'Se atrasó' : 'Se adelantó',
+		antes: evento.fecha_Original.toDate().toLocaleString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+	};
 }

@@ -23,6 +23,7 @@ esperar_Usuario().then(function (perfil) {
 	db.collection('usuarios').orderBy('nombre').onSnapshot(function (consulta) {
 		lista_Usuarios = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
 		mostrar_Usuarios();
+		completar_Colecciones();
 	}, function (error) {
 		tabla_Usuarios.innerHTML = '<tr><td colspan="7" class="admin_Vacio text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</td></tr>';
 	});
@@ -33,6 +34,7 @@ esperar_Usuario().then(function (perfil) {
 	db.collection('compras').onSnapshot(function (consulta) {
 		lista_Compras = consulta.docs.map(doc => doc.data());
 		mostrar_Usuarios();
+		completar_Colecciones();
 	});
 });
 
@@ -115,17 +117,39 @@ function mostrar_Usuarios() {
 			? '<a class="boton_Admin ' + (organizador ? '' : 'secundario') + '" href="mailto:' + encodeURIComponent(correo) +
 				'?subject=' + encodeURIComponent('Tickets Sadi') + '" title="Escribir a ' + escapar_Texto(correo) + '"><i class="bi bi-envelope"></i>Contactar</a>'
 			: '';
-		return '<tr>' +
-			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) + '</strong>' +
+		const apagado = !!u.deshabilitado;
+		return '<tr' + (apagado ? ' class="admin_Usuario_Apagado"' : '') + '>' +
+			'<td><div class="admin_Evento">' + avatar + '<div><strong>' + escapar_Texto(u.nombre) +
+				(apagado ? ' <span class="admin_Estado rojo">Deshabilitada</span>' : '') + '</strong>' +
 				'<small>' + escapar_Texto(correo) + '</small></div></div></td>' +
 			'<td class="small">' + escapar_Texto(datos.actividad) + '</td>' +
 			'<td class="text-nowrap">' + formato_Colones(datos.dinero) + '</td>' +
 			(organizador ? '' : '<td>' + (u.puntos || 0).toLocaleString('es-CR') + '</td>') +
 			'<td><select class="form-select form-select-sm admin_Rol_Combo" onchange="cambiar_Rol(\'' + u.id + '\', this)">' + opciones + '</select></td>' +
 			'<td class="small text-nowrap">' + (u.fecha_Creacion ? u.fecha_Creacion.toDate().toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-') + '</td>' +
-			'<td class="admin_Acciones">' + contacto + '</td>' +
+			'<td class="admin_Acciones">' + contacto +
+				'<button type="button" class="' + (apagado ? '' : 'borrar') + '" title="' + (apagado ? 'Habilitar cuenta' : 'Deshabilitar cuenta') + '" onclick="alternar_Cuenta(\'' + u.id + '\')">' +
+				'<i class="bi ' + (apagado ? 'bi-person-check' : 'bi-person-slash') + '"></i></button></td>' +
 		'</tr>';
 	}).join('');
+}
+
+// DESHABILITAR: la persona ya no puede entrar, comprar ni publicar (sesion.js la saca
+// y firestore.rules le bloquea las acciones). Sus datos y compras se conservan.
+function alternar_Cuenta(uid) {
+	const u = lista_Usuarios.find(x => x.id === uid);
+	if (!u || uid === perfil_Admin.uid) return;
+	const apagar = !u.deshabilitado;
+	confirmar(apagar
+		? u.nombre + ' no podrá entrar a Tickets Sadi, comprar entradas ni publicar en los murales. Sus compras se conservan.'
+		: u.nombre + ' podrá volver a entrar y usar su cuenta normalmente.',
+		{ titulo: apagar ? 'Deshabilitar cuenta' : 'Habilitar cuenta', boton: apagar ? 'Deshabilitar' : 'Habilitar', peligro: apagar })
+		.then(function (ok) {
+			if (!ok) return;
+			db.collection('usuarios').doc(uid).update({ deshabilitado: apagar })
+				.then(() => mostrar_Notificacion(apagar ? 'Cuenta deshabilitada' : 'Cuenta habilitada', u.nombre, 'success'))
+				.catch(error => alert('No se pudo cambiar la cuenta: ' + error.message));
+		});
 }
 
 function cambiar_Rol(uid, combo) {
@@ -169,3 +193,25 @@ document.querySelector('#btn_Reporte_PDF').addEventListener('click', function ()
 		organizador ? 'reporte_organizadores.pdf' : 'reporte_clientes.pdf',
 		(txt_Buscar.value.trim() ? 'Búsqueda: ' + txt_Buscar.value.trim() + ' · ' : '') + 'Total: ' + usuarios_Mostrados.length);
 });
+
+// La colección pública de cada perfil (usuarios/{uid}.coleccion_Eventos) se llena al comprar.
+// Las compras hechas antes de que existiera ese campo se agregan aquí, una sola vez,
+// cuando el Administrador abre esta página (solo él puede leer las compras de todos).
+var colecciones_Revisadas = false;
+function completar_Colecciones() {
+	if (colecciones_Revisadas || !lista_Usuarios.length || !lista_Compras.length) return;
+	colecciones_Revisadas = true;
+	const por_Cliente = {};
+	lista_Compras.forEach(function (c) {
+		if (c.cliente_Uid && c.evento_Id) (por_Cliente[c.cliente_Uid] = por_Cliente[c.cliente_Uid] || new Set()).add(c.evento_Id);
+	});
+	Object.keys(por_Cliente).forEach(function (uid) {
+		const u = lista_Usuarios.find(x => x.id === uid);
+		if (!u) return;
+		const faltan = [...por_Cliente[uid]].filter(id => (u.coleccion_Eventos || []).indexOf(id) === -1);
+		if (!faltan.length) return;
+		db.collection('usuarios').doc(uid).update({
+			coleccion_Eventos: firebase.firestore.FieldValue.arrayUnion.apply(null, faltan)
+		}).catch(function () { /* se intenta otra vez la próxima vez */ });
+	});
+}

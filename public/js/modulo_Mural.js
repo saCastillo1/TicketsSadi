@@ -1,214 +1,376 @@
 // =========================================================
-// Tickets Sadi - Mural de recuerdos / Mantenimiento de Publicaciones (Saray)
-// CRUD: publicar (foto + texto), ver, modificar el texto y eliminar.
-// Consultas: por evento y ordenar por más gustadas / recientes.
-//
-// Colección "publicaciones": evento_Id, evento_Nombre, compra_Id, usuario_Id,
-//   usuario_Nombre, foto_Url, texto, likes, fecha
-// Subcolección "publicaciones/{id}/likes/{uid}": un like por persona.
-// Solo publica quien tiene una compra de ese evento en estado "Usada" (hizo check-in).
-// Cada like suma 1 punto al autor (las reglas lo verifican).
+// Tickets Sadi - Murales de recuerdos / Mantenimiento de Publicaciones (Saray)
+// Cada evento tiene su mural: abre a la hora del evento y se cierra solo (ver estado_Mural).
+//   Lista: murales abiertos (primero los de eventos a los que fui) y murales anteriores.
+//   Galería: cuadrícula de fotos; al tocar una se abre grande y se pasa con flechas.
+// CRUD: subir foto (crear) · ver (leer) · ocultar/mostrar en el panel de moderación (modificar)
+//       · eliminar mi foto (eliminar).
+// Consultas: por evento (cada mural) y ordenar por recientes / más gustadas / mis fotos.
+// Solo sube fotos quien hizo check-in en ese evento (las reglas lo verifican); máximo 5 por evento.
+// Cada like suma 1 punto al autor (las reglas verifican que sea un like nuevo).
 // =========================================================
 var db = firebase.apps[0].firestore();
 
 const MAXIMO_POR_EVENTO = 5;
 const TAMANO_MAXIMO = 3 * 1024 * 1024;
 
-const form_Publicacion = document.querySelector('#form_Publicacion');
-const titulo_Formulario = document.querySelector('#titulo_Formulario');
-const txt_Id = document.querySelector('#txt_Id');
-const cbo_Mis_Eventos = document.querySelector('#cbo_Mis_Eventos');
-const lbl_Sin_Asistencias = document.querySelector('#lbl_Sin_Asistencias');
-const bloque_Foto = document.querySelector('#bloque_Foto');
-const txt_Foto = document.querySelector('#txt_Foto');
-const txt_Texto = document.querySelector('#txt_Texto');
-const btn_Guardar = document.querySelector('#btn_Guardar');
-const btn_Cancelar = document.querySelector('#btn_Cancelar');
-const cbo_Filtro_Evento = document.querySelector('#cbo_Filtro_Evento');
+const vista_Murales = document.querySelector('#vista_Murales');
+const vista_Galeria = document.querySelector('#vista_Galeria');
+const galeria_Fotos = document.querySelector('#galeria_Fotos');
 const cbo_Orden = document.querySelector('#cbo_Orden');
-const chk_Mias = document.querySelector('#chk_Mias');
-const lista_Publicaciones = document.querySelector('#lista_Publicaciones');
-const btn_Reporte_PDF = document.querySelector('#btn_Reporte_PDF');
+const modal_Visor = new bootstrap.Modal(document.querySelector('#modal_Visor'));
+const modal_Subir = new bootstrap.Modal(document.querySelector('#modal_Subir'));
 
-var usuario = null;             // perfil de quien inició sesión
-var lista_Todas = [];           // todas las publicaciones (tiempo real)
+var usuario = null;
 var lista_Eventos = [];
-var mis_Asistencias = [];       // compras "Usada" del usuario: { compra_Id, evento_Id, evento_Nombre }
-var mis_Likes = {};             // publicacion_Id -> true
-var publicaciones_Filtradas = [];
+var lista_Fotos = [];          // todas las publicaciones visibles
+var asistencias = {};          // evento_Id -> compra_Id con check-in (compra "Usada")
+var con_Entrada = {};          // evento_Id -> true si tengo una entrada (aunque no haya entrado)
+var mis_Likes = {};            // publicacion_Id -> true
+var evento_Abierto = null;     // id del mural que se está viendo
+var fotos_Galeria = [];        // fotos del mural en el orden que se ven
+var indice_Visor = 0;
+var foto_Pedida = null;        // ?foto=... al llegar desde un perfil
+var archivo_Elegido = null;
 
 esperar_Usuario().then(function (u) {
 	usuario = u;
-	escuchar_Eventos();
-	escuchar_Asistencias();
-	escuchar_Publicaciones();
+	const parametros = new URLSearchParams(location.search);
+	evento_Abierto = parametros.get('evento');
+	foto_Pedida = parametros.get('foto');
+
+	db.collection('eventos').onSnapshot(function (consulta) {
+		lista_Eventos = consulta.docs.map(d => Object.assign({ id: d.id }, d.data()));
+		mostrar_Todo();
+	});
+	db.collection('publicaciones').onSnapshot(function (consulta) {
+		lista_Fotos = consulta.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(p => !p.oculta);
+		mostrar_Todo();
+	}, function (error) {
+		document.querySelector('#lista_Murales').innerHTML = '<p class="text-danger">No se pudo cargar: ' + escapar_Texto(error.message) + '</p>';
+	});
+	db.collection('compras').where('cliente_Uid', '==', u.uid).onSnapshot(function (consulta) {
+		asistencias = {};
+		con_Entrada = {};
+		consulta.docs.forEach(function (d) {
+			const c = d.data();
+			con_Entrada[c.evento_Id] = true;
+			if (c.estado === 'Usada' && !asistencias[c.evento_Id]) asistencias[c.evento_Id] = d.id;
+		});
+		mostrar_Todo();
+	});
+	db.collectionGroup('likes').where('usuario_Id', '==', u.uid).onSnapshot(function (consulta) {
+		mis_Likes = {};
+		consulta.docs.forEach(d => { mis_Likes[d.ref.parent.parent.id] = true; });
+		mostrar_Todo();
+	}, function () { /* sin el índice solo no se marcan los corazones */ });
+
+	// al abrir los murales, los likes nuevos de mis fotos quedan vistos
+	marcar_Likes_Vistos();
+});
+
+// el contador "se cierra en…" se actualiza solo
+setInterval(function () { if (!evento_Abierto) mostrar_Murales(); }, 60000);
+
+function fotos_De(evento_Id) {
+	return lista_Fotos.filter(p => p.evento_Id === evento_Id);
+}
+
+function mostrar_Todo() {
+	if (!usuario) return;
+	if (evento_Abierto) mostrar_Galeria(); else mostrar_Murales();
+}
+
+// =========================================================
+// LISTA DE MURALES
+// =========================================================
+function mostrar_Murales() {
+	vista_Murales.classList.remove('d-none');
+	vista_Galeria.classList.add('d-none');
+
+	const visibles = lista_Eventos.filter(ev => ev.fecha_Evento && ev.estado !== 'Cancelado' && aprobacion_De(ev) === 'Aprobado');
+	const abiertos = visibles.filter(ev => estado_Mural(ev).abierto)
+		.sort((a, b) => (es_Mio(b) - es_Mio(a)) || (estado_Mural(a).cierre - estado_Mural(b).cierre));
+	const cerrados = visibles.filter(ev => estado_Mural(ev).estado === 'Cerrado' && fotos_De(ev.id).length)
+		.sort((a, b) => b.fecha_Evento.toMillis() - a.fecha_Evento.toMillis()).slice(0, 12);
+
+	document.querySelector('#lista_Murales').innerHTML = abiertos.length
+		? abiertos.map(tarjeta_Mural).join('')
+		: '<div class="caja_Blanca text-center py-4 text-muted">Ahora mismo no hay murales abiertos. Se abren a la hora de cada evento.</div>';
+	document.querySelector('#lista_Cerrados').innerHTML = cerrados.length
+		? cerrados.map(tarjeta_Mural).join('')
+		: '<p class="text-muted small">Todavía no hay murales anteriores con fotos.</p>';
+}
+
+// 1 = fui (check-in) · 0.5 = tengo entrada · 0 = no
+function es_Mio(ev) {
+	return asistencias[ev.id] ? 1 : (con_Entrada[ev.id] ? 0.5 : 0);
+}
+
+function puede_Subir(ev) {
+	return !!asistencias[ev.id] && estado_Mural(ev).abierto;
+}
+
+function tarjeta_Mural(ev) {
+	const mural = estado_Mural(ev);
+	const fotos = fotos_De(ev.id);
+	const fui = !!asistencias[ev.id];
+	const tengo = !fui && con_Entrada[ev.id];
+	const imagen = ev.imagen_Url || 'img/fondo_Publico.jpg';
+	return '<article class="tarjeta_Mural' + (fui ? ' mio' : '') + (mural.abierto ? '' : ' cerrado') + '">' +
+		'<div class="tarjeta_Mural_Foto" style="background-image:url(\'' + escapar_Texto(imagen) + '\')">' +
+			(mural.abierto ? '<span class="etiqueta_Vivo"><span class="punto_Estado"></span> En vivo</span>' : '<span class="etiqueta_Cerrado"><i class="bi bi-lock"></i> Cerrado</span>') +
+			(fui ? '<span class="etiqueta_Mio"><i class="bi bi-star-fill"></i> Fuiste</span>' : tengo ? '<span class="etiqueta_Mio suave"><i class="bi bi-ticket-perforated"></i> Tienes entrada</span>' : '') +
+		'</div>' +
+		'<div class="tarjeta_Mural_Cuerpo">' +
+			'<h3>' + escapar_Texto(ev.nombre) + '</h3>' +
+			'<small>' + escapar_Texto(ev.lugar_Nombre) + ' · ' + ev.fecha_Evento.toDate().toLocaleDateString('es-CR', { day: 'numeric', month: 'short' }) + '</small>' +
+			'<div class="tarjeta_Mural_Datos"><span><i class="bi bi-images"></i> ' + fotos.length + ' fotos</span>' +
+				(mural.abierto ? '<span><i class="bi bi-hourglass-split"></i> Se cierra en ' + tiempo_Restante(mural.cierre) + '</span>' : '') + '</div>' +
+			'<div class="tarjeta_Mural_Botones">' +
+				'<button type="button" class="btn btn-sm btn-outline-secondary" onclick="abrir_Mural(\'' + ev.id + '\')"><i class="bi bi-grid-3x3-gap"></i> Ver mural</button>' +
+				(puede_Subir(ev) ? '<button type="button" class="btn btn-sm btn-primary" onclick="abrir_Mural(\'' + ev.id + '\', true)"><i class="bi bi-camera"></i> Subir foto</button>' : '') +
+			'</div>' +
+		'</div>' +
+	'</article>';
+}
+
+function abrir_Mural(evento_Id, subir) {
+	evento_Abierto = evento_Id;
+	history.pushState({ evento: evento_Id }, '', '?evento=' + encodeURIComponent(evento_Id));
+	mostrar_Galeria();
+	window.scrollTo(0, 0);
+	if (subir) abrir_Subir();
+}
+
+function volver_A_Murales() {
+	evento_Abierto = null;
+	history.pushState({}, '', location.pathname);
+	mostrar_Murales();
+}
+
+document.querySelector('#btn_Volver_Murales').addEventListener('click', volver_A_Murales);
+window.addEventListener('popstate', function () {
+	evento_Abierto = new URLSearchParams(location.search).get('evento');
+	mostrar_Todo();
 });
 
 // =========================================================
-// DATOS
+// UN MURAL: galería de fotos
 // =========================================================
-function escuchar_Eventos() {
-	db.collection('eventos').orderBy('fecha_Evento', 'desc').onSnapshot(function (consulta) {
-		lista_Eventos = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-		const elegido = cbo_Filtro_Evento.value;
-		cbo_Filtro_Evento.innerHTML = '<option value="">Todos los eventos</option>' +
-			lista_Eventos.map(ev => '<option value="' + ev.id + '">' + escapar_Texto(ev.nombre) + '</option>').join('');
-		cbo_Filtro_Evento.value = elegido;
+cbo_Orden.addEventListener('change', mostrar_Galeria);
+
+function mostrar_Galeria() {
+	const ev = lista_Eventos.find(x => x.id === evento_Abierto);
+	if (!ev) { if (lista_Eventos.length) volver_A_Murales(); return; }
+	vista_Murales.classList.add('d-none');
+	vista_Galeria.classList.remove('d-none');
+
+	const mural = estado_Mural(ev);
+	document.querySelector('#galeria_Titulo').textContent = ev.nombre;
+	document.querySelector('#galeria_Detalle').innerHTML = escapar_Texto(ev.lugar_Nombre) + ' · ' + formato_Fecha(ev.fecha_Evento) + ' · ' +
+		(mural.abierto ? '<span class="text-success">En vivo, se cierra en ' + tiempo_Restante(mural.cierre) + '</span>'
+			: mural.estado === 'Por abrir' ? 'Abre en ' + tiempo_Restante(mural.apertura) : 'Mural cerrado');
+
+	const mias = fotos_De(ev.id).filter(p => p.usuario_Id === usuario.uid).length;
+	const boton = document.querySelector('#btn_Subir');
+	boton.classList.toggle('d-none', !puede_Subir(ev) || mias >= MAXIMO_POR_EVENTO);
+
+	// por qué no puede subir (si no puede)
+	const aviso = document.querySelector('#aviso_Mural');
+	let texto = '';
+	if (!mural.abierto && mural.estado === 'Cerrado') texto = 'Este mural ya se cerró: solo se pueden ver las fotos.';
+	else if (!asistencias[ev.id] && con_Entrada[ev.id]) texto = 'Cuando hagas check-in en la entrada del evento podrás subir tus fotos.';
+	else if (!asistencias[ev.id]) texto = 'Solo quienes fueron a este evento pueden subir fotos. Tú puedes verlas y darles like.';
+	else if (mias >= MAXIMO_POR_EVENTO) texto = 'Ya subiste ' + MAXIMO_POR_EVENTO + ' fotos a este mural (es el máximo).';
+	aviso.textContent = texto;
+	aviso.classList.toggle('d-none', !texto);
+
+	const fecha_Ms = p => (p.fecha && p.fecha.toMillis ? p.fecha.toMillis() : Date.now());
+	const orden = cbo_Orden.value;
+	fotos_Galeria = fotos_De(ev.id).sort(function (a, b) {
+		if (orden === 'likes') return (b.likes || 0) - (a.likes || 0) || fecha_Ms(b) - fecha_Ms(a);
+		if (orden === 'mias') return ((b.usuario_Id === usuario.uid) - (a.usuario_Id === usuario.uid)) || fecha_Ms(b) - fecha_Ms(a);
+		return fecha_Ms(b) - fecha_Ms(a);
 	});
+
+	galeria_Fotos.innerHTML = fotos_Galeria.length
+		? fotos_Galeria.map((p, i) =>
+			'<button type="button" class="foto_Mural' + (i % 7 === 0 ? ' grande' : '') + '" onclick="abrir_Visor(' + i + ')">' +
+				'<img src="' + escapar_Texto(p.foto_Url) + '" alt="Foto de ' + escapar_Texto(p.usuario_Nombre) + '" loading="lazy">' +
+				'<span class="foto_Mural_Pie"><span>' + escapar_Texto(p.usuario_Nombre) + '</span>' +
+				'<span><i class="bi ' + (mis_Likes[p.id] ? 'bi-heart-fill' : 'bi-heart') + '"></i> ' + (p.likes || 0) + '</span></span>' +
+			'</button>').join('')
+		: '<div class="caja_Blanca text-center py-5 text-muted">Este mural todavía no tiene fotos.</div>';
+
+	// si se llegó desde un perfil con ?foto=..., se abre esa foto
+	if (foto_Pedida) {
+		const i = fotos_Galeria.findIndex(p => p.id === foto_Pedida);
+		foto_Pedida = null;
+		if (i !== -1) abrir_Visor(i);
+	} else if (document.querySelector('#modal_Visor').classList.contains('show')) {
+		pintar_Visor();
+	}
 }
 
-// eventos a los que el usuario asistió (compra con check-in)
-function escuchar_Asistencias() {
-	db.collection('compras').where('cliente_Uid', '==', usuario.uid).onSnapshot(function (consulta) {
-		const vistos = {};
-		mis_Asistencias = [];
-		consulta.docs.forEach(function (doc) {
-			const c = doc.data();
-			if (c.estado === 'Usada' && !vistos[c.evento_Id]) {
-				vistos[c.evento_Id] = true;
-				mis_Asistencias.push({ compra_Id: doc.id, evento_Id: c.evento_Id, evento_Nombre: c.evento_Nombre });
-			}
+// =========================================================
+// FOTO ABIERTA (carrusel con flechas)
+// =========================================================
+function abrir_Visor(indice) {
+	indice_Visor = indice;
+	pintar_Visor();
+	modal_Visor.show();
+}
+
+function pintar_Visor() {
+	const p = fotos_Galeria[indice_Visor];
+	if (!p) { modal_Visor.hide(); return; }
+	document.querySelector('#visor_Img').src = p.foto_Url;
+	const autor = document.querySelector('#visor_Autor');
+	autor.href = 'perfil.html?uid=' + encodeURIComponent(p.usuario_Id);
+	autor.innerHTML = '<span class="avatar_Menu avatar_Inicial">' + escapar_Texto((p.usuario_Nombre || '?').charAt(0).toUpperCase()) + '</span>' +
+		'<span><strong>' + escapar_Texto(p.usuario_Nombre) + '</strong><small>' + (p.fecha ? formato_Fecha(p.fecha) : 'Ahora') + '</small></span>';
+
+	const mia = p.usuario_Id === usuario.uid;
+	const ya = !!mis_Likes[p.id];
+	const like = document.querySelector('#visor_Like');
+	like.className = 'boton_Like' + (ya ? ' activo' : '');
+	like.disabled = mia || ya;
+	like.title = mia ? 'Es tu foto' : ya ? 'Ya te gusta' : 'Me gusta';
+	like.innerHTML = '<i class="bi ' + (ya ? 'bi-heart-fill' : 'bi-heart') + '"></i> ' + (p.likes || 0) + ' ' + ((p.likes || 0) === 1 ? 'like' : 'likes');
+
+	const borrar = document.querySelector('#visor_Eliminar');
+	borrar.classList.toggle('d-none', !mia);
+	borrar.dataset.confirmar = '';
+	borrar.innerHTML = '<i class="bi bi-trash3"></i>';
+
+	document.querySelector('#visor_Anterior').classList.toggle('invisible', indice_Visor === 0);
+	document.querySelector('#visor_Siguiente').classList.toggle('invisible', indice_Visor >= fotos_Galeria.length - 1);
+}
+
+document.querySelector('#visor_Anterior').addEventListener('click', function () { if (indice_Visor > 0) { indice_Visor--; pintar_Visor(); } });
+document.querySelector('#visor_Siguiente').addEventListener('click', function () { if (indice_Visor < fotos_Galeria.length - 1) { indice_Visor++; pintar_Visor(); } });
+document.addEventListener('keydown', function (e) {
+	if (!document.querySelector('#modal_Visor').classList.contains('show')) return;
+	if (e.key === 'ArrowLeft') document.querySelector('#visor_Anterior').click();
+	if (e.key === 'ArrowRight') document.querySelector('#visor_Siguiente').click();
+});
+
+document.querySelector('#visor_Like').addEventListener('click', function () {
+	const p = fotos_Galeria[indice_Visor];
+	if (p) dar_Like(p.id, this);
+});
+
+// ELIMINAR mi foto: se pide confirmar con un segundo toque (sin ventanas)
+document.querySelector('#visor_Eliminar').addEventListener('click', function () {
+	const boton = this;
+	const p = fotos_Galeria[indice_Visor];
+	if (!p) return;
+	if (!boton.dataset.confirmar) {
+		boton.dataset.confirmar = '1';
+		boton.innerHTML = '<i class="bi bi-trash3"></i> ¿Eliminar? Toca otra vez';
+		return;
+	}
+	boton.disabled = true;
+	db.collection('publicaciones').doc(p.id).delete()
+		.then(function () { modal_Visor.hide(); mostrar_Notificacion('Foto eliminada', 'Se quitó del mural.', 'success'); })
+		.catch(function (error) { alert('No se pudo eliminar: ' + error.message); })
+		.finally(function () { boton.disabled = false; });
+});
+
+// =========================================================
+// LIKE: en una transacción se crea el like, se suma 1 a la foto y 1 punto al autor.
+// =========================================================
+function dar_Like(id, boton) {
+	const ref_Publicacion = db.collection('publicaciones').doc(id);
+	const ref_Like = ref_Publicacion.collection('likes').doc(usuario.uid);
+	boton.disabled = true;
+	db.runTransaction(function (transaccion) {
+		return Promise.all([transaccion.get(ref_Publicacion), transaccion.get(ref_Like)]).then(function (docs) {
+			if (!docs[0].exists) throw new Error('La foto ya no existe.');
+			if (docs[1].exists) throw new Error('Ya te gusta esta foto.');
+			const p = docs[0].data();
+			if (p.usuario_Id === usuario.uid) throw new Error('No puedes darle like a tu propia foto.');
+			transaccion.set(ref_Like, { usuario_Id: usuario.uid, fecha: firebase.firestore.FieldValue.serverTimestamp() });
+			transaccion.update(ref_Publicacion, { likes: (p.likes || 0) + 1 });
+			transaccion.update(db.collection('usuarios').doc(p.usuario_Id), {
+				puntos: firebase.firestore.FieldValue.increment(1),
+				ultimo_Like: id
+			});
 		});
-		const elegido = cbo_Mis_Eventos.value;
-		cbo_Mis_Eventos.innerHTML = '<option value="">-- Seleccione --</option>' +
-			mis_Asistencias.map(a => '<option value="' + a.evento_Id + '">' + escapar_Texto(a.evento_Nombre) + '</option>').join('');
-		cbo_Mis_Eventos.value = elegido;
-		lbl_Sin_Asistencias.textContent = mis_Asistencias.length ? ''
-			: 'Todavía no tiene eventos con check-in. Al asistir y validar su QR, podrá publicar.';
-	});
-}
-
-function escuchar_Publicaciones() {
-	db.collection('publicaciones').onSnapshot(function (consulta) {
-		lista_Todas = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-		mostrar_Publicaciones();
-	}, function (error) {
-		lista_Publicaciones.innerHTML = '<div class="col-12 text-danger">Error al cargar: ' + escapar_Texto(error.message) + '</div>';
-	});
-
-	// likes que ya dio este usuario (para pintar el corazón)
-	db.collectionGroup('likes').where('usuario_Id', '==', usuario.uid).onSnapshot(function (consulta) {
-		mis_Likes = {};
-		consulta.docs.forEach(doc => { mis_Likes[doc.ref.parent.parent.id] = true; });
-		mostrar_Publicaciones();
-	}, function () {
-		// si falta el índice de collectionGroup, simplemente no se marcan los corazones
+	}).then(function () {
+		mis_Likes[id] = true;   // se pinta de una vez, sin esperar al índice
+		pintar_Visor();
+	}).catch(function (error) {
+		boton.disabled = false;
+		alert('No se pudo dar like: ' + error.message);
 	});
 }
 
 // =========================================================
-// CONSULTAS
+// SUBIR FOTO
 // =========================================================
-cbo_Filtro_Evento.addEventListener('change', mostrar_Publicaciones);
-cbo_Orden.addEventListener('change', mostrar_Publicaciones);
-chk_Mias.addEventListener('change', mostrar_Publicaciones);
+document.querySelector('#btn_Subir').addEventListener('click', abrir_Subir);
 
-function fecha_Ms(marca) {
-	return marca && marca.toMillis ? marca.toMillis() : Date.now();
+function abrir_Subir() {
+	const ev = lista_Eventos.find(x => x.id === evento_Abierto);
+	if (!ev || !puede_Subir(ev)) return;
+	archivo_Elegido = null;
+	document.querySelector('#txt_Foto').value = '';
+	document.querySelector('#zona_Foto').style.backgroundImage = '';
+	document.querySelector('#zona_Texto').classList.remove('d-none');
+	document.querySelector('#err_Foto').textContent = '';
+	document.querySelector('#btn_Publicar').disabled = true;
+	const mias = fotos_De(ev.id).filter(p => p.usuario_Id === usuario.uid).length;
+	document.querySelector('#lbl_Cupo').textContent = 'Puedes subir ' + (MAXIMO_POR_EVENTO - mias) + ' foto(s) más a "' + ev.nombre + '".';
+	modal_Subir.show();
 }
 
-function mostrar_Publicaciones() {
-	if (!usuario) return;
-	const evento_Id = cbo_Filtro_Evento.value;
-	publicaciones_Filtradas = lista_Todas
-		.filter(p => !p.oculta)   // las fotos ocultas por moderación no se muestran
-		.filter(p => (!evento_Id || p.evento_Id === evento_Id) && (!chk_Mias.checked || p.usuario_Id === usuario.uid))
-		.sort(cbo_Orden.value === 'likes'
-			? (a, b) => (b.likes || 0) - (a.likes || 0) || fecha_Ms(b.fecha) - fecha_Ms(a.fecha)
-			: (a, b) => fecha_Ms(b.fecha) - fecha_Ms(a.fecha));
-
-	if (publicaciones_Filtradas.length === 0) {
-		lista_Publicaciones.innerHTML = '<div class="col-12 text-center text-muted py-4">No hay publicaciones para mostrar.</div>';
-		return;
-	}
-
-	const puede_Moderar = es_Gestor_Actual();
-	lista_Publicaciones.innerHTML = publicaciones_Filtradas.map(function (p) {
-		const es_Mia = p.usuario_Id === usuario.uid;
-		const ya_Le_Gusta = !!mis_Likes[p.id];
-		return '<div class="col-sm-6 col-xl-4"><div class="card h-100">' +
-			'<img src="' + escapar_Texto(p.foto_Url) + '" class="card-img-top" alt="" style="height: 200px; object-fit: cover;">' +
-			'<div class="card-body p-2">' +
-				'<div class="small text-muted">' + escapar_Texto(p.evento_Nombre) + '</div>' +
-				'<div class="fw-semibold small">' + escapar_Texto(p.usuario_Nombre) + '</div>' +
-				'<p class="small mb-2">' + escapar_Texto(p.texto) + '</p>' +
-				'<div class="d-flex flex-wrap gap-1 align-items-center">' +
-					'<button class="btn btn-sm ' + (ya_Le_Gusta ? 'btn-danger' : 'btn-outline-danger') + '"' +
-						(es_Mia || ya_Le_Gusta ? ' disabled' : '') + ' onclick="dar_Like(\'' + p.id + '\')" title="' +
-						(es_Mia ? 'No puede darle like a su propia foto' : ya_Le_Gusta ? 'Ya le dio like' : 'Me gusta') + '">♥ ' + (p.likes || 0) + '</button>' +
-					(es_Mia ? '<button class="btn btn-sm btn-outline-primary" onclick="editar_Publicacion(\'' + p.id + '\')">Editar</button>' : '') +
-					(es_Mia || puede_Moderar ? '<button class="btn btn-sm btn-outline-secondary" onclick="eliminar_Publicacion(\'' + p.id + '\')">Eliminar</button>' : '') +
-				'</div>' +
-			'</div></div></div>';
-	}).join('');
-}
-
-// =========================================================
-// CREAR y MODIFICAR (modificar solo cambia el texto)
-// =========================================================
-form_Publicacion.addEventListener('submit', function (e) {
-	e.preventDefault();
-	const texto = txt_Texto.value.trim();
-
-	if (txt_Id.value) {
-		btn_Guardar.disabled = true;
-		db.collection('publicaciones').doc(txt_Id.value).update({ texto: texto })
-			.then(function () {
-				mostrar_Notificacion('Publicación modificada', 'Se actualizó la descripción.', 'success');
-				limpiar_Formulario();
-			})
-			.catch(function (error) { alert('No se pudo modificar: ' + error.message); })
-			.finally(function () { btn_Guardar.disabled = false; });
-		return;
-	}
-
-	const asistencia = mis_Asistencias.find(a => a.evento_Id === cbo_Mis_Eventos.value);
-	const archivo = txt_Foto.files[0];
-	if (!asistencia) {
-		alert('Seleccione un evento al que haya asistido.');
-		return;
-	}
-	if (!archivo) {
-		alert('Seleccione una foto.');
-		return;
-	}
+document.querySelector('#txt_Foto').addEventListener('change', function () {
+	const archivo = this.files[0];
+	const error = document.querySelector('#err_Foto');
+	archivo_Elegido = null;
+	document.querySelector('#btn_Publicar').disabled = true;
+	if (!archivo) return;
 	if (!archivo.type.startsWith('image/') || archivo.size > TAMANO_MAXIMO) {
-		alert('La foto debe ser una imagen de menos de 3 MB.');
+		error.textContent = 'La foto debe ser una imagen de menos de 3 MB.';
 		return;
 	}
-	// el mural de cada evento se cierra solo (o lo cierra un moderador)
-	const evento_Mural = lista_Eventos.find(ev => ev.id === asistencia.evento_Id);
-	if (evento_Mural && estado_Mural(evento_Mural).estado === 'Cerrado') {
-		alert('El mural de ' + asistencia.evento_Nombre + ' ya está cerrado.');
-		return;
-	}
-	const mias_En_Evento = lista_Todas.filter(p => p.usuario_Id === usuario.uid && p.evento_Id === asistencia.evento_Id).length;
-	if (mias_En_Evento >= MAXIMO_POR_EVENTO) {
-		alert('Ya publicó ' + MAXIMO_POR_EVENTO + ' fotos de este evento (es el máximo).');
-		return;
-	}
+	error.textContent = '';
+	archivo_Elegido = archivo;
+	document.querySelector('#zona_Foto').style.backgroundImage = 'url("' + URL.createObjectURL(archivo) + '")';
+	document.querySelector('#zona_Texto').classList.add('d-none');
+	document.querySelector('#btn_Publicar').disabled = false;
+});
 
-	btn_Guardar.disabled = true;
-	subir_Foto_Mural(archivo)
+document.querySelector('#form_Subir').addEventListener('submit', function (e) {
+	e.preventDefault();
+	const ev = lista_Eventos.find(x => x.id === evento_Abierto);
+	if (!ev || !archivo_Elegido) return;
+	if (estado_Mural(ev).estado === 'Cerrado') { document.querySelector('#err_Foto').textContent = 'Este mural ya se cerró.'; return; }
+	const boton = document.querySelector('#btn_Publicar');
+	boton.disabled = true;
+	boton.textContent = 'Subiendo…';
+	subir_Foto_Mural(archivo_Elegido)
 		.then(function (url) {
 			return db.collection('publicaciones').add({
-				evento_Id: asistencia.evento_Id,
-				evento_Nombre: asistencia.evento_Nombre,
-				compra_Id: asistencia.compra_Id,
+				evento_Id: ev.id,
+				evento_Nombre: ev.nombre,
+				compra_Id: asistencias[ev.id],
 				usuario_Id: usuario.uid,
 				usuario_Nombre: usuario.nombre,
 				foto_Url: url,
-				texto: texto,
+				texto: '',
 				likes: 0,
 				fecha: firebase.firestore.FieldValue.serverTimestamp()
 			});
 		})
 		.then(function () {
-			mostrar_Notificacion('¡Publicado!', 'Su foto ya está en el mural de ' + asistencia.evento_Nombre + '.', 'success');
-			limpiar_Formulario();
+			modal_Subir.hide();
+			mostrar_Notificacion('¡Foto publicada!', 'Ya está en el mural de ' + ev.nombre + '.', 'success');
 		})
-		.catch(function (error) { alert('No se pudo publicar: ' + error.message); })
-		.finally(function () { btn_Guardar.disabled = false; });
+		.catch(function (error) { document.querySelector('#err_Foto').textContent = 'No se pudo publicar: ' + error.message; boton.disabled = false; })
+		.finally(function () { boton.textContent = 'Publicar'; });
 });
 
 function subir_Foto_Mural(archivo) {
@@ -220,79 +382,3 @@ function subir_Foto_Mural(archivo) {
 		return bucket.getPublicUrl(ruta).data.publicUrl;
 	});
 }
-
-function editar_Publicacion(id) {
-	const p = lista_Todas.find(x => x.id === id);
-	if (!p) return;
-	txt_Id.value = p.id;
-	txt_Texto.value = p.texto;
-	cbo_Mis_Eventos.disabled = true;
-	bloque_Foto.classList.add('d-none');
-	titulo_Formulario.textContent = 'Modificar descripción';
-	btn_Guardar.textContent = 'Guardar';
-	txt_Texto.focus();
-}
-
-// ELIMINAR: el autor, o un Organizador/Administrador para moderar
-function eliminar_Publicacion(id) {
-	const p = lista_Todas.find(x => x.id === id);
-	if (!p || !confirm('¿Eliminar esta publicación del mural?')) return;
-	db.collection('publicaciones').doc(id).delete()
-		.then(function () {
-			if (txt_Id.value === id) limpiar_Formulario();
-		})
-		.catch(function (error) { alert('No se pudo eliminar: ' + error.message); });
-}
-
-btn_Cancelar.addEventListener('click', limpiar_Formulario);
-
-function limpiar_Formulario() {
-	form_Publicacion.reset();
-	txt_Id.value = '';
-	cbo_Mis_Eventos.disabled = false;
-	bloque_Foto.classList.remove('d-none');
-	titulo_Formulario.textContent = 'Nueva publicación';
-	btn_Guardar.textContent = 'Publicar';
-}
-
-// =========================================================
-// LIKE: en una transacción se crea el like, se suma 1 a la publicación
-// y 1 punto al autor. Las reglas verifican que sea un like nuevo.
-// =========================================================
-function dar_Like(id) {
-	const ref_Publicacion = db.collection('publicaciones').doc(id);
-	const ref_Like = ref_Publicacion.collection('likes').doc(usuario.uid);
-
-	db.runTransaction(function (transaccion) {
-		return Promise.all([transaccion.get(ref_Publicacion), transaccion.get(ref_Like)]).then(function (docs) {
-			if (!docs[0].exists) throw new Error('La publicación ya no existe.');
-			if (docs[1].exists) throw new Error('Ya le dio like a esta foto.');
-			const p = docs[0].data();
-			if (p.usuario_Id === usuario.uid) throw new Error('No puede darle like a su propia foto.');
-
-			transaccion.set(ref_Like, { usuario_Id: usuario.uid, fecha: firebase.firestore.FieldValue.serverTimestamp() });
-			transaccion.update(ref_Publicacion, { likes: (p.likes || 0) + 1 });
-			transaccion.update(db.collection('usuarios').doc(p.usuario_Id), {
-				puntos: firebase.firestore.FieldValue.increment(1),
-				ultimo_Like: id
-			});
-		});
-	}).catch(function (error) {
-		alert('No se pudo dar like: ' + error.message);
-	});
-}
-
-// =========================================================
-// REPORTE PDF (respeta las consultas)
-// =========================================================
-btn_Reporte_PDF.addEventListener('click', function () {
-	const filtros = [];
-	if (cbo_Filtro_Evento.value) filtros.push('Evento: ' + cbo_Filtro_Evento.selectedOptions[0].text);
-	filtros.push('Orden: ' + cbo_Orden.selectedOptions[0].text);
-	if (chk_Mias.checked) filtros.push('Solo mis publicaciones');
-	exportar_PDF('Publicaciones del mural',
-		['Evento', 'Autor', 'Descripción', 'Likes', 'Fecha'],
-		publicaciones_Filtradas.map(p => [p.evento_Nombre, p.usuario_Nombre, p.texto, p.likes || 0, formato_Fecha(p.fecha)]),
-		'reporte_publicaciones.pdf',
-		filtros.join('   ·   '));
-});
