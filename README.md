@@ -5,7 +5,7 @@
 Universidad Técnica Nacional, Sede del Pacífico  
 Proyecto final: ITI-621 Tecnologías y Sistemas Web III 
 Profesor: Jorge Ruiz
-Autoras: Diana y Saray Castillo
+Autoras: Diana Gómez y Saray Castillo
 
 
 ## Descripción
