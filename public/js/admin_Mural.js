@@ -218,23 +218,6 @@ function cambiar_Visibilidad(publicacion_Id, ocultar) {
 		.catch(function (error) { alert('No se pudo cambiar la foto: ' + error.message); });
 }
 
-// DESHABILITAR al autor de una foto (solo Administrador): no puede entrar, comprar ni publicar
-function alternar_Autor(uid) {
-	const u = autores[uid];
-	if (!u) return;
-	const apagar = !u.deshabilitado;
-	confirmar(apagar
-		? u.nombre + ' no podrá entrar a Tickets Sadi, comprar entradas ni publicar en los murales. Puedes ocultar también sus fotos.'
-		: u.nombre + ' podrá volver a entrar y usar su cuenta normalmente.',
-		{ titulo: apagar ? 'Deshabilitar cuenta' : 'Habilitar cuenta', boton: apagar ? 'Deshabilitar' : 'Habilitar', peligro: apagar })
-		.then(function (ok) {
-			if (!ok) return;
-			db.collection('usuarios').doc(uid).update({ deshabilitado: apagar })
-				.then(() => mostrar_Notificacion(apagar ? 'Cuenta deshabilitada' : 'Cuenta habilitada', u.nombre, 'success'))
-				.catch(error => alert('No se pudo cambiar la cuenta: ' + error.message));
-		});
-}
-
 // =========================================================
 // REPORTE DEL MURAL (sin fotos): por cada mural y usuario, cuántas fotos subió,
 // cuántos likes recibió, qué premios ganó y cuántas victorias lleva en total.

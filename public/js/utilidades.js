@@ -35,12 +35,12 @@ function formato_Colones(monto, para_PDF) {
 // Usuario actual (módulo de Usuarios, Saray)
 // Espera a que sesion.js valide la sesión y devuelve el perfil de Firestore.
 // Si no hay sesión, sesion.js manda al inicio de sesión y la promesa no se resuelve.
-// Se conserva el formato { uid, nombre, es_Prueba } que usa la compra de Diana.
+// Devuelve { uid, nombre, rol } de la persona con sesión (lo usa la compra de Diana).
 // =========================================================
 function esperar_Usuario() {
 	return new Promise(function (resolve) {
 		function entregar(perfil) {
-			resolve({ uid: perfil.uid, nombre: perfil.nombre, rol: perfil.rol, es_Prueba: false });
+			resolve({ uid: perfil.uid, nombre: perfil.nombre, rol: perfil.rol });
 		}
 		if (typeof perfil_Actual !== 'undefined' && perfil_Actual) {
 			entregar(perfil_Actual);

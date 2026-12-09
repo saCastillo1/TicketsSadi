@@ -56,7 +56,6 @@ llenar_Estados('Próximo');
 esperar_Usuario().then(function (perfil) {
 	if (!perfil) return;
 	perfil_Gestor = perfil;
-	if (perfil.rol === 'Administrador') document.querySelector('#bloque_Demostracion').classList.remove('d-none');
 
 	db.collection('lugares').orderBy('nombre').onSnapshot(function (consulta) {
 		lista_Lugares = consulta.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
@@ -531,17 +530,3 @@ function limpiar_Formulario() {
 	lbl_Imagen.textContent = 'Opcional. Se guarda en Supabase Storage.';
 }
 
-// datos de demostración (solo Administrador)
-document.querySelector('#btn_Cargar_Demostracion').addEventListener('click', function () {
-	const boton = this;
-	confirmar('Se crean los lugares, eventos y zonas de ejemplo que falten, y las reservas de lugar de los eventos que ya existen. No repite nada.', { titulo: 'Cargar datos de demostración', boton: 'Cargar' }).then(function (ok) {
-	if (!ok) return;
-	boton.disabled = true;
-	cargar_Demostracion(uid_Sesion())
-		.then(function (c) {
-			mostrar_Notificacion('Datos cargados', c.lugares + ' lugares, ' + c.eventos + ' eventos y ' + c.tipos + ' zonas nuevas · ' + c.reservas + ' reservas de lugar · ' + c.beneficios + ' zonas con beneficios.', 'success');
-		})
-		.catch(function (error) { alert('No se pudieron cargar los datos: ' + error.message); })
-		.finally(function () { boton.disabled = false; });
-	});
-});
