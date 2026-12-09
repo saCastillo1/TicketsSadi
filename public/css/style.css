@@ -2863,3 +2863,211 @@ h1, h2, h3, h4, h5, .slide_Titulo, .portada_Titulo, .tarjeta_Titulo, .seccion_Ti
 	display: inline-block;
 	padding: 8px;
 }
+
+/* Saray: beneficios de la zona (página del evento y ticket) */
+.titulo_Beneficios{
+	color: #F2C94C;
+	font-size: .75rem;
+	font-weight: 700;
+	letter-spacing: .1em;
+	margin-top: 12px;
+	text-transform: uppercase;
+}
+
+.lista_Beneficios{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	list-style: none;
+	margin: 6px 0 0;
+	padding: 0;
+}
+
+.lista_Beneficios li{
+	align-items: center;
+	background: rgba(242, 201, 76, .14);
+	border: 1px solid rgba(242, 201, 76, .35);
+	border-radius: 999px;
+	color: #FFE9A8;
+	display: inline-flex;
+	font-size: .8rem;
+	gap: 6px;
+	padding: 4px 10px;
+}
+
+.lista_Beneficios.papel{
+	margin: 0 0 12px;
+}
+
+.lista_Beneficios.papel li{
+	background: #FFF4D6;
+	border-color: #E8C873;
+	color: #6B4E0E;
+}
+
+/* =========================================================
+   Saray: botón y ventana flotante "Puntos y premios"
+   ========================================================= */
+.buscador_Cartelera .form-control{
+	flex: 1;
+}
+
+.boton_Puntos{
+	align-items: center;
+	background: var(--degradado_Boton);
+	border: 0;
+	border-radius: 999px;
+	color: #FFFFFF;
+	display: inline-flex;
+	flex: none;
+	font-weight: 600;
+	gap: 8px;
+	padding: 12px 20px;
+	transition: transform .15s;
+}
+
+.boton_Puntos:hover{
+	transform: translateY(-1px);
+}
+
+@media (max-width: 576px){
+	.boton_Puntos span{ display: none; }
+	.boton_Puntos{ padding: 12px 14px; }
+}
+
+.ventana_Puntos .modal-content{
+	border: 0;
+	border-radius: 28px;
+	box-shadow: 0 24px 60px rgba(1, 0, 48, .35);
+	overflow: hidden;
+}
+
+.ventana_Cabeza{
+	align-items: flex-start;
+	background: var(--color_Violeta_Noche);
+	color: #FFFFFF;
+	display: flex;
+	justify-content: space-between;
+	padding: 26px 28px 22px;
+}
+
+.ventana_Etiqueta{
+	color: #F2C94C;
+	font-size: .75rem;
+	font-weight: 700;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+}
+
+.ventana_Cabeza h2{
+	color: #FFFFFF;
+	font-size: 2rem;
+	margin: 4px 0 2px;
+}
+
+.ventana_Cabeza p{
+	color: rgba(255, 255, 255, .7);
+	margin: 0;
+}
+
+/* la X: círculo de vidrio, sin rojo */
+.boton_Cerrar_Ventana{
+	align-items: center;
+	background: rgba(255, 255, 255, .12);
+	border: 1px solid rgba(255, 255, 255, .25);
+	border-radius: 50%;
+	color: #FFFFFF;
+	display: flex;
+	flex: none;
+	font-size: 1rem;
+	height: 40px;
+	justify-content: center;
+	transition: background .15s, transform .15s;
+	width: 40px;
+}
+
+.boton_Cerrar_Ventana:hover{
+	background: rgba(255, 255, 255, .25);
+	transform: rotate(90deg);
+}
+
+.ventana_Cuerpo{
+	padding: 8px 28px 28px;
+}
+
+.ventana_Cuerpo section{
+	border-bottom: 1px solid #EEE9F6;
+	padding: 18px 0;
+}
+
+.ventana_Cuerpo section:last-child{
+	border-bottom: 0;
+}
+
+.ventana_Cuerpo h3{
+	align-items: center;
+	color: var(--color_Violeta_Noche);
+	display: flex;
+	font-size: 1.2rem;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.ventana_Cuerpo h3 i{
+	color: var(--color_Lila);
+}
+
+.ventana_Lista{
+	margin: 0;
+	padding-left: 20px;
+}
+
+.ventana_Lista li{
+	margin-bottom: 8px;
+}
+
+.ventana_Lista li span{
+	color: var(--color_Gris);
+	display: block;
+	font-size: .85rem;
+}
+
+.ventana_Texto{
+	color: var(--color_Sombra);
+	font-size: .95rem;
+}
+
+.ventana_Podio{
+	display: grid;
+	gap: 10px;
+	grid-template-columns: repeat(3, 1fr);
+	margin: 12px 0;
+}
+
+.ventana_Podio div{
+	background: var(--color_Fondo);
+	border-radius: 18px;
+	padding: 14px 10px;
+	text-align: center;
+}
+
+.ventana_Podio div:first-child{
+	background: #FFF4D6;
+}
+
+.ventana_Podio span{
+	color: var(--color_Gris);
+	display: block;
+	font-size: .8rem;
+	font-weight: 700;
+}
+
+.ventana_Podio strong{
+	color: var(--color_Violeta_Noche);
+	display: block;
+	font-size: 1.6rem;
+}
+
+.ventana_Podio small{
+	color: var(--color_Gris);
+}

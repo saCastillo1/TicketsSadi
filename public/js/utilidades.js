@@ -149,6 +149,7 @@ function html_Ticket_Papel(c, estado_Texto, con_Descarga) {
 				dato('<i class="bi bi-ticket-perforated"></i> Zona', c.cantidad + ' × ' + escapar_Texto(c.tipo_Nombre)) +
 				dato('<i class="bi bi-person"></i> A nombre de', escapar_Texto(c.cliente_Nombre)) +
 			'</div>' +
+			(beneficios_De(c.beneficios).length ? html_Beneficios(c.beneficios, 'lista_Beneficios papel') : '') +
 			'<div class="papel_Pie">' +
 				'<span><span class="papel_Estado ' + clase_Estado + '">' + estado_Texto + '</span> ' +
 					'<span class="small ms-2">' + pago + (c.estado === 'Usada' && c.fecha_Uso ? ' · Ingresó ' + formato_Fecha(c.fecha_Uso) : '') + '</span></span>' +
@@ -337,4 +338,30 @@ function cambio_De_Fecha(evento) {
 		texto: ahora > antes ? 'Se atrasó' : 'Se adelantó',
 		antes: evento.fecha_Original.toDate().toLocaleString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 	};
+}
+
+// =========================================================
+// Beneficios de una zona (Saray). Los elige el Organizador en "Zonas y precios"
+// (los paga él). Se guardan en tipos_entrada.beneficios como lista de claves.
+// =========================================================
+const BENEFICIOS_ZONA = [
+	{ id: 'backstage', texto: 'Acceso a backstage', icono: 'bi-door-open' },
+	{ id: 'meet', texto: 'Meet & greet con el artista', icono: 'bi-camera' },
+	{ id: 'barra', texto: 'Barra libre', icono: 'bi-cup-straw' },
+	{ id: 'merch', texto: 'Kit de merch exclusivo', icono: 'bi-bag-heart' },
+	{ id: 'lounge', texto: 'Lounge VIP con comida', icono: 'bi-cup-hot' },
+	{ id: 'anticipada', texto: 'Entrada anticipada', icono: 'bi-clock' },
+	{ id: 'parqueo', texto: 'Parqueo exclusivo', icono: 'bi-p-square' }
+];
+
+function beneficios_De(lista) {
+	return (lista || []).map(id => BENEFICIOS_ZONA.find(b => b.id === id)).filter(Boolean);
+}
+
+// lista con íconos (para la página del evento, el ticket y el panel)
+function html_Beneficios(lista, clase) {
+	const items = beneficios_De(lista);
+	if (!items.length) return '';
+	return '<ul class="' + (clase || 'lista_Beneficios') + '">' +
+		items.map(b => '<li><i class="bi ' + b.icono + '"></i>' + b.texto + '</li>').join('') + '</ul>';
 }

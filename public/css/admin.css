@@ -1300,3 +1300,48 @@ body.panel_Administrador .admin_Encabezado{
 #lector_QR video{
 	border-radius: 12px;
 }
+
+/* beneficios de la zona */
+.admin_Beneficios{
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.admin_Beneficio{
+	align-items: center;
+	background: var(--admin_Panel);
+	border: 1px solid var(--admin_Linea);
+	border-radius: 12px;
+	cursor: pointer;
+	display: flex;
+	font-size: .88rem;
+	gap: 8px;
+	padding: 8px 12px;
+}
+
+.admin_Beneficio:has(input:checked){
+	background: var(--admin_Acento_Suave);
+	border-color: var(--admin_Acento);
+}
+
+.lista_Beneficios.admin{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+}
+
+.lista_Beneficios.admin li{
+	background: var(--admin_Acento_Suave);
+	border-radius: 999px;
+	color: var(--admin_Texto);
+	font-size: .75rem;
+	padding: 3px 10px;
+}
+
+.lista_Beneficios.admin i{
+	margin-right: 4px;
+}

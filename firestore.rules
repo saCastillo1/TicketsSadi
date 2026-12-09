@@ -232,7 +232,9 @@ service cloud.firestore {
                d.nombre in ['General', 'Preferencial', 'VIP', 'Platea', 'Gramilla'] &&
                d.precio is int && d.precio >= 0 &&
                d.cupos is int && d.cupos >= 0 &&
-               d.puntos is int && d.puntos > 0;
+               d.puntos is int && d.puntos > 0 &&
+               // Saray: beneficios de la zona (backstage, barra libre, merch…)
+               d.get('beneficios', []) is list && d.get('beneficios', []).size() <= 10;
       }
     }
 
@@ -264,14 +266,8 @@ service cloud.firestore {
          request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
          request.resource.data.get('puntos', 0) is int && request.resource.data.get('puntos', 0) >= 0) ||
         // el Organizador suma los puntos del check-in
-        (tiene_Rol('Organizador') && solo_Cambia(['puntos'])) ||
-        // like en el mural: +1 punto al autor, solo si el like es nuevo y la foto es de ese autor
-        (sesion_Iniciada() && usuario_Id != request.auth.uid &&
-         solo_Cambia(['puntos', 'ultimo_Like']) &&
-         request.resource.data.puntos == resource.data.get('puntos', 0) + 1 &&
-         !exists(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)/likes/$(request.auth.uid)) &&
-         existsAfter(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)/likes/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/publicaciones/$(request.resource.data.ultimo_Like)).data.usuario_Id == usuario_Id);
+        (tiene_Rol('Organizador') && solo_Cambia(['puntos']));
+        // (Saray) los likes ya no dan puntos al autor: los puntos del mural salen de los premios
 
       allow delete: if false;
     }
