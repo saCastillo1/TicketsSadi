@@ -3213,3 +3213,47 @@ a.notificacion:hover{
 	font-size: .85rem;
 	margin-top: 6px;
 }
+
+/* Saray: logro con puntos para canjear desde la notificación */
+.notificacion.logro{
+	flex-wrap: wrap;
+}
+.notificacion_Canjear{
+	align-self: center;
+	background: #7226ff;
+	border: 0;
+	border-radius: 999px;
+	color: #fff;
+	font-size: .85rem;
+	font-weight: 600;
+	margin-left: auto;
+	padding: .45rem 1rem;
+	white-space: nowrap;
+}
+.notificacion_Canjear:hover{ background: #5a12e0; }
+.notificacion_Canjear:disabled{ opacity: .6; }
+.notificacion_Canjeada{
+	align-self: center;
+	color: #2e9e6b;
+	font-size: .85rem;
+	font-weight: 600;
+	margin-left: auto;
+	white-space: nowrap;
+}
+
+/* Saray: mis puntos en la esquina de la pantalla de compra */
+.chip_Mis_Puntos{
+	align-items: center;
+	background: rgba(114, 38, 255, .18);
+	border: 1px solid rgba(240, 66, 255, .45);
+	border-radius: 999px;
+	color: #fff;
+	display: inline-flex;
+	float: right;
+	font-size: .9rem;
+	gap: .35rem;
+	margin: .75rem 0 .25rem;
+	padding: .35rem .9rem;
+}
+.chip_Mis_Puntos.d-none{ display: none !important; }
+.chip_Mis_Puntos i{ color: #f042ff; }

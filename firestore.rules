@@ -284,10 +284,16 @@ service cloud.firestore {
     // Las crea la propia persona (sus premios y logros) o un Organizador/Administrador (avisos de gestión).
     match /usuarios/{usuario_Id}/notificaciones/{notificacion_Id} {
       allow read, delete: if sesion_Iniciada() && usuario_Id == request.auth.uid;
-      allow update: if sesion_Iniciada() && usuario_Id == request.auth.uid && solo_Cambia(['leida']) &&
-                       request.resource.data.leida is bool;
+      allow update: if sesion_Iniciada() && usuario_Id == request.auth.uid &&
+                       ((solo_Cambia(['leida']) && request.resource.data.leida is bool) ||
+                        // Saray: canjear el logro desde la notificación (una sola vez)
+                        (solo_Cambia(['leida', 'canjeada']) && resource.data.get('canjeada', true) == false &&
+                         request.resource.data.canjeada == true));
       allow create: if cuenta_Activa() && (usuario_Id == request.auth.uid || es_Gestor()) &&
-                       request.resource.data.keys().hasOnly(['tipo', 'titulo', 'mensaje', 'icono', 'enlace', 'leida', 'fecha']) &&
+                       request.resource.data.keys().hasOnly(['tipo', 'titulo', 'mensaje', 'icono', 'enlace', 'leida', 'fecha', 'logro_Clave', 'puntos', 'canjeada']) &&
+                       // solo la propia persona crea avisos de logro con puntos, y empiezan sin canjear
+                       (!('logro_Clave' in request.resource.data) ||
+                        (usuario_Id == request.auth.uid && request.resource.data.canjeada == false)) &&
                        request.resource.data.titulo is string && request.resource.data.titulo.size() <= 80 &&
                        request.resource.data.mensaje is string && request.resource.data.mensaje.size() <= 400 &&
                        request.resource.data.leida == false &&
@@ -316,8 +322,15 @@ service cloud.firestore {
       allow read: if sesion_Iniciada();
       allow create: if cuenta_Activa() && usuario_Id == request.auth.uid &&
                        logro_Id in ['primera_Compra', 'cinco_Eventos', 'foto_Popular', 'cinco_Victorias'] &&
-                       request.resource.data.fecha == request.time;
-      allow update, delete: if false;
+                       request.resource.data.fecha == request.time &&
+                       // Saray: los puntos se suman al canjear la notificación, no al ganar el logro
+                       request.resource.data.get('reclamado', false) == (request.resource.data.get('puntos', 0) == 0);
+      // canjear: pasa de "sin reclamar" a "reclamado" una sola vez
+      allow update: if sesion_Iniciada() && usuario_Id == request.auth.uid &&
+                       solo_Cambia(['reclamado', 'fecha_Reclamo']) &&
+                       resource.data.get('reclamado', true) == false && request.resource.data.reclamado == true &&
+                       request.resource.data.fecha_Reclamo == request.time;
+      allow delete: if false;
     }
 
     // ------------------------- PREMIOS DEL MURAL (Saray) -------------------------

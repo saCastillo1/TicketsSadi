@@ -52,14 +52,31 @@ function mostrar() {
 			'<div class="notificacion_Texto"><strong>' + escapar_Texto(n.titulo) + '</strong><p>' + escapar_Texto(n.mensaje) + '</p>' +
 			'<small>' + hace_Cuanto(n.fecha) + '</small></div>' +
 			(nueva ? '<span class="notificacion_Nueva">Nueva</span>' : '');
+		// logro con puntos: se canjea con un botón
+		if (n.logro_Clave) {
+			const accion = n.canjeada
+				? '<span class="notificacion_Canjeada"><i class="bi bi-check2-circle"></i> Canjeado: +' + (n.puntos || 0) + ' puntos</span>'
+				: '<button type="button" class="notificacion_Canjear" onclick="canjear(\'' + n.id + '\', this)"><i class="bi bi-gift"></i> Canjear ' + (n.puntos || 0) + ' puntos</button>';
+			return '<div class="notificacion logro' + (nueva ? ' nueva' : '') + '">' + contenido + accion + '</div>';
+		}
 		return n.enlace
 			? '<a class="notificacion' + (nueva ? ' nueva' : '') + '" href="' + escapar_Texto(n.enlace) + '">' + contenido + '</a>'
 			: '<div class="notificacion' + (nueva ? ' nueva' : '') + '">' + contenido + '</div>';
 	}).join('');
 }
 
+function canjear(id, boton) {
+	const n = notificaciones.find(x => x.id === id);
+	if (!n) return;
+	boton.disabled = true;
+	canjear_Logro(mi_Uid, n)
+		.then(puntos => mostrar_Notificacion('¡Logro canjeado!', 'Se sumaron ' + puntos + ' puntos a tu cuenta.', 'success'))
+		.catch(function (error) { boton.disabled = false; alert('No se pudo canjear: ' + error.message); });
+}
+
 btn_Borrar_Leidas.addEventListener('click', function () {
 	const lote = db.batch();
-	notificaciones.filter(n => n.leida && !nuevas_Esta_Visita.has(n.id)).forEach(n => lote.delete(n.ref));
+	// los logros sin canjear no se borran
+	notificaciones.filter(n => n.leida && !nuevas_Esta_Visita.has(n.id) && !(n.logro_Clave && !n.canjeada)).forEach(n => lote.delete(n.ref));
 	lote.commit().catch(error => alert('No se pudieron borrar: ' + error.message));
 });
