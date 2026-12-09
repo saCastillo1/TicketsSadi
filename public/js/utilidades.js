@@ -495,3 +495,14 @@ function ganar_Logro(uid, clave, puntos, titulo, mensaje, icono) {
 	lote.set(db.collection('usuarios').doc(uid).collection('notificaciones').doc(), datos_Notificacion(titulo, mensaje, icono, 'perfil.html'));
 	return lote.commit().catch(function () { /* ya lo tenía */ });
 }
+
+// =========================================================
+// Puntos para canjear una entrada (Saray): regla de Tickets Sadi, no del organizador.
+// 1 punto por cada ₡175 del precio (General ₡35 000 = 200 pts, VIP ₡120 000 = 686 pts).
+// Una clienta que siempre compra General (45 pts por concierto) canjea una cada 5 conciertos.
+// firestore.rules valida la misma fórmula. Los puntos no vencen.
+// =========================================================
+const COLONES_POR_PUNTO_CANJE = 175;
+function puntos_Canje(precio) {
+	return Math.max(1, Math.round((precio || 0) / COLONES_POR_PUNTO_CANJE));
+}

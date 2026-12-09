@@ -144,7 +144,7 @@ function mostrar_Zona() {
 	document.querySelector('#lbl_Cantidad').textContent = cantidad;
 	document.querySelector('#lbl_Total').textContent = formato_Colones(zona_Elegida.precio * cantidad);
 	document.querySelector('#lbl_Puntos_Zona').textContent =
-		'Ganas ' + puntos_Ganados(zona_Elegida.precio * cantidad) + ' puntos · o canjea con ' + (zona_Elegida.puntos * cantidad).toLocaleString('es-CR') + ' puntos';
+		'Ganas ' + puntos_Ganados(zona_Elegida.precio * cantidad) + ' puntos · o canjea con ' + (puntos_Canje(zona_Elegida.precio) * cantidad).toLocaleString('es-CR') + ' puntos';
 	bloque.classList.remove('d-none');
 	boton.disabled = cantidad < 1;
 }
@@ -179,9 +179,9 @@ document.querySelector('#btn_Volver_Zona').addEventListener('click', function ()
 // PASO 2: PAGO (wallet o puntos)
 // =========================================================
 // =========================================================
-// DESCUENTO CON PUNTOS (Saray): cada 100 puntos = 5 % de descuento, hasta 25 % (500 puntos)
+// DESCUENTO CON PUNTOS (Saray): cada 40 puntos = 5 % de descuento, hasta 25 % (200 puntos)
 // =========================================================
-const PUNTOS_POR_TRAMO = 100;
+const PUNTOS_POR_TRAMO = 40;
 const PORCENTAJE_POR_TRAMO = 5;
 const MAXIMO_TRAMOS = 5;
 var puntos_Descuento = 0;
@@ -205,7 +205,7 @@ function pintar_Descuento() {
 			(puntos ? puntos + ' pts<small>−' + (tramo * PORCENTAJE_POR_TRAMO) + ' %</small>' : 'Sin<small>descuento</small>') + '</button>';
 	}
 	caja.innerHTML = html;
-	document.querySelector('#lbl_Descuento').textContent = 'Tienes ' + puntos_Usuario.toLocaleString('es-CR') + ' puntos. Cada 100 puntos = 5 % menos (máximo 25 %).';
+	document.querySelector('#lbl_Descuento').textContent = 'Tienes ' + puntos_Usuario.toLocaleString('es-CR') + ' puntos. Cada 40 puntos = 5 % menos (máximo 25 %).';
 }
 
 function elegir_Descuento(puntos) {
@@ -339,7 +339,7 @@ function actualizar_Resumen() {
 	const subtotal = zona_Elegida.precio * cantidad;
 	const descuento = calcular_Descuento(subtotal, metodo_Elegido() === 'Tarjeta' ? puntos_Descuento : 0);
 	const total = descuento.total;
-	const puntos_Necesarios = zona_Elegida.puntos * cantidad;
+	const puntos_Necesarios = puntos_Canje(zona_Elegida.precio) * cantidad;
 	pintar_Descuento();
 	resumen.innerHTML =
 		'<div class="text-white fw-semibold">' + escapar_Texto(evento.nombre) + '</div>' +
@@ -407,7 +407,7 @@ function registrar_Compra(metodo) {
 
 			let total = 0, usados = 0, ganados = 0, datos_Descuento = {};
 			if (metodo === 'Puntos') {
-				usados = tipo.puntos * cantidad;
+				usados = puntos_Canje(tipo.precio) * cantidad;   // regla de Tickets Sadi (precio ÷ 175)
 				if (puntos_Actuales < usados) throw new Error('Necesitas ' + usados + ' puntos y tienes ' + puntos_Actuales + '.');
 			} else {
 				// con descuento: los puntos se descuentan y se cobra el total rebajado

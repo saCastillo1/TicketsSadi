@@ -239,6 +239,9 @@ service cloud.firestore {
                d.precio is int && d.precio >= 0 &&
                d.cupos is int && d.cupos >= 0 &&
                d.puntos is int && d.puntos > 0 &&
+               // Saray: los puntos para canjear son regla de la app: 1 punto por cada ₡175 del precio (mínimo 1)
+               // (redondeo sin decimales: |puntos × 175 − precio| ≤ 87)
+               ((d.puntos * 175 >= d.precio - 87 && d.puntos * 175 <= d.precio + 87) || (d.puntos == 1 && d.precio < 263)) &&
                // Saray: beneficios de la zona (backstage, barra libre, merch…)
                d.get('beneficios', []) is list && d.get('beneficios', []).size() <= 10;
       }

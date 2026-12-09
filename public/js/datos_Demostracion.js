@@ -151,7 +151,7 @@ function cargar_Demostracion(uid) {
 					nombre: z[0],
 					precio: z[1],
 					cupos: z[2],
-					puntos: Math.max(10, Math.round(z[1] / 500)),   // ej.: ₡35 000 = 70 puntos
+					puntos: puntos_Canje(z[1]),   // regla de la app: ₡35 000 = 200 puntos
 					beneficios: beneficios_Demo(ev.categoria, z[0], z[1]),
 					fecha_Creacion: marca()
 				});
@@ -165,11 +165,14 @@ function cargar_Demostracion(uid) {
 		creados.beneficios = 0;
 		consultas[4].forEach(function (doc) {
 			const t = doc.data();
-			if (t.beneficios && t.beneficios.length) return;
-			const lista = beneficios_Demo(categoria_De[t.evento_Id], t.nombre, t.precio);
-			if (!lista.length) return;
-			lote.update(doc.ref, { beneficios: lista });
-			creados.beneficios++;
+			const cambios = {};
+			// puntos de canje con la regla nueva (precio ÷ 175)
+			if (t.puntos !== puntos_Canje(t.precio)) cambios.puntos = puntos_Canje(t.precio);
+			if (!(t.beneficios && t.beneficios.length)) {
+				const lista = beneficios_Demo(categoria_De[t.evento_Id], t.nombre, t.precio);
+				if (lista.length) { cambios.beneficios = lista; creados.beneficios++; }
+			}
+			if (Object.keys(cambios).length) lote.update(doc.ref, cambios);
 		});
 
 		// colección pública de cada perfil: los eventos que cada cliente ya había comprado
