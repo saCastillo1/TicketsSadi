@@ -12,3 +12,6 @@ node_modules/
 .firebase/
 firebase-debug.log*
 node_modules/
+
+# documentacion en PDF: se entrega en el campus, no va en el codigo
+Documentacion_Tickets_Sadi.pdf
